@@ -5,7 +5,9 @@
  * and Arceuus spellbooks' free teleport home. It plays the long home teleport cast
  * (HomeTeleportSequence) and has one 30-minute cooldown shared by all four, kept as the minute
  * of the last one (varp 892, as OSRS sends varp 888 for the minigame teleports). The world.json
- * `pluginConfig` setting `HomeTeleports:cooldownMinutes` changes the cooldown.
+ * `pluginConfig` setting `HomeTeleports:cooldownMinutes` changes the cooldown, and
+ * `HomeTeleports:instantCast` (off as in OSRS) swaps the long cast for the spellbook's ordinary
+ * teleport, a few ticks.
  */
 
 const { CacheDefinitions } = require("../../src/main/typescript/elvarg/game/cache/CacheDefinitions");
@@ -13,6 +15,7 @@ const { startHomeTeleport, dateMinutes, TOGGLES_ATTRIBUTE } = require("./HomeTel
 
 const COOLDOWN_CONFIG = "HomeTeleports:cooldownMinutes";
 const COOLDOWN_MINUTES = 30;
+const INSTANT_CONFIG = "HomeTeleports:instantCast";
 /** The client greys the spell until 30 minutes after the minute in varp 892 (CS2 2614). */
 const CLIENT_COOLDOWN_MINUTES = 30;
 const LAST_HOME_TELEPORT_VARP = 892;
@@ -76,6 +79,11 @@ function cooldownMinutes() {
   return Number.isInteger(configured) && configured >= 0 ? configured : COOLDOWN_MINUTES;
 }
 
+/** Whether the world swaps the long cast for an ordinary teleport (`HomeTeleports:instantCast`). */
+function instantCast() {
+  return pluginApi?.getPluginConfig(INSTANT_CONFIG, false) === true;
+}
+
 /**
  * The minute to send in varp 892 for a home teleport cast at `minute`: shifted by the difference
  * from the client's 30 minutes, so the spell greys out for the configured cooldown. Unchanged at 30.
@@ -126,13 +134,18 @@ function castHomeTeleport(event) {
       player.sendMessage("You can't use this spell during combat.");
       return;
     }
-    startHomeTeleport(core, player, destination, () => {
+    const landed = () => {
       // The landing: the league's "Cast Home Teleport" completes here (rsprox 237/1098 tick 4444).
       core.PluginManager?.emitCustomEvent?.(HOME_TELEPORT_LANDED, { player, to: destination });
       const minute = dateMinutes();
       player.setAttribute(LAST_HOME_TELEPORT_ATTRIBUTE, minute);
       player.getPacketSender().sendConfig(LAST_HOME_TELEPORT_VARP, clientMinute(minute));
-    });
+    };
+    if (instantCast()) {
+      core.TeleportHandler.teleport(player, destination, player.getSpellbook().getTeleportType(), false, landed);
+      return;
+    }
+    startHomeTeleport(core, player, destination, landed);
   });
 }
 
@@ -207,6 +220,10 @@ module.exports = {
       type: "number", label: "Home teleport cooldown (minutes)", default: 30, min: 0, integer: true,
       help: "Minutes between home teleports, shared by every spellbook. 30 as in OSRS; 0 removes the cooldown. The spellbook greys the spell for the same time.",
     },
+    "HomeTeleports:instantCast": {
+      type: "boolean", label: "Instant home teleport", default: false,
+      help: "Off as in OSRS (the long sit-down cast). On: the home teleport is the spellbook's ordinary teleport, a few ticks, with the same cooldown.",
+    },
   },
   register(api) {
     core = api.core;
@@ -224,4 +241,4 @@ module.exports = {
   },
 };
 
-module.exports._test = { castHomeTeleport, minutesLeft, clientMinute, sendLastHomeTeleport, HOMES, LAST_HOME_TELEPORT_ATTRIBUTE };
+module.exports._test = { castHomeTeleport, instantCast, minutesLeft, clientMinute, sendLastHomeTeleport, HOMES, LAST_HOME_TELEPORT_ATTRIBUTE };
