@@ -3,7 +3,8 @@
   "plugins": { "PvpMode": false },
   "pluginConfig": {
     "PlayerBots:allowedActivities": ["ai", "bounty-hunter", "last-man-standing", "castle-wars", "soul-wars", "pest-control", "developer"],
-    "HomeTeleports:instantCast": true
+    "HomeTeleports:instantCast": true,
+    "HomeTeleports:cooldownMinutes": 0
   },
   "description": "",
   "experienceMultiplier": 1,
