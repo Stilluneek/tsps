@@ -10,6 +10,11 @@ const Common = require("../plugins/modes/gridmaster/Common.GridMaster");
 const attach = require("../plugins/modes/gridmaster/Rates.GridMaster");
 const BoostedDrops = require("../plugins/modes/league/BoostedDrops.LeagueMode");
 const LeagueCommon = require("../plugins/modes/league/Common.LeagueMode");
+const Data = require("../plugins/modes/gridmaster/Data.GridMaster");
+
+// This server's rates: the cache data's, with custom-grid.json's `rates` on top (minigames 5x, farming 8x).
+const RATES = Data.rates(Common.DATA.rates);
+const MINIGAME = RATES.minigamePoints;
 
 const handlers = new Map();
 const api = {
@@ -29,8 +34,9 @@ before(() => {
   attach(api);
 });
 
-test("Farming's growth rate is the data's 5x, asked by event", () => {
-  assert.equal(ask("farming:growth-rate", { rate: 1 }).rate, 5);
+test("Farming's growth rate is the custom grid's 8x, asked by event", () => {
+  assert.equal(RATES.farmingGrowth, 8);
+  assert.equal(ask("farming:growth-rate", { rate: 1 }).rate, 8);
 });
 
 test("5x Slayer task points", () => {
@@ -38,33 +44,34 @@ test("5x Slayer task points", () => {
   assert.equal(ask("slayer:task-reward", { player: main, multiplier: 1 }).multiplier, 1);
 });
 
-test("4x points in the listed minigames only", () => {
-  assert.equal(ask("minigame:points", { player: grid, minigame: "pest-control", points: 5 }).points, 20);
+test("5x points in the listed minigames only", () => {
+  assert.equal(MINIGAME, 5);
+  assert.equal(ask("minigame:points", { player: grid, minigame: "pest-control", points: 5 }).points, 25);
   assert.equal(ask("minigame:points", { player: grid, minigame: "wintertodt", points: 5 }).points, 5);
   assert.equal(ask("minigame:points", { player: main, minigame: "pest-control", points: 5 }).points, 5);
 });
 
 test("Tai Bwo Wannai's boost is the favour earned, not the trading sticks it is cashed for (Wiki: \"favour\")", () => {
-  assert.equal(ask("minigame:points", { player: grid, minigame: "tai-bwo-wannai-cleanup-favour", points: 10 }).points, 40);
+  assert.equal(ask("minigame:points", { player: grid, minigame: "tai-bwo-wannai-cleanup-favour", points: 10 }).points, 10 * MINIGAME);
   assert.equal(ask("minigame:points", { player: grid, minigame: "tai-bwo-wannai-cleanup", points: 10 }).points, 10);
 });
 
-test("4x the Guardians of the Rift's pearls and the Penance Queen kill count", () => {
+test("Minigame-rate of the Rift's pearls and the Penance Queen kill count", () => {
   for (const minigame of ["guardians-of-the-rift-pearls", "barbarian-assault-queen-kills"]) {
-    assert.equal(ask("minigame:points", { player: grid, minigame, points: 1 }).points, 4, minigame);
+    assert.equal(ask("minigame:points", { player: grid, minigame, points: 1 }).points, MINIGAME, minigame);
   }
 });
 
-test("4x listed minigame finds and chompy kills; the gout tuber keeps only its 8x", () => {
+test("The minigame rate on listed minigame finds and chompy kills; the gout tuber keeps only its 8x", () => {
   const chance = (player, minigame, kind) => ask("minigame:chance", { player, minigame, kind, multiplier: 1 }).multiplier;
   for (const [minigame, kind] of [["motherlode-mine", "golden-nugget"], ["fossil-island", "fossil"], ["mining-guild", "unidentified-minerals"], ["rogues-den", "lobby-safe"]]) {
-    assert.equal(chance(grid, minigame, kind), 4, minigame);
+    assert.equal(chance(grid, minigame, kind), MINIGAME, minigame);
     assert.equal(chance(main, minigame, kind), 1, minigame);
   }
   assert.equal(chance(grid, "tai-bwo-wannai-cleanup", "gout-tuber"), 1);
   // The sack pays what was mined: the boost is the nugget's chance.
   assert.equal(ask("minigame:points", { player: grid, minigame: "motherlode-mine", points: 2 }).points, 2);
-  assert.equal(ask("minigame:points", { player: grid, minigame: "trouble-brewing", points: 50 }).points, 200);
+  assert.equal(ask("minigame:points", { player: grid, minigame: "trouble-brewing", points: 50 }).points, 50 * MINIGAME);
   assert.equal(ask("big-chompy-bird-hunting:kill-credit", { player: grid, kills: 1 }).kills, 4);
   assert.equal(ask("big-chompy-bird-hunting:kill-credit", { player: main, kills: 1 }).kills, 1);
 });

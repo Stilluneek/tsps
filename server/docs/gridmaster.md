@@ -19,7 +19,9 @@ takes a listed tile's own `trigger`, `any` or `parts` in place of `tile-triggers
   -1); `rates` go over `data/gridmaster.json`'s (`minigamePoints`, `farmingGrowth`, `slayerPoints`,
   `drops`); `combatXp` multiplies Attack, Strength, Defence, Prayer, Ranged and Magic experience
   on top of every other rate. As shipped: no end date, minigame points x5, farming x8, combat XP
-  1.5x.
+  1.5x. The Bonus Effects panel's rate lines are constants in cache script 8149, not data, so the
+  client patches that script to match (`client/rs/cs2/gridBonusScript.ts`: Minigame Points x5,
+  Farming Tickrate x8, and a Combat XP 1.5x line after Slayer Points). Change both together.
 - Keys: tile numbers `0`-`48`, row by row from the top left (`24` is the centre), or `row 1`..`row 7`
   and `column 1`..`column 7` for a line's reward.
 - A tile: `name`, `points`, `difficulty`, `count`, a task as `tile-triggers.json` spells it, and

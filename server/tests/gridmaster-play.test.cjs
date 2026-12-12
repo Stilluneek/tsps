@@ -85,6 +85,7 @@ function makePlayer(profile = "gridmaster") {
     sendVarbit: (id, value) => (sent.varbits.set(id, value), sender),
     sendMessage: (text) => (sent.messages.push(text), sender),
     sendSubInterface: (...args) => (sent.subs.push(args), sender),
+    sendContentData: (source, datasets) => ((sent.content ??= []).push([source, datasets]), sender),
   };
   const player = {
     sent, items, shown, graphics: [],
@@ -239,8 +240,10 @@ test("a claim that gives items needs a bank; delivery shows five ticks later", (
   assert.equal(player.sent.closed.length, 1);
   assert.equal(player.shown.length, 2);
   assert.deepEqual(runTasks(), [5]);
-  assert.equal(player.shown.at(-1)[0].text, "You receive an Echo pickaxe.");
-  assert.equal(player.sent.messages.at(-1), "You receive an Echo pickaxe.");
+  // The centre tile is custom-grid.json's: its own message names Endless Harvest too.
+  const claimed = "You unlock Endless Harvest and Power Miner, and receive an Echo pickaxe.";
+  assert.equal(player.shown.at(-1)[0].text, claimed);
+  assert.equal(player.sent.messages.at(-1), claimed);
 });
 
 test("a quest reward warns and asks before it is claimed", () => {

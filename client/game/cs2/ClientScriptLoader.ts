@@ -3,6 +3,7 @@ import { IndexType } from "../../rs/cache/IndexType";
 import { isGroupMissingError } from "../../rs/cache/js5/GroupMissingError";
 import { retryOnMissingGroup } from "../../rs/cache/js5/retryOnMissingGroup";
 import { Opcodes } from "../../rs/cs2/Opcodes";
+import { GRID_BONUS_SCRIPT_ID, patchGridBonusScript } from "../../rs/cs2/gridBonusScript";
 import { loadRuneliteScript } from "../../rs/cs2/runeliteScripts";
 import { applyMinimapZoomToggleFix } from "../../rs/cs2/minimapZoomToggle";
 import { type Script as Cs2Script, parseScriptFromBytes } from "../../rs/cs2/Script";
@@ -119,9 +120,11 @@ export class ClientScriptLoader {
         }
     }
 
-    /** The cache's script, or RuneLite's patched version of it (Bank Tags' and the chat plugins' callbacks). */
+    /** The cache's script, or RuneLite's patched version of it (Bank Tags' and the chat plugins' callbacks), or ours (Grid Master's Bonus Effects). */
     private parse(scriptId: number, data: Int8Array): Cs2Script {
         const script = parseScriptFromBytes(scriptId, data, this.deps.getCacheSystem().decodeProfile);
+        // Grid Master's Bonus Effects lines are constants in the script: show this server's rates.
+        if (scriptId === GRID_BONUS_SCRIPT_ID) patchGridBonusScript(script);
         return loadRuneliteScript(scriptId, data, script) ?? script;
     }
 
