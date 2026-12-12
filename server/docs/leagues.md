@@ -1033,7 +1033,9 @@ These relics have their effects (`leaguerelics/*.LeagueRelics.js`, numbers in th
   container such as a coal bag keeps what it took and the rest goes to the bank; when the bank
   has no room the extra goes to the inventory if it fits), the extra pays the resource's XP again
   only when it was placed, and `storage:room` says the bank's room counts so a full inventory
-  keeps gathering.
+  keeps gathering. Infernal Gathering and the Echo tools (Power Miner, Lumberjack, Animal
+  Wrangler) hear `storage:gather` first, so with either the extra is the tool's product: a bar or
+  cut gem, burnt logs (Firemaking XP for both), arrow shafts, or a cooked fish, with that skill's XP.
   Forestry bark, Volcanic Mine fragments and sulliusceps never pass through `storage:gather`, so
   the Wiki's exclusions hold by construction.
 - **Trickster** (tier 1): pickpockets always land and the pouch limit is tripled

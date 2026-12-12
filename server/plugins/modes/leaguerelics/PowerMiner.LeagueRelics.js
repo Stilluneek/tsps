@@ -76,6 +76,8 @@ function gather(request) {
   if (Common.bank(player, result.itemId, banking)) {
     request.stored = amount;
     if (result.skill && result.xp > 0) player.getSkillManager().addExperiences(result.skill, result.xp * banking);
+    // Endless Harvest, heard next, banks its extra ore as the same bar or gem.
+    if (result.itemId !== request.itemId) Object.assign(request, { itemId: result.itemId, product: { skill: result.skill, xp: result.xp } });
     return;
   }
   // The processed item has no room: the ore itself, as it is.

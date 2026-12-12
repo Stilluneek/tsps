@@ -73,6 +73,8 @@ function gather(request) {
   if (Common.bank(player, banked, fish)) {
     request.stored = amount;
     if (cooking > 0) player.getSkillManager().addExperiences(core.Skill.COOKING, cooking * fish);
+    // Endless Harvest, heard next, banks its extra catch cooked the same way.
+    if (banked !== itemId) Object.assign(request, { itemId: banked, product: { skill: core.Skill.COOKING, xp: cooking } });
     return;
   }
   // The cooked fish has no room: the catch itself, as it is.

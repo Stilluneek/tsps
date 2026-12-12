@@ -9,6 +9,10 @@
  * Demonic Pacts' Endless Harvest (https://oldschool.runescape.wiki/w/Demonic_Pacts_League/Relics,
  * tier 1): the same doubling, the banking only while its toggle is on (the default), and rocks and
  * trees that do not deplete under the relic's owner (`mining:deplete-rock`, `woodcutting:deplete-tree`).
+ *
+ * A relic heard before this one may have processed the gather (Infernal Gathering, the Echo tools):
+ * `request.itemId` is then the product, `request.product` { skill, xp, amount } its XP and how many
+ * of it one resource makes, and `request.consumed` a burnt log. The extra is the same product.
  */
 const Common = require("./Common.LeagueRelics");
 const Toggles = require("./Toggles.LeagueRelics");
@@ -42,17 +46,21 @@ function gather(request) {
   // Infernal Gathering burnt the logs, both sets of them: no banking, but the extra log's XP.
   if (request.consumed) {
     if (xp > 0) player.getSkillManager().addExperiences(skill, xp * (effect.multiplier - 1));
+    // An Echo axe's burnt logs (Lumberjack): the extra set is burnt too, for its Firemaking XP.
+    if (request.product?.xp > 0) player.getSkillManager().addExperiences(request.product.skill, request.product.xp * amount * (effect.multiplier - 1));
     return;
   }
+  // A product made several to a resource (Lumberjack's shafts) is banked as that many.
+  const per = Math.max(1, request.product?.amount ?? 1);
   const left = Math.max(0, amount - request.stored);
   const extra = amount * (effect.multiplier - 1);
   let placed = 0;
-  if (banks(player) && Common.bank(player, itemId, left + extra)) {
+  if (banks(player) && Common.bank(player, itemId, (left + extra) * per)) {
     request.stored = amount;
     placed = extra;
   } else {
-    placed = Math.max(0, Math.min(extra, player.getInventory().getAddableAmount(new core.Item(itemId, left + extra)) - left));
-    if (placed > 0) player.getInventory().adds(itemId, placed);
+    placed = Math.max(0, Math.min(extra, Math.floor((player.getInventory().getAddableAmount(new core.Item(itemId, (left + extra) * per)) - left * per) / per)));
+    if (placed > 0) player.getInventory().adds(itemId, placed * per);
   }
   if (placed > 0 && xp > 0) player.getSkillManager().addExperiences(skill, (xp * placed) / amount);
   // What Infernal Gathering made of it (the bar, the cooked fish) pays its own XP for the extra too.

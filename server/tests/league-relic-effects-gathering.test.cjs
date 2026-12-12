@@ -686,6 +686,41 @@ test("Infernal Gathering with Endless Harvest: two sets burnt, the bars and cook
   assert.ok(Math.abs(xp(player, Skill.SMITHING) - both - 2 * (xp(single, Skill.SMITHING) - once)) <= 1, "Smithing XP for both bars (a bar's 17.5 rounds)");
 });
 
+test("The Echo tools with Endless Harvest (a Grid Master's centre tile): the tool processes, the doubling banks the same product", () => {
+  // A Grid Master character with Demonic Pacts' Endless Harvest and all three tool relics (gridmaster:relics).
+  const player = character("gridboth", "main");
+  const perks = ["endless-harvest", "power-miner", "lumberjack", "animal-wrangler"];
+  const relics = (query) => { if (query.player === player) query.keys = perks; };
+  const league = (query) => { if (query.player === player && query.relic === "endless-harvest") query.league = 6; };
+  custom["gridmaster:relics"] = [...(custom["gridmaster:relics"] ?? []), relics];
+  custom["gridmaster:relic-league"] = [...(custom["gridmaster:relic-league"] ?? []), league];
+  try {
+    for (const tool of ["ECHO_PICKAXE", "ECHO_AXE", "ECHO_HARPOON"]) player.getInventory().adds(I[tool], 1);
+    const smithing = xp(player, Skill.SMITHING);
+    gather(player, I.IRON_ORE, 1, Skill.MINING, 35);
+    assert.deepEqual([banked(player, I.STEEL_BAR), banked(player, I.IRON_ORE)], [2, 0], "both ores smelted: two bars, no ore");
+    const bar = xp(player, Skill.SMITHING) - smithing;
+    assert.ok(bar > 0, "Smithing XP");
+
+    const firemaking = xp(player, Skill.FIREMAKING);
+    gather(player, I.LOGS, 1, Skill.WOODCUTTING, 25);
+    assert.equal(banked(player, I.LOGS), 0, "both logs burnt");
+    const fire = { logId: I.LOGS, xp: null };
+    emit("firemaking:log-xp", fire);
+    assert.equal(xp(player, Skill.FIREMAKING) - firemaking, 2 * fire.xp, "Firemaking XP for both logs");
+    itemActions.get("Echo axe").Toggle({ player });
+    gather(player, I.LOGS, 1, Skill.WOODCUTTING, 25);
+    assert.deepEqual([banked(player, I.ARROW_SHAFT), banked(player, I.LOGS)], [30, 0], "both logs fletched: 15 shafts each");
+
+    Math.random = () => 0.2;
+    gather(player, I.RAW_SHRIMPS, 1, Skill.FISHING, 10, 0, HARPOON_SPOT);
+    assert.deepEqual([banked(player, I.SHRIMPS), banked(player, I.RAW_SHRIMPS)], [2, 0], "both fish cooked");
+  } finally {
+    custom["gridmaster:relics"] = custom["gridmaster:relics"].filter((handler) => handler !== relics);
+    custom["gridmaster:relic-league"] = custom["gridmaster:relic-league"].filter((handler) => handler !== league);
+  }
+});
+
 /** Mining's real plugin, registered once on the test's event bus, so `mining:pickaxe-row` and `mining:roll-interval` are the real ones. */
 let miningRegistered = false;
 function registeredMining() {

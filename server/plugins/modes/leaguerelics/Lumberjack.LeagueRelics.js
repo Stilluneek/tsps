@@ -37,6 +37,9 @@ function gather(request) {
     if (fire.xp > 0) {
       player.getSkillManager().addExperiences(core.Skill.FIREMAKING, fire.xp * logs);
       request.stored = amount;
+      // Endless Harvest, heard next, burns its extra logs too.
+      request.consumed = true;
+      request.product = { skill: core.Skill.FIREMAKING, xp: fire.xp };
       return;
     }
   }
@@ -46,6 +49,8 @@ function gather(request) {
     if (shafts.itemId && Common.bank(player, shafts.itemId, shafts.amount * logs)) {
       player.getSkillManager().addExperiences(core.Skill.FLETCHING, shafts.xp * logs);
       request.stored = amount;
+      // Endless Harvest, heard next, fletches its extra logs into shafts too.
+      Object.assign(request, { itemId: shafts.itemId, product: { skill: core.Skill.FLETCHING, xp: shafts.xp, amount: shafts.amount } });
       return;
     }
   }
