@@ -111,3 +111,10 @@ assert.equal(scrollingTextOffset(pooled, 'first', 70, 10, 0), 0);
 assert.equal(scrollingTextOffset(pooled, 'first', 70, 10, 2200), 24);
 assert.equal(scrollingTextOffset(pooled, 'second', 70, 10, 2200), 0, 'a recycled row starts from its beginning');
 assert.equal(scrollingTextOffset(pooled, 'second', 70, 20, 4400), 0, 'resizing resets the reading pause');
+
+// A coloured strikethrough (`<str=9f9f9f>`, the Grid Master mastery rewards' crossed-out lines) is
+// a style, not text: nothing of the tag is drawn, and the strike takes its colour.
+const struck = parseWrappedOsrsMarkup(["<str=9f9f9f>Healing is increased</str> by 20%."], DEFAULT);
+assert.equal(textOf(struck[0]), "Healing is increased by 20%.");
+assert.equal(struck[0][0].strikethrough, 0x9f9f9f);
+assert.equal(struck[0].at(-1)?.strikethrough, -1);
