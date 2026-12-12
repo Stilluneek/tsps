@@ -70,3 +70,66 @@ test("the task engine takes the custom tile's trigger in place of tile-triggers.
   assert.deepEqual(catalog.tiles.find((tile) => tile.tile === 3).trigger, { kind: "chop-logs", count: 50 });
   assert.deepEqual(Data.tileTriggers(Data.readCustom()).tiles, shipped.tiles, "the shipped file changes no task");
 });
+
+// The rows sent for the grid screen (Display.GridMaster), against a stand-in cache.
+const Display = require("../plugins/modes/gridmaster/Display.GridMaster");
+
+const TABLES = {
+  reward: { id: 122, columns: ["name", "desc", "show_derived_desc", "display_graphic", "display_object"] },
+  reward_selection: { id: 121, columns: ["reward", "display_graphic", "display_object"] },
+  action: { id: 118, columns: ["action_name", "action_desc", "action_display_graphic", "action_display_object", "action_display_desc", "action_display_show_derived_desc"] },
+  bingo_grids: { id: 120, columns: ["grid_layout", "bingo_points_to_progress", "challenge", "reward_selection"] },
+};
+function fakeCache(grid) {
+  const rows = new Map();
+  const row = (id, tableId, columns) => rows.set(id, { id, tableId, columns: new Map(Object.entries(columns).map(([k, v]) => [Number(k), v])) });
+  row(grid.gridRow, 120, { 0: [7], 2: grid.tiles.flatMap((tile) => [tile.action, tile.count, tile.points, tile.difficulty]), 3: grid.slots.map((_, slot) => 5000 + slot) });
+  for (const tile of grid.tiles) row(tile.action, 118, { 0: [tile.name], 2: [77], 4: ["Relevant Skills", "", "", "Old line"] });
+  for (const choice of grid.slots.flat()) if (choice.id !== null) row(choice.id, 122, { 0: [choice.name], 1: ["Old"], 3: [55], 12: [9] });
+  return {
+    getDbRow: (id) => rows.get(id),
+    getDbTableId: (name) => TABLES[name]?.id ?? null,
+    getDbColumn: (tableId, name) => {
+      const table = Object.values(TABLES).find((each) => each.id === tableId);
+      const index = table?.columns.indexOf(name) ?? -1;
+      return index < 0 ? null : index;
+    },
+  };
+}
+
+test("no custom grid: no rows", () => {
+  const grid = { ...base(), gridRow: 6927 };
+  assert.deepEqual(Display.contentRows(grid, fakeCache(grid)), []);
+});
+
+test("the centre's choices get their own reward rows, labels and the original description kept", () => {
+  const original = { ...base(), gridRow: 6927 };
+  original.slots.flat().forEach((choice, index) => Object.assign(choice, { id: 9000 + index, description: `${choice.name} text` }));
+  const grid = Data.applyCustom(original, Data.readCustom());
+  const rows = Display.contentRows(grid, fakeCache(original));
+  const gridRow = rows.find((row) => row.rowId === 6927);
+  const centreSlot = grid.tiles[24].slot;
+  const selectionId = gridRow.columns["3"][centreSlot];
+  assert.ok(selectionId >= Display.VIRTUAL_ROW_BASE);
+  assert.equal(gridRow.columns["3"][centreSlot - 1], 5000 + centreSlot - 1, "other slots keep the cache's selection");
+  const selection = rows.find((row) => row.rowId === selectionId);
+  const rewards = selection.columns["0"].map((id) => rows.find((row) => row.rowId === id));
+  assert.deepEqual(rewards.map((row) => row.columns["0"][0]), ["Endless Harvest + Power Miner", "Endless Harvest + Lumberjack", "Endless Harvest + Animal Wrangler"]);
+  assert.match(rewards[0].columns["1"][0], /^Also unlocks Endless Harvest.*Power Miner text$/s);
+  assert.deepEqual(rewards[0].columns["12"], [9], "the relic column is the cache reward's");
+  assert.deepEqual(gridRow.columns["0"], [7], "the grid's other columns are kept");
+});
+
+test("a tile's title, detail lines, icon and points reach its task row and the grid row", () => {
+  const original = { ...base(), gridRow: 6927 };
+  const grid = Data.applyCustom(original, { tiles: { 3: { name: "Chop 50 logs", points: 350, icon: 1511, details: { "Relevant Skills": ["Woodcutting"] } } } });
+  const rows = Display.contentRows(grid, fakeCache(original));
+  const task = rows.find((row) => row.rowId === grid.tiles[3].action && row.tableId === 118);
+  assert.deepEqual(task.columns["0"], ["Chop 50 logs"]);
+  assert.deepEqual(task.columns["4"], ["Relevant Skills", "", "", "Woodcutting"]);
+  assert.deepEqual(task.columns["3"], [1511]);
+  assert.equal(task.columns["2"], undefined, "the icon replaces the old graphic");
+  assert.deepEqual(task.columns["5"], [0]);
+  const challenge = rows.find((row) => row.rowId === 6927).columns["2"];
+  assert.deepEqual(challenge.slice(12, 16), [3, 1, 350, 1]);
+});

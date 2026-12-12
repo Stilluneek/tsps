@@ -3,7 +3,8 @@
  * on a character of its own, with a 7x7 grid of tasks whose tiles, rows and columns each pay a
  * reward. On a world whose plugin config says `"GridMaster:enabled": true`, every login is the
  * account's Grid Master character. Units:
- *  - Data: the grid and its rewards, from the cache
+ *  - Data: the grid and its rewards, from the cache, with the world's custom grid over it
+ *  - Display: the custom grid's rows for the grid screen
  *  - Common: the mode's data file and who is playing it
  *  - Account: login, a new character's start, Ironman, rates
  *  - Grid: tile progress, the client's variables, the grid interface and reward claims
@@ -39,6 +40,7 @@ module.exports = {
     if (!Common.init(api)) return;
     require("./gridmaster/Account.GridMaster")(api);
     require("./gridmaster/Grid.GridMaster")(api);
+    require("./gridmaster/Display.GridMaster")(api);
     require("./gridmaster/Rates.GridMaster")(api);
     require("./gridmaster/Rewards.GridMaster")(api);
     require("./gridmaster/Perks.GridMaster")(api);

@@ -1,0 +1,127 @@
+/**
+ * The custom grid on the grid screen (docs/gridmaster.md, Custom grid). The client's grid scripts
+ * draw every tile, number and reward from the cache's DB rows (bingo_grids, action, reward_selection,
+ * reward), so a custom grid sends rows of its own as dbRowOverrides, which the client's db ops read
+ * before the cache's (GamemodeContentStore). A row sent replaces the cache's whole, so each is the
+ * cache row's columns with the file's changes:
+ *
+ * - the grid row: each tile's (task row, count, points, difficulty), and a new reward_selection
+ *   row for each slot whose choices the file gives;
+ * - a tile's task row, in place, for its own title (action_name), detail lines
+ *   (action_display_desc: heading and line pairs) and icon (action_display_object);
+ * - for each choice of such a slot, a new reward row: the `from` reward's columns, with the
+ *   choice's `label` (else its name), `description` and `icon`.
+ *
+ * New rows take ids from VIRTUAL_ROW_BASE, above the league task list's (300000 + type x 10000).
+ * Sent at login and whenever the grid opens; nothing at all without a custom grid.
+ *
+ * The tile pop-up's "<points> Points" line is the client script's own text (bingo_redraw_tile_details_content):
+ * only the number comes from the rows.
+ */
+const Common = require("./Common.GridMaster");
+const Data = require("./Data.GridMaster");
+
+const VIRTUAL_ROW_BASE = 400000;
+
+/** A cache row's columns as the content data spells them: { "<column id>": [values] }. */
+function columnsOf(row) {
+  return Object.fromEntries([...(row?.columns ?? new Map()).entries()].map(([id, values]) => [String(id), [...values]]));
+}
+
+/** `details` { heading: [lines] } as action_display_desc's (heading, line) pairs, flattened. */
+function detailPairs(details) {
+  return Object.entries(details).flatMap(([heading, lines]) => [heading, "", ...[].concat(lines).flatMap((line) => ["", String(line)])]);
+}
+
+/**
+ * The rows that put `grid` on the screen. `cache` is CacheDefinitions (getDbRow, getDbTableId,
+ * getDbColumn); null when the grid is the cache's own.
+ */
+function contentRows(grid, cache) {
+  if (!grid.custom) return [];
+  const table = (name) => {
+    const id = cache.getDbTableId(name);
+    if (id === null) throw new Error(`Grid Master: the cache has no DB table ${name}`);
+    return id;
+  };
+  const column = (tableId, name) => {
+    const id = cache.getDbColumn(tableId, name);
+    if (id === null) throw new Error(`Grid Master: DB table ${tableId} has no column ${name}`);
+    return String(id);
+  };
+  const rows = [];
+  let next = VIRTUAL_ROW_BASE;
+
+  const rewardTable = table("reward");
+  const selectionTable = table("reward_selection");
+  const selections = new Map();
+  for (const slot of grid.customSlots) {
+    const rewardIds = grid.slots[slot].map((reward) => {
+      const columns = reward.id === null ? {} : columnsOf(cache.getDbRow(reward.id));
+      columns[column(rewardTable, "name")] = [reward.label ?? reward.name];
+      if (reward.description) columns[column(rewardTable, "desc")] = [reward.description];
+      if (reward.icon !== undefined) {
+        columns[column(rewardTable, "display_object")] = [reward.icon];
+        delete columns[column(rewardTable, "display_graphic")];
+      }
+      const rowId = next++;
+      rows.push({ rowId, tableId: rewardTable, columns });
+      return rowId;
+    });
+    const rowId = next++;
+    rows.push({ rowId, tableId: selectionTable, columns: { [column(selectionTable, "reward")]: rewardIds } });
+    selections.set(slot, rowId);
+  }
+
+  const actionTable = table("action");
+  for (const tile of grid.tiles) {
+    if (!tile.display) continue;
+    const columns = columnsOf(cache.getDbRow(tile.action));
+    const { title, details, icon } = tile.display;
+    if (title !== undefined) columns[column(actionTable, "action_name")] = [title];
+    if (details !== undefined) {
+      columns[column(actionTable, "action_display_desc")] = detailPairs(details);
+      // The lines given are the whole description: no items or NPCs drawn from the task's columns.
+      columns[column(actionTable, "action_display_show_derived_desc")] = [0];
+    }
+    if (icon !== undefined) {
+      columns[column(actionTable, "action_display_object")] = [icon];
+      delete columns[column(actionTable, "action_display_graphic")];
+    }
+    rows.push({ rowId: tile.action, tableId: actionTable, columns });
+  }
+
+  const gridTable = table("bingo_grids");
+  const gridColumns = columnsOf(cache.getDbRow(grid.gridRow));
+  gridColumns[column(gridTable, "challenge")] = grid.tiles.flatMap((tile) => [tile.action, tile.count, tile.points, tile.difficulty]);
+  const selectionColumn = column(gridTable, "reward_selection");
+  const original = gridColumns[selectionColumn] ?? [];
+  gridColumns[selectionColumn] = original.map((id, slot) => selections.get(slot) ?? id);
+  rows.push({ rowId: grid.gridRow, tableId: gridTable, columns: gridColumns });
+  return rows;
+}
+
+let cached = null;
+
+function send(player) {
+  if (!Common.isPlaying(player)) return;
+  const { CacheDefinitions } = Common.core;
+  cached ??= contentRows(Data.load(CacheDefinitions), CacheDefinitions);
+  if (cached.length === 0) return;
+  player.getPacketSender().sendContentData("gridmaster", [{ key: "dbRowOverrides", rows: cached }]);
+}
+
+function login({ player }) {
+  send(player);
+}
+
+function opening({ player }) {
+  send(player);
+}
+
+module.exports = function attach(api) {
+  api.onPlayerLogin(login);
+  api.onCustomEvent("gridmaster:opening", opening);
+};
+
+Object.assign(module.exports, { contentRows, detailPairs, VIRTUAL_ROW_BASE });

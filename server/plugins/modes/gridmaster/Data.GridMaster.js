@@ -94,7 +94,7 @@ function build(CacheDefinitions) {
     ...range.map((r) => line(r, `row ${r + 1}`, range.map((c) => r * SIZE + c))),
     ...range.map((c) => line(SIZE + c, `column ${c + 1}`, range.map((r) => r * SIZE + c))),
   ];
-  return { tiles, lines, slots };
+  return { gridRow: table.id, tiles, lines, slots };
 }
 
 /** A name as a league relic's key ("Banker's Note" -> "bankers-note", league-relics.json's). */
@@ -134,13 +134,15 @@ function customReward(base, entry) {
     combatAchievements: [], relic: null, relics: [], masteries: [], confirm: null,
   };
   const reward = { ...blank, ...from };
-  for (const key of ["name", "description", "xpAllStats", "quests", "objects", "masteries", "diaries", "combatAchievements", "message"]) {
+  for (const key of ["name", "description", "xpAllStats", "quests", "objects", "masteries", "diaries", "combatAchievements", "message", "label", "icon"]) {
     if (entry[key] !== undefined) reward[key] = entry[key];
   }
   if (entry.relics !== undefined) {
     reward.relics = entry.relics.map((relic) => (typeof relic === "string" ? { key: relic, league: null } : { key: relic.key, league: relic.league ?? null }));
   }
   reward.relic = reward.relics.length ? reward.relics[0].key : null;
+  // "{original}" in a description stands for the `from` reward's own.
+  reward.description = String(reward.description).replace("{original}", from?.description ?? "");
   return reward;
 }
 
@@ -149,6 +151,9 @@ function applyCustom(base, custom) {
   if (!custom) return base;
   const tiles = base.tiles.map((tile) => ({ ...tile }));
   const slots = base.slots.map((choices) => [...choices]);
+  /** The slots whose choices the file gives, and the tiles whose screen text or numbers it changes. */
+  const customSlots = [];
+  const customTiles = [];
   for (const [key, entry] of Object.entries(custom.tiles ?? {})) {
     if (key.startsWith("_")) continue;
     const slot = slotOf(base, key);
@@ -158,10 +163,16 @@ function applyCustom(base, custom) {
       // A task of the file's own is counted as it says: by parts (one bit each), else by amount.
       if (Array.isArray(entry.parts)) Object.assign(tile, { bitcount: true, count: entry.parts.length });
       else if (entry.trigger || entry.any) tile.bitcount = false;
+      const display = { title: entry.name, details: entry.details, icon: entry.icon };
+      if (Object.values(display).some((value) => value !== undefined)) tile.display = display;
+      customTiles.push(tile.id);
     }
-    if (entry.rewards !== undefined) slots[slot] = entry.rewards.map((reward) => customReward(base, reward));
+    if (entry.rewards !== undefined) {
+      slots[slot] = entry.rewards.map((reward) => customReward(base, reward));
+      customSlots.push(slot);
+    }
   }
-  return { ...base, tiles, slots, custom: true };
+  return { ...base, tiles, slots, custom: true, customSlots, customTiles };
 }
 
 /** The grid, read from the cache once, with the world's custom grid over it. */

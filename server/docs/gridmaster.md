@@ -25,11 +25,19 @@ takes a listed tile's own `trigger`, `any` or `parts` in place of `tile-triggers
   `{ "key", "league" }` for one league's version: Endless Harvest with league 6 is Demonic Pacts',
   whose rocks and trees do not deplete (`gridmaster:relic-league`). A choice may turn on several
   relics; each is granted, and none may be claimed twice.
-- The grid screen still draws the cache's names, icons and points for every tile, so a changed
-  tile shows its 2025 text until the screen is given the world's own (not built yet).
+- On screen (Display): a tile's `name` is its title, `details` its lines (`{ "heading": ["line",
+  ...] }`, drawn as the task's action_display_desc pairs, in place of the items and NPCs the cache
+  derives) and `icon` an item id for its picture; a choice's `label` is the name the screen shows
+  (else its `name`, which the server's messages and checks keep using), with its `description`
+  (`{original}` stands for the `from` reward's own) and `icon`. These go to the client as
+  dbRowOverrides at login and whenever the grid opens: the grid row with each tile's numbers and
+  new reward_selection rows, a changed tile's task row in place, and a new reward row (from 400000)
+  for each choice of a changed slot. The pop-up's "Points" word is the client script's own text
+  (bingo_redraw_tile_details_content); only `points` changes its number.
 
 As shipped, the file changes the centre only: Complete the Grid Master Tutorial gives Demonic Pacts'
-Endless Harvest beside the choice of Power Miner, Lumberjack or Animal Wrangler and its Echo tool.
+Endless Harvest beside the choice of Power Miner, Lumberjack or Animal Wrangler and its Echo tool,
+shown on screen as "Endless Harvest + Power Miner" and so on.
 
 ## What the rev 242 cache holds
 

@@ -465,6 +465,8 @@ function open(player) {
     if (!starterKit(player)) return;
   }
   if (welcomed.delete(player)) player.getPacketSender().closeSubInterface(WELCOME_UID);
+  // A custom grid's rows (Display), in case the client reloaded since login.
+  Common.api.emitCustomEvent("gridmaster:opening", { player });
   const saved = state(player);
   if (saved.flash) player.setAttribute(STATE_ATTRIBUTE, { ...saved, flash: false });
   sync(player);
