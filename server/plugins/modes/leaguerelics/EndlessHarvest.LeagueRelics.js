@@ -64,9 +64,13 @@ function room(request) {
   if (!request.room && harvested(request.skill) && active(request.player) && banks(request.player) && Common.bankHasRoom(request.player, request.itemId)) request.room = true;
 }
 
-/** A rock or tree stands while a character of an endless league (Demonic Pacts) gathers from it. */
+/**
+ * A rock or tree stands while a character of an endless league (Demonic Pacts) gathers from it,
+ * or a Grid Master character whose custom grid gave that league's version of the relic.
+ */
 function endless(request) {
-  if (!request.handled && effect.endlessLeagues.includes(Common.leagueOf(request.player)) && active(request.player)) request.handled = true;
+  if (request.handled || !active(request.player)) return;
+  if (effect.endlessLeagues.includes(Common.relicLeague(request.player, effect.key))) request.handled = true;
 }
 
 module.exports = function attach(api) {

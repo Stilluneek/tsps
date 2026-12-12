@@ -1,0 +1,26 @@
+{
+  "_about": "This world's own Grid Master board, put over the 2025 grid one tile at a time (docs/gridmaster.md, Custom grid). A tile not listed here keeps the 2025 tile, its task and its reward. Keys are tile numbers 0-48, row by row from the top left (24 is the centre), or \"row 1\"..\"row 7\" and \"column 1\"..\"column 7\" for a line's reward.",
+  "_fields": "A tile may give name, points, difficulty and count, a task as tile-triggers.json spells it (trigger, any or parts) and rewards: the choices its Claim offers. A choice gives name, description, message (the box after the claim), objects ([item id, amount, ...]), xpAllStats, quests, masteries, diaries, combatAchievements and relics (keys, or { key, league } for one league's version of a relic). `from` starts a choice from the 2025 reward of that name.",
+  "tiles": {
+    "24": {
+      "_note": "The centre: Complete the Grid Master Tutorial. Demonic Pacts' Endless Harvest (league 6: what you mine, chop and fish is doubled and banked, and rocks and trees don't deplete), and a choice of one tool relic with its Echo tool.",
+      "rewards": [
+        {
+          "from": "Power Miner",
+          "relics": ["power-miner", { "key": "endless-harvest", "league": 6 }],
+          "message": "You unlock Endless Harvest and Power Miner, and receive an Echo pickaxe."
+        },
+        {
+          "from": "Lumberjack",
+          "relics": ["lumberjack", { "key": "endless-harvest", "league": 6 }],
+          "message": "You unlock Endless Harvest and Lumberjack, and receive an Echo axe."
+        },
+        {
+          "from": "Animal Wrangler",
+          "relics": ["animal-wrangler", { "key": "endless-harvest", "league": 6 }],
+          "message": "You unlock Endless Harvest and Animal Wrangler, and receive an Echo harpoon."
+        }
+      ]
+    }
+  }
+}

@@ -7,6 +7,30 @@ A world runs it with `"pluginConfig": { "GridMaster:enabled": true }`: every log
 account's Grid Master character, saved apart from its other characters. `::grid` opens the grid;
 `::gridtile <0-48>` (developer) completes a tile.
 
+## Custom grid
+
+`plugins/modes/gridmaster/data/custom-grid.json` puts the world's own board over the cache's, one
+tile or line at a time; a tile it does not list keeps the 2025 tile, task and reward. With no file,
+the 2025 grid is played as it is. `Data.GridMaster` reads it at startup (a key that is no tile or
+line, or a `from` that names no reward, stops the server with the reason), and the task engine
+takes a listed tile's own `trigger`, `any` or `parts` in place of `tile-triggers.json`'s.
+
+- Keys: tile numbers `0`-`48`, row by row from the top left (`24` is the centre), or `row 1`..`row 7`
+  and `column 1`..`column 7` for a line's reward.
+- A tile: `name`, `points`, `difficulty`, `count`, a task as `tile-triggers.json` spells it, and
+  `rewards`, the choices its Claim offers.
+- A choice: `name`, `description`, `message` (the box after the claim), `objects` (`[id, amount,
+  ...]`), `xpAllStats`, `quests`, `masteries`, `diaries`, `combatAchievements` and `relics`. `from`
+  starts it from the 2025 reward of that name. A relic is its key in `league-relics.json`, or
+  `{ "key", "league" }` for one league's version: Endless Harvest with league 6 is Demonic Pacts',
+  whose rocks and trees do not deplete (`gridmaster:relic-league`). A choice may turn on several
+  relics; each is granted, and none may be claimed twice.
+- The grid screen still draws the cache's names, icons and points for every tile, so a changed
+  tile shows its 2025 text until the screen is given the world's own (not built yet).
+
+As shipped, the file changes the centre only: Complete the Grid Master Tutorial gives Demonic Pacts'
+Endless Harvest beside the choice of Power Miner, Lumberjack or Animal Wrangler and its Echo tool.
+
 ## What the rev 242 cache holds
 
 - Interfaces `bingo_welcome` (925) and `bingo_overlay` (926); its onLoad is script 8093.

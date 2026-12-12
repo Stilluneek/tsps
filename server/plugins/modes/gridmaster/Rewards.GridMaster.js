@@ -24,7 +24,7 @@ function applyMasteries(player) {
 function claimed({ player, reward }) {
   if (!Common.isPlaying(player)) return;
   if (reward.masteries.length) applyMasteries(player);
-  if (reward.relic) Common.api.emitCustomEvent("league:grant-relic", { player, relic: Grid.relicKey(reward.name) });
+  for (const relic of reward.relics ?? []) Common.api.emitCustomEvent("league:grant-relic", { player, relic: relic.key });
   if (reward.diaries.length) Common.api.emitCustomEvent("diary:complete-all", { player });
   if (reward.combatAchievements.length) Common.api.emitCustomEvent("combat-achievements:complete-all", { player });
 }

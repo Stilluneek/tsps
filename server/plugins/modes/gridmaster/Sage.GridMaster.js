@@ -41,9 +41,11 @@ function owed(player) {
   const read = player.getAttribute(Scrolls.BONDS_ATTRIBUTE) ?? {};
   for (const reward of Grid.claimedRewards(player)) {
     if (reward.relic) {
-      const query = { relic: Grid.relicKey(reward.name), items: [] };
-      Common.api.emitCustomEvent("league:relic-items", query);
-      due.push(...query.items);
+      for (const relic of reward.relics ?? []) {
+        const query = { relic: relic.key, items: [] };
+        Common.api.emitCustomEvent("league:relic-items", query);
+        due.push(...query.items);
+      }
     } else if (sage.rewards.includes(reward.name) && !read[`${reward.name} scroll`]) {
       due.push(reward.objects[0]);
     }

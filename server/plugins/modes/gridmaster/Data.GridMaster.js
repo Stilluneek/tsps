@@ -22,6 +22,16 @@ const REWARD = {
   combatAchievements: 11, relic: 12, masteries: 13, confirm: 16,
 };
 
+const fs = require("fs");
+const path = require("path");
+
+/**
+ * The world's own changes to the grid (docs/gridmaster.md, Custom grid): tiles and reward slots
+ * replaced one at a time over the cache's. Absent, the cache's grid is played as it is.
+ */
+const CUSTOM_FILE = path.join(__dirname, "data", "custom-grid.json");
+const TRIGGERS_FILE = path.join(__dirname, "data", "tile-triggers.json");
+
 const SIZE = 7;
 const TILES = SIZE * SIZE;
 /** Reward slots before the first tile's: seven rows, seven columns, two diagonals. */
@@ -61,6 +71,7 @@ function build(CacheDefinitions) {
       diaries: [...column(row, REWARD.diaries)],
       combatAchievements: [...column(row, REWARD.combatAchievements)],
       relic: first("relic"),
+      relics: first("relic") ? [{ key: relicKey(first("name")), league: null }] : [],
       masteries: [...column(row, REWARD.masteries)],
       confirm: first("confirm"),
     };
@@ -86,10 +97,94 @@ function build(CacheDefinitions) {
   return { tiles, lines, slots };
 }
 
-/** The grid, read from the cache once. */
-function load(CacheDefinitions) {
-  grid ??= build(CacheDefinitions);
+/** A name as a league relic's key ("Banker's Note" -> "bankers-note", league-relics.json's). */
+function relicKey(name) {
+  return String(name).toLowerCase().replace(/'/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+/** The relic keys a reward turns on. */
+function relicKeys(reward) {
+  return (reward?.relics ?? []).map((relic) => relic.key);
+}
+
+/** The custom grid file, or null when the world has none. */
+function readCustom(file = CUSTOM_FILE) {
+  return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : null;
+}
+
+/** A tile's or line's place in the file: "24", or "row 1".."row 7", "column 1".."column 7". */
+function slotOf(base, key) {
+  const line = /^(row|column) ([1-7])$/.exec(key);
+  if (line) return (line[1] === "row" ? 0 : SIZE) + Number(line[2]) - 1;
+  const tile = base.tiles[Number(key)];
+  if (!/^\d+$/.test(key) || !tile) throw new Error(`Grid Master custom grid: no tile or line "${key}"`);
+  return tile.slot;
+}
+
+/**
+ * One reward choice of the file: the fields it gives, over the cache reward it names in `from`
+ * (any slot's, by name), or over nothing. `relics` are keys, or { key, league } for a league's own
+ * version of the relic (Demonic Pacts' Endless Harvest is league 6).
+ */
+function customReward(base, entry) {
+  const from = entry.from === undefined ? null : base.slots.flat().find((reward) => reward.name === entry.from);
+  if (entry.from !== undefined && !from) throw new Error(`Grid Master custom grid: no reward named "${entry.from}"`);
+  const blank = {
+    id: null, name: "", description: "", xpAllStats: 0, quests: [], objects: [], lamp: [], diaries: [],
+    combatAchievements: [], relic: null, relics: [], masteries: [], confirm: null,
+  };
+  const reward = { ...blank, ...from };
+  for (const key of ["name", "description", "xpAllStats", "quests", "objects", "masteries", "diaries", "combatAchievements", "message"]) {
+    if (entry[key] !== undefined) reward[key] = entry[key];
+  }
+  if (entry.relics !== undefined) {
+    reward.relics = entry.relics.map((relic) => (typeof relic === "string" ? { key: relic, league: null } : { key: relic.key, league: relic.league ?? null }));
+  }
+  reward.relic = reward.relics.length ? reward.relics[0].key : null;
+  return reward;
+}
+
+/** The cache's grid with the file's tiles and reward slots put over it. */
+function applyCustom(base, custom) {
+  if (!custom) return base;
+  const tiles = base.tiles.map((tile) => ({ ...tile }));
+  const slots = base.slots.map((choices) => [...choices]);
+  for (const [key, entry] of Object.entries(custom.tiles ?? {})) {
+    if (key.startsWith("_")) continue;
+    const slot = slotOf(base, key);
+    const tile = tiles.find((each) => each.slot === slot);
+    if (tile) {
+      for (const field of ["name", "count", "points", "difficulty"]) if (entry[field] !== undefined) tile[field] = entry[field];
+      // A task of the file's own is counted as it says: by parts (one bit each), else by amount.
+      if (Array.isArray(entry.parts)) Object.assign(tile, { bitcount: true, count: entry.parts.length });
+      else if (entry.trigger || entry.any) tile.bitcount = false;
+    }
+    if (entry.rewards !== undefined) slots[slot] = entry.rewards.map((reward) => customReward(base, reward));
+  }
+  return { ...base, tiles, slots, custom: true };
+}
+
+/** The grid, read from the cache once, with the world's custom grid over it. */
+function load(CacheDefinitions, custom = readCustom()) {
+  grid ??= applyCustom(build(CacheDefinitions), custom);
   return grid;
+}
+
+/**
+ * Each tile's trigger for the task engine (modes/leaguetasks): tile-triggers.json's, with any the
+ * custom grid gives (`trigger`, `any` or `parts`, as tile-triggers.json spells them) in its place.
+ */
+function tileTriggers(custom = readCustom()) {
+  const catalog = JSON.parse(fs.readFileSync(TRIGGERS_FILE, "utf8"));
+  const own = Object.entries(custom?.tiles ?? {})
+    .filter(([key, entry]) => /^\d+$/.test(key) && (entry.trigger || entry.any || entry.parts));
+  if (own.length === 0) return catalog;
+  const replaced = new Set(own.map(([key]) => Number(key)));
+  const tiles = catalog.tiles.filter((tile) => !replaced.has(tile.tile));
+  for (const [key, entry] of own) {
+    tiles.push({ tile: Number(key), name: entry.name ?? `Tile ${key}`, trigger: entry.trigger, any: entry.any, parts: entry.parts });
+  }
+  return { ...catalog, places: { ...catalog.places, ...custom.places }, tiles: tiles.sort((a, b) => a.tile - b.tile) };
 }
 
 /** The `quest` table's columns: its name and the rows it requires. */
@@ -118,4 +213,4 @@ function questTree(CacheDefinitions, name, missing = {}) {
   return order.reverse();
 }
 
-module.exports = { load, questTree, SIZE, TILES, FIRST_TILE_SLOT };
+module.exports = { load, questTree, applyCustom, readCustom, tileTriggers, relicKey, relicKeys, SIZE, TILES, FIRST_TILE_SLOT };

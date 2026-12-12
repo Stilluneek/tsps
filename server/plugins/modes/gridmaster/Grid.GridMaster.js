@@ -20,6 +20,7 @@
  *   "gridmaster:is-playing" { player } -> playing         for the task engine, which completes
  *   "gridmaster:tiles" { player } -> { complete, parts }  the tiles (modes/leaguetasks)
  *   "gridmaster:relics" { player } -> keys                the claimed perks (modes/leaguerelics)
+ *   "gridmaster:relic-league" { player, relic } -> league the custom grid's version of a perk, or null
  *   "gridmaster:reward-claimed" { player, slot, reward }   for the units that give a reward's effect
  */
 const Common = require("./Common.GridMaster");
@@ -94,14 +95,21 @@ function claimedRewards(player) {
   return Object.entries(state(player).claimed).map(([slot, taken]) => slots[slot]?.[taken - 1]).filter(Boolean);
 }
 
-/** A name as a league relic's key ("Banker's Note" -> "banker-s-note" is league-relics.json's "bankers-note"). */
-function relicKey(name) {
-  return String(name).toLowerCase().replace(/'/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-}
+const { relicKey } = Data;
 
 /** `gridmaster:relics`: the claimed perks, as the league relics' keys (modes/leaguerelics applies them). */
 function relicsQuery(query) {
-  if (Common.isPlaying(query?.player)) query.keys = claimedRewards(query.player).filter((reward) => reward.relic).map((reward) => relicKey(reward.name));
+  if (Common.isPlaying(query?.player)) query.keys = claimedRewards(query.player).flatMap(Data.relicKeys);
+}
+
+/**
+ * `gridmaster:relic-league` { player, relic } -> league: the league whose version of a claimed relic
+ * the custom grid gave (Demonic Pacts' Endless Harvest), or null for the relic's usual version.
+ */
+function relicLeagueQuery(query) {
+  if (!Common.isPlaying(query?.player)) return;
+  const found = claimedRewards(query.player).flatMap((reward) => reward.relics ?? []).find((relic) => relic.key === query.relic);
+  if (found?.league != null) query.league = found.league;
 }
 
 /** 5x, and each claimed XP reward's percentage added to it. */
@@ -210,6 +218,7 @@ function giveItems(player, reward) {
 
 /** The recorded message box for a claim: the reward's own wording, else by its kind. */
 function claimedText(reward) {
+  if (reward.message) return reward.message;
   const { claimedMessages } = Common.DATA;
   if (Object.hasOwn(claimedMessages, reward.name)) return claimedMessages[reward.name];
   const name = reward.name.replace(/;$/, "");
@@ -239,7 +248,8 @@ function refusal(player, saved, slot, reward) {
   if (saved.claimed[slot]) return Common.message("alreadyClaimed");
   if (!isEarned(saved, slot)) return Common.message("notComplete");
   // Three tiles offer the same three tool relics: each is taken once.
-  if (reward.relic && claimedRewards(player).some((held) => held.relic && relicKey(held.name) === relicKey(reward.name))) {
+  const held = new Set(claimedRewards(player).flatMap(Data.relicKeys));
+  if (Data.relicKeys(reward).some((key) => held.has(key))) {
     return Common.message("alreadyHaveRelic");
   }
   if (needsBank(player, reward)) return Common.message(reward.relic ? "needsBankRelic" : "needsBankItem");
@@ -474,6 +484,7 @@ module.exports = function attach(api) {
   api.onCustomEvent("gridmaster:is-playing", playing);
   api.onCustomEvent("gridmaster:tiles", tilesQuery);
   api.onCustomEvent("gridmaster:relics", relicsQuery);
+  api.onCustomEvent("gridmaster:relic-league", relicLeagueQuery);
   api.onInterfaceActionClick(gridTrigger);
   api.onCustomEvent("interface:close", closeRequest);
   api.registerCommand("grid", ({ player }) => {
@@ -490,4 +501,4 @@ module.exports = function attach(api) {
   }, api.core.PlayerRights.DEVELOPER, "Completes a Grid Master tile: ::gridtile <0-48>.");
 };
 
-Object.assign(module.exports, { beginTutorial, tutorial, TUTORIAL_ATTRIBUTE, welcome, claimedRewards, relicKey, relicsQuery, pointsOf, sync, xpMultiplier, variables, isComplete, isEarned, points, claim, claimedText, gridTrigger, closeRequest, progress, state, STATE_ATTRIBUTE, CLAIM_COMPONENT, TUTORIAL_COMPONENT });
+Object.assign(module.exports, { beginTutorial, tutorial, TUTORIAL_ATTRIBUTE, welcome, claimedRewards, relicKey, relicsQuery, relicLeagueQuery, pointsOf, sync, xpMultiplier, variables, isComplete, isEarned, points, claim, claimedText, gridTrigger, closeRequest, progress, state, STATE_ATTRIBUTE, CLAIM_COMPONENT, TUTORIAL_COMPONENT });

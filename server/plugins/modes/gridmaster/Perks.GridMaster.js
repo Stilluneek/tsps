@@ -14,7 +14,7 @@ const Grid = require("./Grid.GridMaster");
 const { perks } = Common.DATA;
 
 function has(player, key) {
-  return Common.isPlaying(player) && Grid.claimedRewards(player).some((reward) => reward.relic && Grid.relicKey(reward.name) === key);
+  return Common.isPlaying(player) && Grid.claimedRewards(player).some((reward) => (reward.relics ?? []).some((relic) => relic.key === key));
 }
 
 /** `potions:dose`: asked before a dose is taken from the potion. */
