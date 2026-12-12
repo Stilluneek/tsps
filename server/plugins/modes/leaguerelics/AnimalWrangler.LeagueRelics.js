@@ -53,8 +53,7 @@ function temporossInterval(request) {
 /** The catch goes to the bank, cooked half the time when the harpoon says so. */
 function gather(request) {
   const { player, itemId, amount } = request;
-  // Endless Harvest's bank toggle off: the catch stays in the inventory, raw.
-  if (request.stored >= amount || request.skill !== core.Skill.FISHING || !withTool(player) || !Common.autobanking(player)) return;
+  if (request.stored >= amount || request.skill !== core.Skill.FISHING || !withTool(player)) return;
   if (!unbanked) {
     unbanked = ids(effect.unbanked);
     uncooked = ids(effect.uncooked);
@@ -82,7 +81,7 @@ function gather(request) {
 
 /** Fishing's room (`storage:room` for Fishing only): the bank takes the catch (a cooked one falls back to it). */
 function room(request) {
-  if (request.room || request.skill !== core.Skill.FISHING || !withTool(request.player) || !Common.autobanking(request.player)) return;
+  if (request.room || request.skill !== core.Skill.FISHING || !withTool(request.player)) return;
   if (!unbanked) {
     unbanked = ids(effect.unbanked);
     uncooked = ids(effect.uncooked);

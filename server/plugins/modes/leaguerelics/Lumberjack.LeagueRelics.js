@@ -40,8 +40,6 @@ function gather(request) {
       return;
     }
   }
-  // Endless Harvest's bank toggle off: the logs stay in the inventory (burning banks nothing).
-  if (!Common.autobanking(player)) return;
   if (current === "fletch") {
     const shafts = { logId: itemId, itemId: null, amount: 0, xp: null };
     api.emitCustomEvent("fletching:shafts", shafts);
@@ -67,7 +65,6 @@ function room(request) {
       return;
     }
   }
-  if (!Common.autobanking(player)) return;
   if (current === "fletch") {
     const shafts = { logId: itemId, itemId: null, amount: 0, xp: null };
     api.emitCustomEvent("fletching:shafts", shafts);
