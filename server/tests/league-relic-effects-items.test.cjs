@@ -86,6 +86,7 @@ before(async () => {
   require("../plugins/world/FairyRings.plugin").register(api);
   require("../plugins/world/SpiritTrees.plugin").register(api);
   require("../plugins/treasuretrails/TreasureTrails.plugin").register(api);
+  require("../plugins/treasuretrails/BeginnerTreasureTrails.plugin").register(api);
   require("../plugins/skills/construction/Core.Construction").init(api);
   require("../plugins/skills/construction/JewelleryBox.Construction").attachJewelleryBoxes(api);
   MageArena = require("../plugins/minigames/magearena/Spells.MageArena");
@@ -373,6 +374,45 @@ test("Clue Compass: STASH units and Falo, the last-read clue's step; it is the i
   who.relic.setAttribute("treasure-trails:last-read", { tier: trail.tier.name, token: trail.state.token });
   click("Clue compass", "Current-step", who.relic);
   assert.deepEqual(at(teleports.at(-1)), [trail.step.location.x, trail.step.location.y, trail.step.location.z ?? 0]);
+  who.relic.getInventory().setItem(slot, null);
+
+  // Ours: a hot/cold step goes to its dig spot once the device is aimed, and to its NPC before.
+  const near = (teleport, spot) => Math.max(Math.abs(teleport.location.getX() - spot.x), Math.abs(teleport.location.getY() - spot.y)) <= 2 &&
+    teleport.location.getZ() === (spot.z ?? 0);
+  const compassTo = (tier, token) => {
+    who.relic.setAttribute("treasure-trails:last-read", { tier, token });
+    const before = teleports.length;
+    click("Clue compass", "Current-step", who.relic);
+    return teleports.length > before ? teleports.at(-1) : null;
+  };
+  const master = require("../plugins/treasuretrails/trails/Tiers.TreasureTrails").byName.get("master");
+  const jorral = TrailRuntime.data(master).steps.find((entry) => entry.key === "cluehelper_cryptic_master_jorral");
+  const masterSpot = TrailRuntime.data(master).hotcold[0];
+  const masterState = { version: 1, token: "compass-master", revision: 0, completed: 1, length: 7, row: jorral.row, hotcold: null, previous: null };
+  who.relic.getInventory().setItem(slot, new Item(jorral.itemId, 1).setMetaValue(TrailRuntime.metaKey(master), masterState));
+  assert.ok(near(compassTo("master", "compass-master"), jorral.location), "before Jorral aims the device: Jorral");
+  who.relic.getInventory().getItems()[slot].setMetaValue(TrailRuntime.metaKey(master), { ...masterState, hotcold: masterSpot.row });
+  assert.ok(near(compassTo("master", "compass-master"), masterSpot.location), "after: the master dig spot");
+  who.relic.getInventory().setItem(slot, null);
+
+  // Beginner clues count too: reading one makes it the compass's clue.
+  const Beginner = require("../plugins/treasuretrails/beginner/Runtime.BeginnerTreasureTrails");
+  const reldo = Beginner.data().steps.find((entry) => entry.kind === "hotcold");
+  const beginnerSpot = Beginner.data().hotcold[0];
+  who.relic.getInventory().setItem(slot, new Item(Beginner.data().scroll, 1));
+  const scroll = who.relic.getInventory().getItems()[slot];
+  scroll.setMetaValue(Beginner.TRAIL_META, { ...Beginner.stateOf(scroll), row: reldo.row, completed: 0, task: null, hotcold: beginnerSpot.row, previous: null });
+  Beginner.read({ player: who.relic, slot, item: scroll });
+  assert.equal(who.relic.getAttribute("treasure-trails:last-read").tier, "beginner", "a beginner clue read is the last read");
+  const token = scroll.getMetaValue(Beginner.TRAIL_META).token;
+  assert.ok(near(compassTo("beginner", token), reldo.location), "without the device: Reldo");
+  who.relic.getInventory().add(new Item(Beginner.data().device, 1), false);
+  assert.ok(near(compassTo("beginner", token), beginnerSpot.location), "with it: the beginner dig spot");
+  const map = Beginner.data().steps.find((entry) => entry.kind === "map");
+  scroll.setMetaValue(Beginner.TRAIL_META, { ...scroll.getMetaValue(Beginner.TRAIL_META), row: map.row });
+  assert.ok(near(compassTo("beginner", token), map.location), "a beginner map step: its dig spot");
+  who.relic.getInventory().deleteNumber(Beginner.data().device, 1);
+  who.relic.getInventory().setItem(slot, null);
 
   const falo = (player, itemId) => {
     const request = { player, kind: "falo", itemId, waived: false };

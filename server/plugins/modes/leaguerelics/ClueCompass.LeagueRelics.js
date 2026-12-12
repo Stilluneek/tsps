@@ -4,8 +4,9 @@
  * goes to where the clue read last leads (not a step that asks for a kill); Last-destination
  * repeats the last; all in unlocked areas, from any Wilderness level. Used on Falo, it is the
  * item he asks for (Wiki). Not here: the Wiki's three Varlamore units left out near the Twilight
- * Temple (this server's units all count); beginner clues' steps (their trails are kept apart);
- * a hot-cold step (ours: its spot is the puzzle).
+ * Temple (this server's units all count). Ours: beginner clues count too, and a hot/cold step
+ * goes to its dig spot once the device is aimed (master: after Jorral; beginner: with Reldo's
+ * device carried), else to the step's NPC.
  */
 const Common = require("./Common.LeagueRelics");
 const Teleports = require("./Teleports.LeagueRelics");
@@ -41,18 +42,17 @@ function stashes(player) {
 }
 
 function currentStep(player) {
-  const step = { player, location: null, target: null, family: null };
+  const step = { player, location: null, target: null, family: null, tier: null, hotcold: null };
   Common.api.emitCustomEvent("treasure-trails:current-step", step);
   if (!step.location) {
     player.sendMessage(Common.message("noClueStep"));
     return;
   }
-  // A hot-cold step's spot is the puzzle itself (ours: the compass does not give it away).
-  if (step.target === "kill" || step.family === "hotcold") {
-    player.sendMessage(Common.message(step.target === "kill" ? "clueStepKill" : "clueStepHidden"));
+  if (step.target === "kill") {
+    player.sendMessage(Common.message("clueStepKill"));
     return;
   }
-  const { x, y, z } = step.location;
+  const { x, y, z } = step.hotcold ?? step.location;
   Teleports.go(player, KEY, { label: "Current step", location: new core.Location(x, y, z ?? 0) });
 }
 

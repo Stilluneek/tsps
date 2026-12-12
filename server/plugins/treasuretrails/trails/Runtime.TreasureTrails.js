@@ -870,7 +870,9 @@ const LAST_READ_ATTRIBUTE = "treasure-trails:last-read";
 /**
  * "treasure-trails:current-step" { player, location, target }: where the clue the player read last
  * leads (a league relic's clue compass), while that trail is still carried; `target` is the step's
- * kind of goal ("npc", "loc", "kill", "coord", ...) and `family` its step's ("hotcold", "emote", ...).
+ * kind of goal ("npc", "loc", "kill", "coord", ...), `family` its step's ("hotcold", "emote", ...),
+ * `tier` the trail's, and `hotcold` the dig spot of a hot/cold target the trail holds (master's,
+ * once Jorral aims the device), else null. Beginner trails answer for themselves.
  */
 function currentStep(request) {
   if (!request?.player) return;
@@ -880,6 +882,8 @@ function currentStep(request) {
   request.location = trail.step.location;
   request.target = trail.step.target ?? null;
   request.family = trail.step.family ?? null;
+  request.tier = trail.tier.name;
+  request.hotcold = trail.state.hotcold != null ? data(trail.tier).byRow.get(trail.state.hotcold)?.location ?? null : null;
 }
 
 module.exports = function attachTreasureTrails(pluginApi) {
@@ -910,6 +914,6 @@ module.exports = function attachTreasureTrails(pluginApi) {
   api.onNpcDeath(killDrop);
 };
 
-Object.assign(module.exports, { META_PREFIX, EMOTE_RADIUS, MUSIC_RADIUS, data, tierOfItem, trailLength, stateOf, trails, read, checkSteps,
+Object.assign(module.exports, { LAST_READ_ATTRIBUTE, currentStep, META_PREFIX, EMOTE_RADIUS, MUSIC_RADIUS, data, tierOfItem, trailLength, stateOf, trails, read, checkSteps,
   advance, nextItem, partOffered, puzzleSlot, lightSlot, boxSlot, auxiliarySlot, handOutPuzzle, summon, liveEncounter, partsText, wearing, TORN_PARTS, MASTER_PARTS, startedTrails, stillHeld, rollable, talk, search, keyDrop, killDrop, holdsKillStep, dig, emote, encounterDied,
   songPlayed, emoteReady, answered, clueText, restore, categoryCount, completedAttribute, metaKey, requirementWaived, stepState });

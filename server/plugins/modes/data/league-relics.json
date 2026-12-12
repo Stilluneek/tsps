@@ -103,7 +103,6 @@
     "stashUnit": { "text": "{tier} STASH {number} ({x}, {y})", "source": "ours" },
     "noClueStep": { "text": "You haven't read a clue you still carry.", "source": "ours" },
     "clueStepKill": { "text": "The compass can't lead you to something you must kill.", "source": "ours" },
-    "clueStepHidden": { "text": "The compass can't find where this clue's treasure lies.", "source": "ours" },
     "memoriesNothing": { "text": "The crystal has no memory of a teleport to take you back to.", "source": "ours" },
     "memoriesCooling": { "text": "The crystal is still recharging: {minutes} {unit} left.", "source": "ours" },
     "memoriesRub": { "text": "You rub the Crystal of memories and it takes you back to where you last teleported from.", "source": "ours" },

@@ -67,9 +67,10 @@ function teleportToClue(event) {
   if (!active(player)) return false;
   event.handled = true;
   const [noClue, unreachable] = contractLines();
-  const step = { player, location: null, target: null, family: null };
+  const step = { player, location: null, target: null, family: null, tier: null, hotcold: null };
   Common.api.emitCustomEvent("treasure-trails:current-step", step);
-  if (!step.location) {
+  // Beginner clues answer the compass's question too; the contract keeps to the other tiers.
+  if (!step.location || step.tier === "beginner") {
     player.sendMessage(noClue);
     return true;
   }

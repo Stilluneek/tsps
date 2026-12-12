@@ -1291,10 +1291,11 @@ that live reads the completion rather than the cape is inferred, as both changed
   of the Rift's essence rule.
 - **Clue Compass** (Raging Echoes tier 3): the compass goes to any STASH unit, built or not, and
   to Falo the Bard; Current-step to where the clue read last leads (not a step that asks for a
-  kill, nor a hot-cold step's spot: ours), from any Wilderness level, onto the nearest open tile
-  when the spot is solid; used on Falo it is the item he asks for. The Wiki's three Varlamore
-  units left out near the Twilight Temple count here. Not here: beginner clues' Current-step
-  (their trails are kept apart).
+  kill), beginner clues included, from any Wilderness level, onto the nearest open tile when the
+  spot is solid; used on Falo it is the item he asks for. Ours: a hot/cold step goes to its dig
+  spot once the device is aimed (master: after Jorral; beginner: with Reldo's device carried),
+  and to the step's NPC before. The Wiki's three Varlamore units left out near the Twilight
+  Temple count here. Conniving Clues' contract still keeps to the easy-to-master trails.
 - **Bank Heist** (Raging Echoes tier 3, Demonic Pacts): the Banker's briefcase's Teleport opens
   interface 187's menu, "Bank Heist teleports", with live's 113 banks in live's order (rsprox
   234/3278); one in an area not unlocked, behind the Wiki's quest for it, whose guild the character
