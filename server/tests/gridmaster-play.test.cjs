@@ -213,6 +213,17 @@ test("progress: the client reads the tile, its count and its points; it complete
   }]);
 });
 
+test("the client's Teleports button beside the orb (the orb's trigger with 1) opens ::teleports, not the grid", () => {
+  const player = makePlayer();
+  const before = hooks.emitted.length;
+  assert.equal(click(player, [1], { buttonId: (160 << 16) | 1 }).handled, true);
+  assert.deepEqual(hooks.emitted.slice(before).map((entry) => entry.name).filter((name) => name === "teleports:open"), ["teleports:open"]);
+  assert.equal(player.sent.subs.length, 0, "the grid stays shut");
+  click(player, [0], { buttonId: (160 << 16) | 1 });
+  assert.equal(player.sent.subs.length, 1, "the orb's own 0 opens the grid");
+  assert.equal(click(makePlayer("main"), [1], { buttonId: (160 << 16) | 1 }).handled, false, "not a Grid Master character's");
+});
+
 test("a finished tile flashes the orb until the orb opens the grid", () => {
   const player = makePlayer();
   finish(player, 24);

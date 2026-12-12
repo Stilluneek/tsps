@@ -4,6 +4,7 @@ import { isGroupMissingError } from "../../rs/cache/js5/GroupMissingError";
 import { retryOnMissingGroup } from "../../rs/cache/js5/retryOnMissingGroup";
 import { Opcodes } from "../../rs/cs2/Opcodes";
 import { GRID_BONUS_SCRIPT_ID, patchGridBonusScript } from "../../rs/cs2/gridBonusScript";
+import { GRID_ORB_SCRIPT_ID, patchGridTeleportsButton } from "../../rs/cs2/gridTeleportsButton";
 import { loadRuneliteScript } from "../../rs/cs2/runeliteScripts";
 import { applyMinimapZoomToggleFix } from "../../rs/cs2/minimapZoomToggle";
 import { type Script as Cs2Script, parseScriptFromBytes } from "../../rs/cs2/Script";
@@ -125,6 +126,8 @@ export class ClientScriptLoader {
         const script = parseScriptFromBytes(scriptId, data, this.deps.getCacheSystem().decodeProfile);
         // Grid Master's Bonus Effects lines are constants in the script: show this server's rates.
         if (scriptId === GRID_BONUS_SCRIPT_ID) patchGridBonusScript(script);
+        // A Teleports button beside the Grid Master orb (the server opens ::teleports for it).
+        if (scriptId === GRID_ORB_SCRIPT_ID) patchGridTeleportsButton(script);
         return loadRuneliteScript(scriptId, data, script) ?? script;
     }
 

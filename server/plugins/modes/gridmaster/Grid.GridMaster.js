@@ -10,7 +10,7 @@
  *
  * As recorded on Grid Master worlds (rsprox, rev 234, e.g. 3275): a finished tile is a chat line,
  * the banner and jingle 283, and flashes the minimap orb (`bingo_icon_flash`) until the grid is
- * next opened; the orb is if_triggeroplocal on 160:1; a finished row or column says nothing. A
+ * next opened; the orb is if_triggeroplocal on 160:1 (with 1 from the client's Teleports button beside it, which opens ::teleports); a finished row or column says nothing. A
  * claim that gives items needs a bank or the Sage; a quest reward asks first; the grid closes, four sounds play, and five ticks
  * later come the message box and the grid again.
  *
@@ -35,6 +35,8 @@ const TUTORIAL_COMPONENT = (GROUP << 16) | 21;
 const CLOSE_COMPONENT = (GROUP << 16) | 3;
 const CLOSE_SLOT = 11;
 const ORB_COMPONENT = (160 << 16) | 1;
+/** The orb trigger's int from the client's Teleports button beside it; the orb's own sends 0. */
+const TELEPORTS_BUTTON_ARG = 1;
 const FLAG_SCRIPT_TRIGGER = 1 << 23;
 const COMPLETE_COLOUR = "<col=035920>";
 /** The tutorial tile's task row (action_bingo_tutorial), and the first `bingo_tutorial` value without the tutorial. */
@@ -343,7 +345,9 @@ function gridTrigger(event) {
   if (![ORB_COMPONENT, CLAIM_COMPONENT, TUTORIAL_COMPONENT].includes(event.buttonId)) return;
   event.handled = true;
   if (event.buttonId === ORB_COMPONENT) {
-    open(event.player);
+    // The client's Teleports button beside the orb sends the orb's trigger with 1 (client/rs/cs2/gridTeleportsButton.ts).
+    if (triggerInts(event.argsData)[0] === TELEPORTS_BUTTON_ARG) Common.api.emitCustomEvent("teleports:open", { player: event.player });
+    else open(event.player);
     return;
   }
   if (event.buttonId === TUTORIAL_COMPONENT) {

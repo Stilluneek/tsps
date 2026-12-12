@@ -1,4 +1,5 @@
 import { Opcodes } from "./Opcodes";
+import { insertOps as insert, type Op } from "./cs2Insert";
 import type { Script } from "./Script";
 
 /**
@@ -33,13 +34,6 @@ const LAST_RATE_LABEL = "Slayer Points";
 /** The script that draws one line: (…, label, value, width, description, graphic, sprite name). */
 const DRAW_LINE_SCRIPT = 8151;
 
-const BRANCHES = new Set<number>([
-    Opcodes.JUMP, Opcodes.IF_ICMPNE, Opcodes.IF_ICMPEQ, Opcodes.IF_ICMPLT, Opcodes.IF_ICMPGT,
-    Opcodes.IF_ICMPLE, Opcodes.IF_ICMPGE, Opcodes.IF_LCMPNE, Opcodes.IF_LCMPEQ, Opcodes.IF_LCMPLT,
-    Opcodes.IF_LCMPGT, Opcodes.IF_LCMPLE, Opcodes.IF_LCMPGE,
-]);
-
-type Op = [opcode: number, int: number, str?: string];
 
 let warned = false;
 function giveUp(reason: string): false {
@@ -76,50 +70,6 @@ function lineEnd(script: Script, label: number): number {
         }
     }
     return -1;
-}
-
-/** Inserts `ops` before instruction `at`, keeping every jump and switch on its target. */
-function insert(script: Script, at: number, ops: Op[]): void {
-    const n = ops.length;
-    const oldOps = script.instructions;
-    const oldInts = script.intOperands;
-    const moved = (pc: number) => (pc < at ? pc : pc + n);
-    // A branch to `at` from before it now runs the inserted lines; any other target moves with its code.
-    const retarget = (from: number, offset: number) => {
-        const target = from + 1 + offset;
-        const newTarget = target < at || (target === at && from < at) ? target : target + n;
-        return newTarget - moved(from) - 1;
-    };
-    const instructions = new Int32Array(oldOps.length + n);
-    const intOperands = new Int32Array(oldInts.length + n);
-    const strings: (string | null)[] = new Array(oldOps.length + n).fill(null);
-    for (let pc = 0; pc < oldOps.length; pc++) {
-        const to = moved(pc);
-        instructions[to] = oldOps[pc];
-        intOperands[to] = BRANCHES.has(oldOps[pc]) ? retarget(pc, oldInts[pc]) : oldInts[pc];
-        strings[to] = script.stringOperands[pc] ?? null;
-    }
-    ops.forEach(([opcode, int, str], i) => {
-        instructions[at + i] = opcode;
-        intOperands[at + i] = int;
-        strings[at + i] = str ?? null;
-    });
-    if (script.switches) {
-        for (let pc = 0; pc < oldOps.length; pc++) {
-            if (oldOps[pc] !== Opcodes.SWITCH) continue;
-            const table = script.switches[oldInts[pc]];
-            if (!table) continue;
-            for (const [key, offset] of table) table.set(key, retarget(pc, offset));
-        }
-    }
-    if (script.longOperands.length === oldOps.length) {
-        const longs = new BigInt64Array(oldOps.length + n);
-        for (let pc = 0; pc < oldOps.length; pc++) longs[moved(pc)] = script.longOperands[pc];
-        script.longOperands = longs;
-    }
-    script.instructions = instructions;
-    script.intOperands = intOperands;
-    script.stringOperands = strings;
 }
 
 /** The ops that draw one extra line, copied from how the last rate line calls 8151. */

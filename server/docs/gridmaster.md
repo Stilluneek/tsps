@@ -28,6 +28,10 @@ takes a listed tile's own `trigger`, `any` or `parts` in place of `tile-triggers
   another (The Enchanted Key after Making History). As shipped, on; the seven tiles whose reward
   was a quest (9, 12, 19, 26, 29, 34, 40) give a "Placeholder reward" that does nothing, to be
   replaced. A placeholder claimed stays claimed when the reward is changed later.
+- A Teleports button beside the orb: the client patches the orb's script (8222,
+  `client/rs/cs2/gridTeleportsButton.ts`) to draw the spellbook's teleport icon (sprite 355) just
+  right of the orb, with the orb's own trigger and the int 1; `Grid.GridMaster` opens ::teleports
+  (`teleports:open`) for it. Only where the orb is drawn (a Grid Master world).
 - `GRIDMASTER_CUSTOM_GRID` names another file, or `off` for the 2025 grid as it is (the tests of
   the cache's grid set it).
 - Keys: tile numbers `0`-`48`, row by row from the top left (`24` is the centre), or `row 1`..`row 7`
