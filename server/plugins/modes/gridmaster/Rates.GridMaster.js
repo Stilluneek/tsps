@@ -7,8 +7,10 @@
  * points (`minigame:xp-reward`).
  */
 const Common = require("./Common.GridMaster");
+const Data = require("./Data.GridMaster");
 
-const { rates } = Common.DATA;
+/** The data's rates, with the world's custom grid's (`rates`) over them. */
+const rates = Data.rates(Common.DATA.rates);
 
 /** `farming:growth-rate`: asked once at startup, for the world (a world's own setting still wins). */
 function growthRate(request) {

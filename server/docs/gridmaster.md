@@ -15,6 +15,11 @@ the 2025 grid is played as it is. `Data.GridMaster` reads it at startup (a key t
 line, or a `from` that names no reward, stops the server with the reason), and the task engine
 takes a listed tile's own `trigger`, `any` or `parts` in place of `tile-triggers.json`'s.
 
+- World settings: `endDate: false` hides the grid's End Date (the event row sent with event_end
+  -1); `rates` go over `data/gridmaster.json`'s (`minigamePoints`, `farmingGrowth`, `slayerPoints`,
+  `drops`); `combatXp` multiplies Attack, Strength, Defence, Prayer, Ranged and Magic experience
+  on top of every other rate. As shipped: no end date, minigame points x5, farming x8, combat XP
+  1.5x.
 - Keys: tile numbers `0`-`48`, row by row from the top left (`24` is the centre), or `row 1`..`row 7`
   and `column 1`..`column 7` for a line's reward.
 - A tile: `name`, `points`, `difficulty`, `count`, a task as `tile-triggers.json` spells it, and

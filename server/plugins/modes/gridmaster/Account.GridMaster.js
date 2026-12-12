@@ -5,6 +5,7 @@
  */
 const Common = require("./Common.GridMaster");
 const Grid = require("./Grid.GridMaster");
+const Data = require("./Data.GridMaster");
 
 const { DATA } = Common;
 /** The task engine's catalog of the tiles (leaguetasks/Common GRID_TYPE). */
@@ -56,10 +57,14 @@ function refuseModeChange(change) {
   change.reason = Common.message("ironmanLocked");
 }
 
-/** The mode's rate on every experience gain, on top of the world's own. */
+/** The custom grid's combat experience rate (Data.combatXp), read once. */
+const combat = Data.combatXp();
+
+/** The mode's rate on every experience gain, on top of the world's own; combat skills take the custom grid's rate on top. */
 function experienceRate(event) {
   if (!Common.isPlaying(event.player)) return;
   event.multiplier *= Grid.xpMultiplier(event.player);
+  if (combat.multiplier !== 1 && combat.skills.some((name) => Common.core.Skill[name] === event.skill)) event.multiplier *= combat.multiplier;
 }
 
 /** Run energy is never drained (the Wiki; the leagues' first relic tier does the same). */

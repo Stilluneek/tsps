@@ -79,10 +79,12 @@ const TABLES = {
   reward_selection: { id: 121, columns: ["reward", "display_graphic", "display_object"] },
   action: { id: 118, columns: ["action_name", "action_desc", "action_display_graphic", "action_display_object", "action_display_desc", "action_display_show_derived_desc"] },
   bingo_grids: { id: 120, columns: ["grid_layout", "bingo_points_to_progress", "challenge", "reward_selection"] },
+  bingo_events: { id: 119, columns: ["grid", "event_name", "event_end", "reward_league_relics"] },
 };
 function fakeCache(grid) {
   const rows = new Map();
   const row = (id, tableId, columns) => rows.set(id, { id, tableId, columns: new Map(Object.entries(columns).map(([k, v]) => [Number(k), v])) });
+  row(6926, 119, { 0: [grid.gridRow], 2: [20404] });
   row(grid.gridRow, 120, { 0: [7], 2: grid.tiles.flatMap((tile) => [tile.action, tile.count, tile.points, tile.difficulty]), 3: grid.slots.map((_, slot) => 5000 + slot) });
   for (const tile of grid.tiles) row(tile.action, 118, { 0: [tile.name], 2: [77], 4: ["Relevant Skills", "", "", "Old line"] });
   for (const choice of grid.slots.flat()) if (choice.id !== null) row(choice.id, 122, { 0: [choice.name], 1: ["Old"], 3: [55], 12: [9] });
@@ -132,4 +134,26 @@ test("a tile's title, detail lines, icon and points reach its task row and the g
   assert.deepEqual(task.columns["5"], [0]);
   const challenge = rows.find((row) => row.rowId === 6927).columns["2"];
   assert.deepEqual(challenge.slice(12, 16), [3, 1, 350, 1]);
+});
+
+test("the shipped file: minigame points x5, farming x8, combat XP 1.5x, no end date", () => {
+  const custom = Data.readCustom();
+  const rates = Data.rates({ slayerPoints: 5, farmingGrowth: 5, drops: 8, minigamePoints: 4 }, custom);
+  assert.deepEqual([rates.minigamePoints, rates.farmingGrowth, rates.slayerPoints, rates.drops], [5, 8, 5, 8]);
+  const combat = Data.combatXp(custom);
+  assert.equal(combat.multiplier, 1.5);
+  assert.deepEqual([...combat.skills].sort(), ["ATTACK", "DEFENCE", "MAGIC", "PRAYER", "RANGED", "STRENGTH"]);
+  assert.equal(Data.combatXp(null).multiplier, 1);
+  assert.equal(Data.applyCustom(base(), custom).hideEndDate, true);
+});
+
+test("endDate false sends the event row with no end date; the rest of the row is kept", () => {
+  const original = { ...base(), gridRow: 6927, eventRow: 6926 };
+  const cache = fakeCache(original);
+  const getDbRow = cache.getDbRow;
+  cache.getDbRow = (id) => (id === 6926 ? { id, tableId: 119, columns: new Map([[0, [6927]], [2, [20404]], [3, [55]]]) } : getDbRow(id));
+  const rows = Display.contentRows(Data.applyCustom(original, { endDate: false }), cache);
+  const event = rows.find((row) => row.rowId === 6926);
+  assert.deepEqual([event.columns["0"], event.columns["2"], event.columns["3"]], [[6927], [-1], [55]]);
+  assert.equal(Display.contentRows(Data.applyCustom(original, {}), cache).some((row) => row.rowId === 6926), false);
 });

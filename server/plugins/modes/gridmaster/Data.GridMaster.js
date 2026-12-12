@@ -94,7 +94,7 @@ function build(CacheDefinitions) {
     ...range.map((r) => line(r, `row ${r + 1}`, range.map((c) => r * SIZE + c))),
     ...range.map((c) => line(SIZE + c, `column ${c + 1}`, range.map((r) => r * SIZE + c))),
   ];
-  return { gridRow: table.id, tiles, lines, slots };
+  return { eventRow: event.id, gridRow: table.id, tiles, lines, slots };
 }
 
 /** A name as a league relic's key ("Banker's Note" -> "bankers-note", league-relics.json's). */
@@ -172,7 +172,25 @@ function applyCustom(base, custom) {
       customSlots.push(slot);
     }
   }
-  return { ...base, tiles, slots, custom: true, customSlots, customTiles };
+  return {
+    ...base, tiles, slots, custom: true, customSlots, customTiles,
+    // `endDate: false` hides the grid's End Date (the event row's event_end).
+    hideEndDate: custom.endDate === false,
+  };
+}
+
+/** The mode's rates (data `rates`) with the custom grid file's `rates` over them. */
+function rates(base, custom = readCustom()) {
+  return { ...base, ...custom?.rates };
+}
+
+/**
+ * The custom grid's combat experience rate (`combatXp`, 1 without one): a multiplier on top of
+ * every other rate, for the skills in `combatXpSkills`.
+ */
+const COMBAT_SKILLS = ["ATTACK", "STRENGTH", "DEFENCE", "PRAYER", "RANGED", "MAGIC"];
+function combatXp(custom = readCustom()) {
+  return { multiplier: Number(custom?.combatXp ?? 1), skills: COMBAT_SKILLS };
 }
 
 /** The grid, read from the cache once, with the world's custom grid over it. */
@@ -224,4 +242,4 @@ function questTree(CacheDefinitions, name, missing = {}) {
   return order.reverse();
 }
 
-module.exports = { load, questTree, applyCustom, readCustom, tileTriggers, relicKey, relicKeys, SIZE, TILES, FIRST_TILE_SLOT };
+module.exports = { load, questTree, applyCustom, readCustom, tileTriggers, rates, combatXp, relicKey, relicKeys, SIZE, TILES, FIRST_TILE_SLOT };

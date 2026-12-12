@@ -10,7 +10,8 @@
  * - a tile's task row, in place, for its own title (action_name), detail lines
  *   (action_display_desc: heading and line pairs) and icon (action_display_object);
  * - for each choice of such a slot, a new reward row: the `from` reward's columns, with the
- *   choice's `label` (else its name), `description` and `icon`.
+ *   choice's `label` (else its name), `description` and `icon`;
+ * - with `endDate: false`, the event row with no end date (event_end -1).
  *
  * New rows take ids from VIRTUAL_ROW_BASE, above the league task list's (300000 + type x 10000).
  * Sent at login and whenever the grid opens; nothing at all without a custom grid.
@@ -89,6 +90,14 @@ function contentRows(grid, cache) {
       delete columns[column(actionTable, "action_display_graphic")];
     }
     rows.push({ rowId: tile.action, tableId: actionTable, columns });
+  }
+
+  if (grid.hideEndDate) {
+    // event_end -1: the Event Details panel leaves its End Date line out (bingo_redraw_info_content).
+    const eventTable = table("bingo_events");
+    const columns = columnsOf(cache.getDbRow(grid.eventRow));
+    columns[column(eventTable, "event_end")] = [-1];
+    rows.push({ rowId: grid.eventRow, tableId: eventTable, columns });
   }
 
   const gridTable = table("bingo_grids");
