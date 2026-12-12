@@ -69,7 +69,8 @@ function processed(player, itemId) {
 /** Mined items go to the bank, smelted or cut on the way when the pickaxe says so. */
 function gather(request) {
   const { player, amount } = request;
-  if (request.stored >= amount || request.skill !== core.Skill.MINING || !withTool(player)) return;
+  // Endless Harvest's bank toggle off: the ore stays in the inventory, as it is.
+  if (request.stored >= amount || request.skill !== core.Skill.MINING || !withTool(player) || !Common.autobanking(player)) return;
   const result = processed(player, request.itemId);
   // Only what this relic banks is smelted or cut; what another store already took stays ore and pays nothing here.
   const banking = amount - request.stored;
@@ -84,7 +85,7 @@ function gather(request) {
 
 /** Mining's room (`storage:room` for Mining only): the bank takes what the pickaxe's mode makes of the ore, or the ore. */
 function room(request) {
-  if (request.room || request.skill !== core.Skill.MINING || !withTool(request.player)) return;
+  if (request.room || request.skill !== core.Skill.MINING || !withTool(request.player) || !Common.autobanking(request.player)) return;
   const result = processed(request.player, request.itemId);
   if (Common.bankHasRoom(request.player, result.itemId) || Common.bankHasRoom(request.player, request.itemId)) request.room = true;
 }

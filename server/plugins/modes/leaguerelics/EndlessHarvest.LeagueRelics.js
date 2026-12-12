@@ -59,6 +59,17 @@ function gather(request) {
   if (placed > 0 && request.product?.xp > 0) player.getSkillManager().addExperiences(request.product.skill, request.product.xp * placed);
 }
 
+/**
+ * `league:harvest-autobank` { player } -> on, toggle: with the bank toggle off, no gathering relic
+ * banks either; `toggle` is the toggle row's name when the player's version has one.
+ */
+function autobank(query) {
+  if (!active(query.player)) return;
+  const toggle = effect.bankToggle?.[Common.relicLeague(query.player, effect.key)];
+  if (toggle) query.toggle = toggle;
+  if (query.on && !banks(query.player)) query.on = false;
+}
+
 /** `storage:room`: the bank's room counts for the relic's own skills, so a full inventory keeps gathering. */
 function room(request) {
   if (!request.room && harvested(request.skill) && active(request.player) && banks(request.player) && Common.bankHasRoom(request.player, request.itemId)) request.room = true;
@@ -78,6 +89,7 @@ module.exports = function attach(api) {
   effect = Common.data.effects.endlessHarvest;
   api.onCustomEvent("storage:gather", gather);
   api.onCustomEvent("storage:room", room);
+  api.onCustomEvent("league:harvest-autobank", autobank);
   api.onCustomEvent("mining:deplete-rock", endless);
   api.onCustomEvent("woodcutting:deplete-tree", endless);
   api.onCustomEvent("fishing:continue", endless);

@@ -52,6 +52,21 @@ function relicLeague(player, key) {
   return query.league;
 }
 
+/**
+ * Whether what the player gathers may go straight to the bank (`league:harvest-autobank`
+ * { player } -> on): Endless Harvest's bank toggle switches it off for the gathering relics too.
+ */
+function autobanking(player) {
+  return autobankQuery(player).on;
+}
+
+/** The auto-bank answer: { on, toggle } (`toggle` the row that flips it, or null). */
+function autobankQuery(player) {
+  const query = { player, on: true, toggle: null };
+  api.emitCustomEvent("league:harvest-autobank", query);
+  return query;
+}
+
 /** The league whose per-league effect settings apply: the character's, or Grid Master's. */
 function effectLeague(player) {
   return leagueOf(player) ?? (gridPerks(player) ? GRID_EFFECT_LEAGUE : null);
@@ -315,7 +330,7 @@ function message(key, values = {}, type = null) {
 }
 
 module.exports = {
-  init, leagueOf, relicLeague, effectLeague, gridPerks, GRID_EFFECT_LEAGUE, catalog, league, relic, chosen, points, highestTier, hasRelic, effectActive, reloadedPick,
+  init, leagueOf, relicLeague, autobanking, autobankQuery, effectLeague, gridPerks, GRID_EFFECT_LEAGUE, catalog, league, relic, chosen, points, highestTier, hasRelic, effectActive, reloadedPick,
   RELOADED_ATTRIBUTE, reloadedTiers, cacheLeague, slug, ids, message, maxHitFor, restoreSpecial, bankHasRoom, bank, noted, multipliable,
   multipliedLoot, isPotion, hasStackableSecondary, batchActions, derivedHit, isBuildingDerivedHit,
   RELICS_ATTRIBUTE, structIds,
