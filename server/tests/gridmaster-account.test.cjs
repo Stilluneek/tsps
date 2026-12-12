@@ -1,5 +1,7 @@
 // Run after `yarn build`: node --test tests/gridmaster-account.test.cjs
 // A Grid Master character's start (Wiki "Grid Master" and "Update:Grid Master - Out Today!").
+// The 2025 grid as the cache has it, without this world's custom-grid.json (gridmaster-custom-grid.test.cjs covers that).
+process.env.GRIDMASTER_CUSTOM_GRID = "off";
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const { test, before } = require("node:test");

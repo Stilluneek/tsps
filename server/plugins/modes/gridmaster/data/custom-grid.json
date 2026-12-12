@@ -1,14 +1,51 @@
 {
   "_about": "This world's own Grid Master board, put over the 2025 grid one tile at a time (docs/gridmaster.md, Custom grid). A tile not listed here keeps the 2025 tile, its task and its reward. Keys are tile numbers 0-48, row by row from the top left (24 is the centre), or \"row 1\"..\"row 7\" and \"column 1\"..\"column 7\" for a line's reward.",
   "_fields": "A tile may give name, points, difficulty and count, a task as tile-triggers.json spells it (trigger, any or parts) and rewards: the choices its Claim offers. A choice gives name, description, message (the box after the claim), objects ([item id, amount, ...]), xpAllStats, quests, masteries, diaries, combatAchievements and relics (keys, or { key, league } for one league's version of a relic). `from` starts a choice from the 2025 reward of that name. On screen: a tile's `name` is its title, `details` its lines ({ \"heading\": [\"line\", ...] }) and `icon` an item id for its picture; a choice's `label` is the name the screen shows (else its name), with its `description` (\"{original}\" stands for the `from` reward's own) and `icon`. The pop-up's \"Points\" word is the client's own text: only `points` changes its number.",
-  "_world": "endDate false hides the grid's End Date. rates go over data/gridmaster.json's rates (minigamePoints, farmingGrowth, slayerPoints, drops). combatXp multiplies Attack, Strength, Defence, Prayer, Ranged and Magic experience on top of every other rate.",
+  "_world": "endDate false hides the grid's End Date. rates go over data/gridmaster.json's rates (minigamePoints, farmingGrowth, slayerPoints, drops). combatXp multiplies Attack, Strength, Defence, Prayer, Ranged and Magic experience on top of every other rate. allQuests true completes every quest the server has for a Grid Master character at each login (no experience, no items), not only the mode's 30 start quests.",
   "endDate": false,
   "rates": {
     "minigamePoints": 5,
     "farmingGrowth": 8
   },
   "combatXp": 1.5,
+  "allQuests": true,
   "tiles": {
+    "9": {
+      "_note": "Filler: this tile gave While Guthix Sleeps (auto-complete), which allQuests already does. Replace the reward.",
+      "rewards": [
+        {
+          "name": "Placeholder reward",
+          "label": "Placeholder reward",
+          "icon": 6199,
+          "description": "A placeholder: this tile used to auto-complete While Guthix Sleeps, and every quest is now completed for you. Its real reward hasn't been chosen yet.",
+          "message": "This tile's reward hasn't been chosen yet, so it gives nothing for now."
+        }
+      ]
+    },
+    "12": {
+      "_note": "Filler: this tile gave Monkey Madness II (auto-complete), which allQuests already does. Replace the reward.",
+      "rewards": [
+        {
+          "name": "Placeholder reward",
+          "label": "Placeholder reward",
+          "icon": 6199,
+          "description": "A placeholder: this tile used to auto-complete Monkey Madness II, and every quest is now completed for you. Its real reward hasn't been chosen yet.",
+          "message": "This tile's reward hasn't been chosen yet, so it gives nothing for now."
+        }
+      ]
+    },
+    "19": {
+      "_note": "Filler: this tile gave Song of the Elves (auto-complete), which allQuests already does. Replace the reward.",
+      "rewards": [
+        {
+          "name": "Placeholder reward",
+          "label": "Placeholder reward",
+          "icon": 6199,
+          "description": "A placeholder: this tile used to auto-complete Song of the Elves, and every quest is now completed for you. Its real reward hasn't been chosen yet.",
+          "message": "This tile's reward hasn't been chosen yet, so it gives nothing for now."
+        }
+      ]
+    },
     "24": {
       "_note": "The centre: Complete the Grid Master Tutorial. Demonic Pacts' Endless Harvest (league 6: what you mine, chop and fish is doubled and banked, and rocks and trees don't deplete), and a choice of one tool relic with its Echo tool.",
       "rewards": [
@@ -50,6 +87,54 @@
           "message": "You unlock Endless Harvest and Animal Wrangler, and receive an Echo harpoon.",
           "label": "Endless Harvest + Animal Wrangler",
           "description": "Also unlocks Endless Harvest: what you mine, chop and fish is doubled and sent to your bank, and rocks and trees never run out.<br><br>{original}"
+        }
+      ]
+    },
+    "26": {
+      "_note": "Filler: this tile gave Sins of the Father (auto-complete), which allQuests already does. Replace the reward.",
+      "rewards": [
+        {
+          "name": "Placeholder reward",
+          "label": "Placeholder reward",
+          "icon": 6199,
+          "description": "A placeholder: this tile used to auto-complete Sins of the Father, and every quest is now completed for you. Its real reward hasn't been chosen yet.",
+          "message": "This tile's reward hasn't been chosen yet, so it gives nothing for now."
+        }
+      ]
+    },
+    "29": {
+      "_note": "Filler: this tile gave Dragon Slayer II (auto-complete), which allQuests already does. Replace the reward.",
+      "rewards": [
+        {
+          "name": "Placeholder reward",
+          "label": "Placeholder reward",
+          "icon": 6199,
+          "description": "A placeholder: this tile used to auto-complete Dragon Slayer II, and every quest is now completed for you. Its real reward hasn't been chosen yet.",
+          "message": "This tile's reward hasn't been chosen yet, so it gives nothing for now."
+        }
+      ]
+    },
+    "34": {
+      "_note": "Filler: this tile gave The Final Dawn (auto-complete), which allQuests already does. Replace the reward.",
+      "rewards": [
+        {
+          "name": "Placeholder reward",
+          "label": "Placeholder reward",
+          "icon": 6199,
+          "description": "A placeholder: this tile used to auto-complete The Final Dawn, and every quest is now completed for you. Its real reward hasn't been chosen yet.",
+          "message": "This tile's reward hasn't been chosen yet, so it gives nothing for now."
+        }
+      ]
+    },
+    "40": {
+      "_note": "Filler: this tile gave Desert Treasure II (auto-complete), which allQuests already does. Replace the reward.",
+      "rewards": [
+        {
+          "name": "Placeholder reward",
+          "label": "Placeholder reward",
+          "icon": 6199,
+          "description": "A placeholder: this tile used to auto-complete Desert Treasure II, and every quest is now completed for you. Its real reward hasn't been chosen yet.",
+          "message": "This tile's reward hasn't been chosen yet, so it gives nothing for now."
         }
       ]
     }

@@ -1,7 +1,7 @@
 /**
  * A Grid Master character (Wiki): a new one starts in Lumbridge with Tutorial Island's items and a
  * Dramen staff; it is an Ironman for good, has the mode's quests completed (no experience, no
- * items) at every login, and gains experience at 5x plus whatever its claimed rewards add.
+ * items; every quest with the custom grid's `allQuests`) at every login, and gains experience at 5x plus whatever its claimed rewards add.
  */
 const Common = require("./Common.GridMaster");
 const Grid = require("./Grid.GridMaster");
@@ -15,7 +15,8 @@ function start(player) {
   const { Location } = Common.core;
   player.moveTo(new Location(DATA.start.x, DATA.start.y, DATA.start.z));
   startingLevels(player);
-  player.sendMessage(DATA.questsCompletedLine);
+  const all = Data.readCustom()?.allQuests === true;
+  player.sendMessage(all ? Common.message("allQuestsCompleted", { count: Data.startQuests().length }) : DATA.questsCompletedLine);
 }
 
 /** A new character's levels above 1: Herblore 3, as live's first login (rsprox 3275). */
@@ -45,7 +46,15 @@ function login({ player, isNewAccount }) {
   }
   Grid.beginTutorial(player, isNewAccount);
   ironman(player);
-  Common.api.emitCustomEvent("league:complete-quests", { player, quests: DATA.startQuests, items: false, announce: false });
+  // The mode's start quests, or with the custom grid's `allQuests` every quest the server has. A
+  // quest that only completes after another (The Enchanted Key after Making History, Elemental
+  // Workshop II after I) may come first in the server's list, so the whole list goes round twice;
+  // the second round skips every quest already done.
+  const quests = Data.startQuests();
+  const rounds = quests.length > DATA.startQuests.length ? 2 : 1;
+  for (let round = 0; round < rounds; round++) {
+    Common.api.emitCustomEvent("league:complete-quests", { player, quests, items: false, announce: false });
+  }
   Grid.sync(player);
   // The task engine's login checks: tiles the character already meets (levels, quests, worn items).
   Common.api.emitCustomEvent("tasks:login", { player, league: TASKS_TYPE });

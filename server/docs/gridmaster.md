@@ -22,6 +22,14 @@ takes a listed tile's own `trigger`, `any` or `parts` in place of `tile-triggers
   1.5x. The Bonus Effects panel's rate lines are constants in cache script 8149, not data, so the
   client patches that script to match (`client/rs/cs2/gridBonusScript.ts`: Minigame Points x5,
   Farming Tickrate x8, and a Combat XP 1.5x line after Slayer Points). Change both together.
+- `allQuests: true` completes every quest this server has (`QuestRuntime.getRegisteredQuests()`)
+  at each login, as the mode's 30 start quests are: no experience, no items, no line each, and the
+  start line counts them. The list goes round twice, for a quest that completes only after
+  another (The Enchanted Key after Making History). As shipped, on; the seven tiles whose reward
+  was a quest (9, 12, 19, 26, 29, 34, 40) give a "Placeholder reward" that does nothing, to be
+  replaced. A placeholder claimed stays claimed when the reward is changed later.
+- `GRIDMASTER_CUSTOM_GRID` names another file, or `off` for the 2025 grid as it is (the tests of
+  the cache's grid set it).
 - Keys: tile numbers `0`-`48`, row by row from the top left (`24` is the centre), or `row 1`..`row 7`
   and `column 1`..`column 7` for a line's reward.
 - A tile: `name`, `points`, `difficulty`, `count`, a task as `tile-triggers.json` spells it, and

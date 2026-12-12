@@ -157,3 +157,35 @@ test("endDate false sends the event row with no end date; the rest of the row is
   assert.deepEqual([event.columns["0"], event.columns["2"], event.columns["3"]], [[6927], [-1], [55]]);
   assert.equal(Display.contentRows(Data.applyCustom(original, {}), cache).some((row) => row.rowId === 6926), false);
 });
+
+test("allQuests: every quest the server has completes at login, the start quests among them", () => {
+  const own = require("../plugins/modes/gridmaster/data/gridmaster.json").startQuests;
+  const registered = () => [{ name: "Cook's Assistant" }, { name: own[0] }, { name: "Dragon Slayer II" }];
+  assert.deepEqual(Data.startQuests({ allQuests: true }, registered), [...own, "Cook's Assistant", "Dragon Slayer II"]);
+  assert.deepEqual(Data.startQuests({}, registered), own, "without it: the mode's own start quests");
+  assert.deepEqual(Data.startQuests(null, registered), own);
+  assert.equal(Data.readCustom().allQuests, true, "the shipped file completes every quest");
+});
+
+test("the shipped file: the tiles that gave quests give a placeholder reward that does nothing", () => {
+  const custom = Data.readCustom();
+  for (const key of ["9", "12", "19", "26", "29", "34", "40"]) {
+    const [choice, ...rest] = Data.applyCustom(base(), custom).slots[Data.FIRST_TILE_SLOT + Number(key)];
+    assert.equal(rest.length, 0, key);
+    assert.equal(choice.name, "Placeholder reward", key);
+    assert.deepEqual([choice.quests, choice.objects, choice.relics, choice.xpAllStats], [[], [], [], 0], key);
+    assert.equal(choice.icon, 6199, `${key}: the mystery box's picture`);
+    assert.match(choice.message, /hasn't been chosen yet/);
+  }
+});
+
+test("GRIDMASTER_CUSTOM_GRID=off plays the cache's grid", () => {
+  const before = process.env.GRIDMASTER_CUSTOM_GRID;
+  process.env.GRIDMASTER_CUSTOM_GRID = "off";
+  try {
+    assert.equal(Data.readCustom(), null);
+  } finally {
+    if (before === undefined) delete process.env.GRIDMASTER_CUSTOM_GRID;
+    else process.env.GRIDMASTER_CUSTOM_GRID = before;
+  }
+});

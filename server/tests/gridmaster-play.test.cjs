@@ -1,6 +1,8 @@
 // Run after `yarn build`: node --test tests/gridmaster-play.test.cjs
 // A Grid Master character: its start, the grid's variables read back the way the client's scripts
 // read them, tile progress, and claiming rewards.
+// The 2025 grid as the cache has it, without this world's custom-grid.json (gridmaster-custom-grid.test.cjs covers that).
+process.env.GRIDMASTER_CUSTOM_GRID = "off";
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const { test, before } = require("node:test");
@@ -240,10 +242,8 @@ test("a claim that gives items needs a bank; delivery shows five ticks later", (
   assert.equal(player.sent.closed.length, 1);
   assert.equal(player.shown.length, 2);
   assert.deepEqual(runTasks(), [5]);
-  // The centre tile is custom-grid.json's: its own message names Endless Harvest too.
-  const claimed = "You unlock Endless Harvest and Power Miner, and receive an Echo pickaxe.";
-  assert.equal(player.shown.at(-1)[0].text, claimed);
-  assert.equal(player.sent.messages.at(-1), claimed);
+  assert.equal(player.shown.at(-1)[0].text, "You receive an Echo pickaxe.");
+  assert.equal(player.sent.messages.at(-1), "You receive an Echo pickaxe.");
 });
 
 test("a quest reward warns and asks before it is claimed", () => {

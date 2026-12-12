@@ -108,7 +108,9 @@ function relicKeys(reward) {
 }
 
 /** The custom grid file, or null when the world has none. */
-function readCustom(file = CUSTOM_FILE) {
+function readCustom(file = process.env.GRIDMASTER_CUSTOM_GRID || CUSTOM_FILE) {
+  // GRIDMASTER_CUSTOM_GRID=off plays the 2025 grid as it is (the tests of the cache's grid use it).
+  if (file === "off") return null;
   return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : null;
 }
 
@@ -193,6 +195,17 @@ function combatXp(custom = readCustom()) {
   return { multiplier: Number(custom?.combatXp ?? 1), skills: COMBAT_SKILLS };
 }
 
+/**
+ * The custom grid's `allQuests`: every quest this server has is completed for a Grid Master
+ * character at login (as the mode's own start quests are: no experience, no items), not only
+ * data/gridmaster.json's `startQuests`. Returns the names to complete.
+ */
+function startQuests(custom = readCustom(), registered = () => require("../../quests/QuestRuntime").getRegisteredQuests()) {
+  const own = require("./data/gridmaster.json").startQuests;
+  if (custom?.allQuests !== true) return own;
+  return [...new Set([...own, ...registered().map((quest) => quest.name)])];
+}
+
 /** The grid, read from the cache once, with the world's custom grid over it. */
 function load(CacheDefinitions, custom = readCustom()) {
   grid ??= applyCustom(build(CacheDefinitions), custom);
@@ -242,4 +255,4 @@ function questTree(CacheDefinitions, name, missing = {}) {
   return order.reverse();
 }
 
-module.exports = { load, questTree, applyCustom, readCustom, tileTriggers, rates, combatXp, relicKey, relicKeys, SIZE, TILES, FIRST_TILE_SLOT };
+module.exports = { load, questTree, applyCustom, readCustom, tileTriggers, rates, combatXp, startQuests, relicKey, relicKeys, SIZE, TILES, FIRST_TILE_SLOT };

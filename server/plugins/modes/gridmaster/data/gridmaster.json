@@ -239,9 +239,10 @@
     "100k XP Lamp": "You received an Event lamp."
   },
   "messages": {
-    "_source": "Recorded: tile lines and popup, claim boxes, the scroll lines, the Sage's (sageFull is ours), potionKept, needsBank*, questWarning, confirmClaim, lampGained. Ours: the rest (live's are not in a recording).",
+    "_source": "Recorded: tile lines and popup, claim boxes, the scroll lines, the Sage's (sageFull is ours), potionKept, needsBank*, questWarning, confirmClaim, lampGained. Ours: the rest (live's are not in a recording). allQuestsCompleted is the start line's wording for the custom grid's allQuests.",
     "lampGained": "Your wish has been granted! You have been awarded {amount} {skill} XP!",
     "claimed": "You have claimed {name}.",
+    "allQuestsCompleted": "We've Auto-completed {count} quests for you! Check your quest log for details",
     "unlocked": "You have unlocked {name}.",
     "received": "You received a {name}.",
     "needsBankRelic": "You must be within a bank or near the Sage to unlock this as it gives you items.",
