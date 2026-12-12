@@ -7,6 +7,9 @@
  *  - Rune Saviour: spells need no runes; powered staves and tomes keep their charges
  *  - Spiky Aura: a share of the damage taken is reflected, besides any other recoil
  * Guardian (the guardian horn) is not built: the cache has no horn.
+ *
+ * `::autobank` flips Demonic Pacts' Endless Harvest banking (its relic toggle, modes/leaguerelics
+ * Toggles) for a character whose custom grid gave that version; any other gets a line saying so.
  */
 const Common = require("./Common.GridMaster");
 const Grid = require("./Grid.GridMaster");
@@ -55,7 +58,26 @@ function reflect({ attacker, target, hit }) {
   attacker.getCombat().getHitQueue().addPendingDamage([new HitDamage(damage, HitMask.RED).markReflected().setSource(target)]);
 }
 
+/** Demonic Pacts' Endless Harvest bank toggle (the cache's toggle row). */
+const AUTOBANK_TOGGLE = "league_relic_endless_harvest_toggle_bank";
+/** The league whose Endless Harvest has the toggle. */
+const DEMONIC_PACTS = 6;
+
+/** ::autobank: the toggle, as the Demonic Pacts relic screen flips it. */
+function autobank({ player }) {
+  if (!Common.isPlaying(player)) return false;
+  const query = { player, relic: "endless-harvest", league: null };
+  Common.api.emitCustomEvent("gridmaster:relic-league", query);
+  if (!has(player, "endless-harvest") || query.league !== DEMONIC_PACTS) {
+    player.sendMessage("You need Endless Harvest from the grid to toggle its auto-banking.");
+    return true;
+  }
+  Common.api.emitCustomEvent("league:flip-toggle", { player, row: AUTOBANK_TOGGLE });
+  return true;
+}
+
 module.exports = function attach(api) {
+  api.registerCommand("autobank", autobank, api.core.PlayerRights.NONE, "Toggles Endless Harvest's auto-banking.");
   api.onCustomEvent("potions:dose", keepDose);
   api.onCustomEvent("combat:hit-rolled", rolled);
   api.onSpellRuneBypass(noRunes);
@@ -64,4 +86,4 @@ module.exports = function attach(api) {
   api.onCombatHitResolved(reflect);
 };
 
-Object.assign(module.exports, { keepDose, rolled, noRunes, keepCharge, reflect });
+Object.assign(module.exports, { autobank, keepDose, rolled, noRunes, keepCharge, reflect });

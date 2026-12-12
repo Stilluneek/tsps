@@ -21,9 +21,9 @@ function active(player) {
   return Common.effectActive(player, effect);
 }
 
-/** Whether the character's league banks the harvest: always, or while the league's toggle is on. */
+/** Whether the relic's version banks the harvest: always, or while its league's toggle is on (Demonic Pacts'). */
 function banks(player) {
-  const toggle = effect.bankToggle?.[Common.leagueOf(player)];
+  const toggle = effect.bankToggle?.[Common.relicLeague(player, effect.key)];
   return !toggle || Toggles.on(player, toggle);
 }
 

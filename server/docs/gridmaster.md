@@ -37,7 +37,8 @@ takes a listed tile's own `trigger`, `any` or `parts` in place of `tile-triggers
 
 As shipped, the file changes the centre only: Complete the Grid Master Tutorial gives Demonic Pacts'
 Endless Harvest beside the choice of Power Miner, Lumberjack or Animal Wrangler and its Echo tool,
-shown on screen as "Endless Harvest + Power Miner" and so on.
+shown on screen as "Endless Harvest + Power Miner" and so on. Its banking is Demonic Pacts' relic toggle
+(on by default): `::autobank` flips it, with the toggle row's own message.
 
 ## What the rev 242 cache holds
 
