@@ -78,6 +78,25 @@ async function main() {
             assert.equal(handleWidgetActionTargeting(spellDeps, { widget: spell, option, opIndex }, 218, 5), true);
             assert.deepEqual(sent, [packet], `the self-cast spell keeps ${option ?? "the primary cast"}`);
         }
+
+        // High Level Alchemy targets an item, but only through its target verb: "Warnings" (op 10) and
+        // "Animation" are ordinary ops that the router sends, never a spell selection.
+        const alchemy = {
+            uid: (218 << 16) | 47, groupId: 218, fileId: 47, name: "High Level Alchemy", targetVerb: "Cast", spriteId: 1,
+            actions: ["", "", "", "", "", "", "", "", "Animation", "Warnings"],
+        };
+        let selected = 0;
+        const targetDeps: any = {
+            getWidgetTargetMask: () => 1 << 4,
+            resolveSpellSelectionFromWidget: () => { selected++; return { widgetId: alchemy.uid }; },
+        };
+        for (const [option, opIndex] of [["Warnings", 10], ["Animation", 9]] as const) {
+            sent.length = 0;
+            assert.equal(handleWidgetActionTargeting(targetDeps, { widget: alchemy, option, opIndex } as any, 218, 47), false,
+                `${option} goes on to the router`);
+            assert.equal(selected, 0, `${option} does not pick a target`);
+            assert.deepEqual(sent, []);
+        }
     } finally {
         writer.addNode = addNode;
     }

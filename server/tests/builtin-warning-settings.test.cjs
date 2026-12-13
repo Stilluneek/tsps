@@ -101,3 +101,36 @@ test('clicking the Alchemy threshold asks live\'s prompt and saves the answer th
   AlchemyThreshold._test.settingClicked(other);
   assert.equal(other.handled, false);
 });
+
+test('the alchemy spells\' "Warnings" op offers the value threshold and the untradeable warning', () => {
+  const p = player();
+  p.varbits.set(6091, 20000);
+  let action = null;
+  const prompts = [];
+  const messages = [];
+  p.setEnteredAmountAction = (a) => { action = a; };
+  p.sendMessage = (m) => messages.push(m);
+  p.getPacketSender().sendEnterAmountPrompt = (t) => { prompts.push(t); };
+  p.getPacketSender().sendInterfaceRemoval = () => p.getPacketSender();
+  let dialogue = null;
+  p.getDialogueManager = () => ({ startDialogues: (chain) => { dialogue = chain.dialogue; } });
+  class OptionDialogue { constructor(_id, handler, ...options) { this.handler = handler; this.options = options; } setTitle(t) { this.title = t; return this; } }
+  class DialogueChainBuilder { add(d) { this.dialogue = d; return this; } }
+  const emitted = [];
+  AlchemyThreshold._test.setApi({ core: { OptionDialogue, DialogueChainBuilder }, emitCustomEvent: (n, e) => emitted.push([n, e]) });
+
+  for (const [uid, opId] of [[(218 << 16) | 47, 1], [(218 << 16) | 47, 2]]) {
+    assert.equal(AlchemyThreshold._test.warningsOp({ player: p, buttonId: uid, opId }), false, `op ${opId} (Cast, Animation) is not Warnings`);
+  }
+  assert.equal(dialogue, null);
+  assert.equal(AlchemyThreshold._test.warningsOp({ player: p, buttonId: (218 << 16) | 47, action: 10 }), true);
+  assert.equal(dialogue.title, 'Alchemy warnings');
+  assert.deepEqual(dialogue.options, ['Set value threshold (now 20,000 coins)', 'Turn untradeable item warnings on', 'Cancel']);
+  dialogue.handler.executeOption(1);
+  assert.deepEqual(prompts, ['Set value threshold for alchemy warnings:']);
+  action.execute(500);
+  assert.deepEqual(emitted.at(-1), ['settings:set', { player: p, settingId: 66, value: 500 }]);
+  dialogue.handler.executeOption(2);
+  assert.deepEqual(emitted.at(-1), ['settings:set', { player: p, settingId: 65, value: 1 }]);
+  assert.match(messages.at(-1), /now on/);
+});

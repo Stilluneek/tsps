@@ -718,3 +718,22 @@ test("a custom tile whose task changed (`reset`) loses its old progress and clai
   Grid.resetChangedTiles(player);
   assert.equal(Grid.state(player).progress[26], 1, "the same tag again: progress under the new task stays");
 });
+
+test("claimed relics reach the client's own perk check: Golden God lights the alchemy spells (script 2614)", () => {
+  const player = makePlayer();
+  const { slots } = grid;
+  const goldenGod = Object.entries(slots).flatMap(([slot, rewards]) => rewards.map((reward, i) => [Number(slot), i + 1, reward]))
+    .find(([, , reward]) => Data.relicKeys(reward).includes("golden-god"));
+  assert.ok(goldenGod, "the grid gives Golden God somewhere");
+  assert.deepEqual(Grid.relicFlags(player).bits, [0, 0], "nothing claimed, no relic bits");
+  player.setAttribute(Grid.STATE_ATTRIBUTE, { progress: {}, claimed: { [goldenGod[0]]: goldenGod[1] }, flash: false });
+  const { enumId, bits } = Grid.relicFlags(player);
+  // bingo_events reward_league_relics: relic struct -> bit; Golden God is struct 1131.
+  const bit = [...CacheDefinitions.getEnumValues(enumId)].find(([struct]) => Number(struct) === 1131)?.[1];
+  assert.equal(typeof bit, "number", "the event's relic enum has Golden God");
+  assert.deepEqual(bits, bit < 32 ? [1 << bit, 0] : [0, 1 << (bit - 32)]);
+  Grid.sync(player);
+  assert.equal(player.sent.varps.get(CacheDefinitions.getVarpId("event_league_relics")), enumId);
+  assert.equal(player.sent.varps.get(CacheDefinitions.getVarpId(`event_rewards_temp_${bit < 32 ? 9 : 10}`)), 1 << (bit % 32));
+  assert.equal(varp(player, "feature_flags_cached") & 1, 1, "bit 0 of the feature flags: the client looks the perks up (script 8285)");
+});

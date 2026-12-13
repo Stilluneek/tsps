@@ -581,6 +581,13 @@ export class ShopManager {
             this.currencyItemId(shop.definition.getCurrency()), this.isGeneralStore(shop), 1, 1, stock, inventoryId
         ));
         if (opening) Sounds.sendSound(player, Sound.CONTAINER_OPEN);
+        // Every draw, the first and each rebuild after a trade: reopening the interface clears the
+        // client's if_setevents on it, so a plugin that lets one of its ops through sends them again here.
+        PluginManager.emitCustomEvent("shop:drawn", {
+            player,
+            shopId: shop.definition.getId(),
+            shopName: shop.definition.getName(),
+        });
         return true;
     }
 

@@ -118,6 +118,12 @@ Units are in `plugins/modes/gridmaster/`; numbers and names in its `data/`.
   items, the corrupted shark and unread skill scrolls, and item rewards can be claimed beside them.
 - **Perks**: 17 are league relics of the same name (modes/leaguerelics); Perks has Bottomless Brew,
   Exposure, Minimum Potential, Rune Saviour and Spiky Aura, and the custom grid's Infernal Thorns.
+- **The client's own perk check** (Grid sync): the claimed perks are sent the way scripts
+  8284/8285/8291 read them: `event_league_relics` names the event's relic enum (bingo_events
+  `reward_league_relics`, relic struct -> bit), `event_rewards_temp_9`/`_10` hold a bit for each claimed
+  relic, and bit 0 of `feature_flags_cached` turns the lookup on. With them the spellbook shows Golden
+  God's Low and High Level Alchemy as castable (script 2614 asks for relic 1131), and a coin shop
+  draws Golden God's "Noted items" Toggle (script 2288).
 - **Reward items**: the three skill scrolls (Scrolls); the Battlehat, Thousand-Dragon Ward and
   Sunlit bracers (Items); the corrupted shark (items/data/food.json); the Gloves of the Damned
   (core Barrows); the Thunder khopesh, the dogsword and the Sunlight spear's stacks and Sol Slam (Weapons); the Devil's element

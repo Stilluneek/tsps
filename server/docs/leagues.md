@@ -1162,7 +1162,11 @@ Animal Wrangler's Hunter and cooking ones) do not.
   experience and keep the coins as they keep bones; any other altar one prays at gives the bone's
   burying experience (Wiki); the offering repeats while the coins last, at the altars' own pace,
   stopped by a walk or click (the Wiki: until logout). The Ectofuntus and the Libation bowl take no
-  coins. What a coin shop sells comes noted (as Fire Sale; always on: ours). Not here: the casting's
+  coins. What a coin shop sells comes noted (as Fire Sale) unless turned off
+  with the shop's own "Noted items" Toggle (cache scripts 1074 -> 2288 -> 2461 draw it in 300:17 for
+  Golden God; varbit `league_shop_noted_items_disabled`, kept as `golden-god:buy-noted`; the server lets
+  its op through on every `shop:drawn` and redraws it with 2461 after a click). An automatic recast
+  leaves the open side tab alone; the cast one clicks opens the spellbook, as live. Not here: the casting's
   pause during production skilling (the Wiki's), which needs a skilling state this server does not
   keep; the Wiki's other chaos altars that take coins (Ourania, the Asgarnian and Black Knights'
   temples, Underground Pass) are plain altars here.

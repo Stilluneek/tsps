@@ -150,6 +150,35 @@ function variables(saved) {
   return { complete, claimed, progress, points: points(saved) };
 }
 
+/** A league relic struct's name (league-relics.json `params.relicName`). */
+const RELIC_NAME_PARAM = 879;
+/** Bit 0 of the feature flags varp: the client looks up Grid Master perks only with it (script 8285). */
+const RELICS_FEATURE_BIT = 0;
+
+/**
+ * The claimed perks as the client's own check reads them (scripts 8284/8285/8291): varp
+ * event_league_relics names the event's relic enum (bingo_events reward_league_relics: relic
+ * struct -> bit), and event_rewards_temp_9/10 hold a bit for each claimed relic. With them the
+ * spellbook shows Golden God's alchemy (script 2614 asks 3697 for relic 1131) and Rune Saviour's
+ * spells as castable.
+ */
+function relicFlags(player) {
+  const { CacheDefinitions } = Common.core;
+  const bits = [0, 0];
+  const table = CacheDefinitions.getDbTableId("bingo_events");
+  const row = CacheDefinitions.getDbRow(grid().eventRow);
+  const column = CacheDefinitions.getDbColumn(table, "reward_league_relics");
+  const values = row?.columns instanceof Map ? row.columns.get(column) : row?.columns?.[column];
+  const enumId = values?.[0] ?? -1;
+  if (enumId < 0) return { enumId, bits };
+  const keys = new Set(claimedRewards(player).flatMap(Data.relicKeys));
+  for (const [struct, index] of CacheDefinitions.getEnumValues(enumId)) {
+    const name = CacheDefinitions.getStructParams(struct).get(RELIC_NAME_PARAM);
+    if (typeof name === "string" && keys.has(Data.relicKey(name))) bits[index >> 5] |= 1 << (index % 32);
+  }
+  return { enumId, bits };
+}
+
 function sync(player) {
   const { CacheDefinitions } = Common.core;
   const sender = player.getPacketSender();
@@ -157,7 +186,10 @@ function sync(player) {
   const saved = state(player);
   const values = variables(saved);
   sender.sendVarbit(CacheDefinitions.getVarbitId("bingo_tutorial"), tutorial(player).stage);
-  sender.sendConfig(CacheDefinitions.getVarpId(varp), 1 << bit);
+  const relics = relicFlags(player);
+  sender.sendConfig(CacheDefinitions.getVarpId("event_league_relics"), relics.enumId);
+  relics.bits.forEach((value, index) => sender.sendConfig(CacheDefinitions.getVarpId(`event_rewards_temp_${9 + index}`), value));
+  sender.sendConfig(CacheDefinitions.getVarpId(varp), (1 << bit) | (1 << RELICS_FEATURE_BIT));
   sender.sendInterfaceFlagsRange(ORB_COMPONENT, 0, 0, FLAG_SCRIPT_TRIGGER);
   sender.sendVarbit(CacheDefinitions.getVarbitId("bingo_initial_setup_done"), 1);
   sender.sendVarbit(CacheDefinitions.getVarbitId("bingo_icon_flash"), saved.flash || tutorial(player).stage === 2 ? 1 : 0);
@@ -526,4 +558,4 @@ module.exports = function attach(api) {
   }, api.core.PlayerRights.DEVELOPER, "Completes a Grid Master tile: ::gridtile <0-48>.");
 };
 
-Object.assign(module.exports, { resetChangedTiles, beginTutorial, tutorial, TUTORIAL_ATTRIBUTE, welcome, claimedRewards, relicKey, relicsQuery, relicLeagueQuery, pointsOf, sync, xpMultiplier, variables, isComplete, isEarned, points, claim, claimedText, gridTrigger, closeRequest, progress, state, STATE_ATTRIBUTE, CLAIM_COMPONENT, TUTORIAL_COMPONENT });
+Object.assign(module.exports, { relicFlags, resetChangedTiles, beginTutorial, tutorial, TUTORIAL_ATTRIBUTE, welcome, claimedRewards, relicKey, relicsQuery, relicLeagueQuery, pointsOf, sync, xpMultiplier, variables, isComplete, isEarned, points, claim, claimedText, gridTrigger, closeRequest, progress, state, STATE_ATTRIBUTE, CLAIM_COMPONENT, TUTORIAL_COMPONENT });
