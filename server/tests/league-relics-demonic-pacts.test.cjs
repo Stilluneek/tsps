@@ -76,7 +76,7 @@ before(async () => {
     getPluginConfig: (key, fallback) => (key === "league:type" ? DP : fallback),
     setWorldProfile: (profile) => GameConstants.setWorldProfile(profile),
     getSkillManager: () => require("../dist/game/content/skill/SkillManager").SkillManager,
-    getAreaManager: () => ({ inMulti: () => false }),
+    getAreaManager: () => ({ inMulti: () => multiCombat }),
     registerCommand: (name, handler) => (hooks[`command:${name}`] = handler),
     registerMagicAttackAccuracyModifier() {},
     registerMagicDamageBonusModifier() {},
@@ -124,6 +124,9 @@ before(async () => {
 afterEach(() => {
   Math.random = realRandom;
 });
+
+/** Whether the test api's area manager calls a spot multi-combat. */
+let multiCombat = false;
 
 function emit(name, payload) {
   for (const handler of custom[name] ?? []) handler(payload);
@@ -2899,6 +2902,80 @@ test("Minion: the whistle's Rules set the cache's varbits (saved, sent at login)
   assert.equal(player.sent.messages.at(-1), "You do not have a minion summoned.");
   for (const attribute of [Minion().AOE_DISABLED_ATTRIBUTE, Minion().FOLLOW_DISABLED_ATTRIBUTE, Minion().ITEMS_DISABLED_ATTRIBUTE, Minion().NOTED_DISABLED_ATTRIBUTE, Minion().PICKUP_VALUE_ATTRIBUTE]) {
     player.setAttribute(attribute, 0);
+  }
+});
+
+test("Minion: while it is out, its owner's drops go into the pack by the Rules (noted, the minimum value); a full pack's rest lands noted", () => {
+  const player = cases(MINION).relic;
+  const inventory = player.getInventory();
+  inventory.resetItems();
+  const drops = () => [{ itemId: I.BONES, amount: 1 }, { itemId: I.RUNE_SCIMITAR, amount: 2 }, { itemId: I.COINS, amount: 300 }];
+  const generated = (list) => {
+    const event = { player, drops: list, handled: false };
+    emit("npc-drops:generated", event);
+    return list;
+  };
+  assert.equal(generated(drops()).length, 3, "no minion out: nothing taken");
+  Minion().minions.set(player, { npc: {}, ticksLeft: 100, style: "melee", attackIn: 0 });
+  try {
+    assert.deepEqual(generated(drops()), [], "all taken");
+    assert.equal(inventory.getAmount(Common.noted(I.BONES)), 1, "noted, Pick up noted on");
+    assert.equal(inventory.getAmount(Common.noted(I.RUNE_SCIMITAR)), 2);
+    assert.equal(inventory.getAmount(I.COINS), 300);
+    inventory.resetItems();
+    player.setAttribute(Minion().NOTED_DISABLED_ATTRIBUTE, 1);
+    assert.deepEqual(generated(drops()), []);
+    assert.deepEqual([inventory.getAmount(I.BONES), inventory.getAmount(I.RUNE_SCIMITAR)], [1, 2], "as they drop with noted off");
+    // A full pack: the rest lands on the floor noted.
+    inventory.resetItems();
+    for (let slot = 0; slot < 27; slot++) inventory.adds(I.RUNE_SCIMITAR, 1);
+    const left = generated([{ itemId: I.BONES, amount: 3 }]);
+    assert.equal(inventory.getAmount(I.BONES), 1);
+    assert.deepEqual(left, [{ itemId: I.BONES, amount: 2, noted: true }]);
+    inventory.resetItems();
+    player.setAttribute(Minion().PICKUP_VALUE_ATTRIBUTE, 2_000_000_000);
+    assert.equal(generated(drops()).length, 3, "under the minimum value: left");
+    player.setAttribute(Minion().PICKUP_VALUE_ATTRIBUTE, 0);
+    player.setAttribute(Minion().ITEMS_DISABLED_ATTRIBUTE, 1);
+    assert.equal(generated(drops()).length, 3, "Pick up items off");
+    for (const other of others(cases(MINION))) {
+      Minion().minions.set(other, { npc: {}, ticksLeft: 100, style: "melee", attackIn: 0 });
+      const list = drops();
+      emit("npc-drops:generated", { player: other, drops: list, handled: false });
+      assert.equal(list.length, 3, "not without the relic");
+      Minion().minions.delete(other);
+    }
+  } finally {
+    Minion().minions.delete(player);
+    for (const attribute of [Minion().ITEMS_DISABLED_ATTRIBUTE, Minion().NOTED_DISABLED_ATTRIBUTE, Minion().PICKUP_VALUE_ATTRIBUTE]) player.setAttribute(attribute, 0);
+    inventory.resetItems();
+  }
+});
+
+test("Minion: Area of effect hits the others within a tile of the target in multi-combat, ranged and magic only, never spared NPCs", (t) => {
+  const player = cases(MINION).relic;
+  const at = (x, y, name = "Goblin") => ({
+    isRegistered: () => true, isUntargetable: () => false, getHitpoints: () => 10, getLocation: () => new core.Location(x, y, 0),
+    getDefinition: () => ({ getName: () => name }),
+  });
+  const target = at(3200, 3200);
+  const near = at(3201, 3199);
+  const far = at(3202, 3200);
+  const yama = at(3199, 3200, "Yama");
+  player.getLocalNpcs = () => [target, near, far, yama];
+  t.mock.method(core.CombatFactory, "canAttackSecondaryTarget", () => true);
+  const minion = { npc: {}, style: "magic" };
+  assert.deepEqual(Minion().volley(player, minion, target), [target], "single combat");
+  multiCombat = true;
+  try {
+    assert.deepEqual(Minion().volley(player, minion, target), [target, near], "the one a tile off; not two tiles off, not Yama");
+    assert.deepEqual(Minion().volley(player, { ...minion, style: "ranged" }, target), [target, near]);
+    assert.deepEqual(Minion().volley(player, { ...minion, style: "melee" }, target), [target], "melee hits one");
+    player.setAttribute(Minion().AOE_DISABLED_ATTRIBUTE, 1);
+    assert.deepEqual(Minion().volley(player, minion, target), [target], "Area of effect off");
+  } finally {
+    multiCombat = false;
+    player.setAttribute(Minion().AOE_DISABLED_ATTRIBUTE, 0);
   }
 });
 

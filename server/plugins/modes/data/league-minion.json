@@ -29,7 +29,7 @@
       "hitDelayTicks": 2
     }
   },
-  "_rules": "The whistle's Rules submenu (the item's subops: Area of effect, Follow, Looting) sets the cache's league_guardian_* varbits on varp 4033, each a 'disabled' flag (0 on), and varp league_guardian_pickup_value, the loot threshold in coins; all are saved and sent again at login. No recording of the whistle's Rules or Check (no capture sets these vars), so every line and the Looting menu's layout are ours. Follow off: the minion stays where it is between fights, unless its owner is more than `followLeash` tiles off or on another plane (ours, so it is never lost). The AoE and the looting are not implemented yet (Minion.LeagueRelics.js), so those settings are stored for them.",
+  "_rules": "The whistle's Rules submenu (the item's subops: Area of effect, Follow, Looting) sets the cache's league_guardian_* varbits on varp 4033, each a 'disabled' flag (0 on), and varp league_guardian_pickup_value, the loot threshold in coins; all are saved and sent again at login. No recording of the whistle's Rules or Check (no capture sets these vars), so every line and the Looting menu's layout are ours. Follow off: the minion stays where it is between fights, unless its owner is more than `followLeash` tiles off or on another plane (ours, so it is never lost). Area of effect and looting are ours (Minion.LeagueRelics.js): see `_area` and the looting there.",
   "rules": {
     "title": "Rules",
     "aoe": { "subop": "Area of effect", "varbit": "league_guardian_aoe_disabled", "on": "Your minion will now use area of effect attacks.", "off": "Your minion will no longer use area of effect attacks." },
@@ -44,6 +44,8 @@
     }
   },
   "followLeash": 15,
+  "_area": "Ours: no source gives the AoE's reach (the recordings show up to five targets 0 to 7 tiles apart). With the rule on, in multi-combat, ranged and magic attacks also hit the NPCs within `radius` tiles of the target, up to `targets` in all, as the Guardian relic's do.",
+  "area": { "radius": 1, "targets": 5 },
   "_check": "Check: the time the minion has left, or that none is summoned. Ours (unrecorded).",
   "check": { "left": "Your minion has {minutes} minutes left.", "lastMinute": "Your minion has less than a minute left.", "none": "You do not have a minion summoned." },
   "_hitDelayTicks": "Ours: the projectile lands 60 client cycles (2 ticks) after the attack; a melee hit a tick on.",

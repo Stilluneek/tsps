@@ -24,11 +24,15 @@
  * fights, unless its owner goes too far), and Looting (items, noted, a minimum value). Check says
  * the time left. No recording of Rules or Check, so their lines are ours.
  *
- * Not here, and why: the AoE in multicombat (no source gives its reach: the recordings show up to
- * five targets 0 to 7 tiles apart) and the automatic looting (nothing records where the loot goes
- * or when it is picked up); their Rules settings are stored for them. Its other messages (no
- * recording of the whistle in use on a Demonic Pacts world; Grid Master's guardian lines name
- * another relic).
+ * Area of effect (ours, as no source gives its reach: the recordings show up to five targets 0 to
+ * 7 tiles apart): with the rule on, in multi-combat, its ranged and magic attacks also hit up to
+ * four other NPCs within a tile of the target, each its own roll, as the Guardian relic's do.
+ * Looting (ours, as nothing records where the loot goes): while it is out, with Pick up items on,
+ * its owner's kills' drops worth at least the minimum value go into the pack, noted with Pick up
+ * noted on; what does not fit lands on the floor noted.
+ *
+ * Not here: its other messages (no recording of the whistle in use on a Demonic Pacts world;
+ * Grid Master's guardian lines name another relic).
  */
 const Common = require("./Common.LeagueRelics");
 const Teleports = require("./Teleports.LeagueRelics");
@@ -139,19 +143,26 @@ function hitChance(attack, defence) {
   return attack > defence ? 1 - (defence + 2) / (2 * (attack + 1)) : attack / (2 * (defence + 1));
 }
 
-/** One attack at the target: the style's animation, projectile and a hit 3 to the max, landing as the projectile does. */
-function attack(player, minion, target) {
+/** One attack: the style's animation, then a projectile and hit at the target and, with Area of effect, its neighbours. */
+function attack(player, minion, target, random = Math.random) {
   const look = DATA.styles[minion.style];
   const npc = minion.npc;
   npc.performAnimation(new core.Animation(seq(look.attack)));
+  for (const victim of volley(player, minion, target)) strike(player, minion, victim, random);
+}
+
+/** The style's projectile at one victim and its hit, 3 to the max, landing as the projectile does. */
+function strike(player, minion, target, random = Math.random) {
+  const look = DATA.styles[minion.style];
+  const npc = minion.npc;
   if (look.projectile) {
     const shot = look.projectile;
     core.Projectile.createProjectile(npc, target, spotanim(shot.id), shot.delay, shot.end, shot.startHeight, shot.endHeight)
       .withAngle(shot.angle).sendProjectile();
   }
-  const accurate = Math.random() < hitChance(DATA.attackRoll, defenceRoll(target, minion.style));
+  const accurate = random() < hitChance(DATA.attackRoll, defenceRoll(target, minion.style));
   const max = maxHit(player);
-  const damage = accurate ? DATA.minHit + Math.floor(Math.random() * (max - DATA.minHit + 1)) : 0;
+  const damage = accurate ? DATA.minHit + Math.floor(random() * (max - DATA.minHit + 1)) : 0;
   const land = () => {
     if (!target.isRegistered?.() || target.getHitpoints() <= 0) return;
     const hit = new core.HitDamage(damage, damage > 0 ? core.HitMask.RED : core.HitMask.BLUE).setSource(player)
@@ -162,6 +173,66 @@ function attack(player, minion, target) {
   };
   if (look.hitDelayTicks <= 1) land();
   else core.TaskManager.submit(new core.CountdownTask(npc, look.hitDelayTicks - 1, land));
+}
+
+/**
+ * The target, and with Area of effect on, in multi-combat, in ranged or magic, the other NPCs
+ * within `area.radius` tiles of it that its owner may hit there too (up to `area.targets` in
+ * all), as the Guardian relic's volley picks them; never a spared NPC.
+ */
+function volley(player, minion, target) {
+  if (minion.style === "melee" || !ruleOn(player, "aoe") || !api.getAreaManager?.()?.inMulti?.(target)) return [target];
+  const centre = target.getLocation();
+  const near = (npc) => npc !== target && npc !== minion.npc && npc.isRegistered?.() !== false && npc.getHitpoints() > 0
+    && !npc.isUntargetable?.() && !DATA.spared.includes(npc.getDefinition?.()?.getName?.())
+    && npc.getLocation().getZ() === centre.getZ()
+    && Math.abs(npc.getLocation().getX() - centre.getX()) <= DATA.area.radius
+    && Math.abs(npc.getLocation().getY() - centre.getY()) <= DATA.area.radius
+    && core.CombatFactory.canAttackSecondaryTarget(player, target, npc);
+  return [target, ...[...player.getLocalNpcs()].filter(near)].slice(0, DATA.area.targets);
+}
+
+/** A drop's worth for the minimum value: the stack's Grand Exchange value (else its store value). */
+function dropValue(itemId, amount) {
+  const definition = core.ItemDefinition.forId(itemId);
+  const each = Math.max(0, Math.floor(definition?.getGrandExchangeValue?.() || definition?.getValue?.() || 0));
+  return each * amount;
+}
+
+/** Its note's id, when the item has a real note; else -1. */
+function noteOf(itemId) {
+  const noteId = core.ItemDefinition.forId(itemId)?.getNoteId?.() ?? -1;
+  return noteId >= 0 && core.ItemDefinition.forId(noteId)?.isNoted?.() ? noteId : -1;
+}
+
+/**
+ * "npc-drops:generated": while its owner has a minion out, the kill's loot (the minion's hits
+ * count as its owner's, so its kills are its owner's) goes into the pack when Pick up items is
+ * on and the stack is worth at least the minimum value: noted when Pick up noted is on (or the
+ * table drops it noted) and it has a note. What does not fit stays in the drops, made noted
+ * where it can be, and lands on the floor as usual.
+ */
+function collectDrops(event) {
+  const { player, drops } = event ?? {};
+  if (!player || !Array.isArray(drops) || event.handled || !minions.has(player) || !active(player)) return;
+  if (!ruleOn(player, "items")) return;
+  const minimum = pickupValue(player);
+  const inventory = player.getInventory();
+  for (const drop of drops) {
+    if (!Number.isInteger(drop?.itemId) || !Number.isSafeInteger(drop.amount) || drop.amount <= 0) continue;
+    if (dropValue(drop.itemId, drop.amount) < minimum) continue;
+    const noteId = noteOf(drop.itemId);
+    const asNote = noteId >= 0 && (drop.noted || ruleOn(player, "noted"));
+    const itemId = asNote ? noteId : drop.itemId;
+    const fits = Math.min(drop.amount, inventory.getAddableAmount(new core.Item(itemId, drop.amount)));
+    if (fits > 0) {
+      inventory.adds(itemId, fits);
+      drop.amount -= fits;
+    }
+    // A full pack: the rest lands on the floor noted.
+    if (drop.amount > 0 && noteId >= 0) drop.noted = true;
+  }
+  for (let i = drops.length - 1; i >= 0; i--) if (drops[i]?.amount <= 0) drops.splice(i, 1);
 }
 
 /**
@@ -387,10 +458,11 @@ module.exports = function attach(pluginApi) {
   api.onItemAction(DATA.whistle, { Blow: only(summon), Banish: only(dismiss), Rules: onlyEvent(rules), Check: only(check) });
   api.onItemOnItem(feed);
   api.onCustomEvent("league:login", login);
+  api.onCustomEvent("npc-drops:generated", collectDrops);
   api.onPlayerLogout(logout);
 };
 
 Object.assign(module.exports, {
   ITEMS_ATTRIBUTE, AOE_DISABLED_ATTRIBUTE, FOLLOW_DISABLED_ATTRIBUTE, ITEMS_DISABLED_ATTRIBUTE, NOTED_DISABLED_ATTRIBUTE, PICKUP_VALUE_ATTRIBUTE,
-  minions, tick, maxHit, weakestStyle, hitChance, summon, dismiss, ruleOn, defenceRoll, targetOf, follow, approach,
+  minions, tick, attack, volley, collectDrops, maxHit, weakestStyle, hitChance, summon, dismiss, ruleOn, defenceRoll, targetOf, follow, approach,
 });
