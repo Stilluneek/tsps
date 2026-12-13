@@ -9,6 +9,7 @@
     "StrongholdOfSecurity:portalsOpen": true,
     "WarriorsGuild:autoNextDefender": true,
     "PestControl:immortalKnight": true,
+    "BankBooths:instantUnnote": true,
     "commands:permissions": { "bank": "NONE" }
   },
   "description": "",

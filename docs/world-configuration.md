@@ -454,6 +454,12 @@ After changing a plugin's `description` or `config`, run `yarn --cwd server worl
 | `Pets:skillingPetMultiplier` | number (>= 1) | `1` | **Skilling pet multiplier.** Makes every skilling pet roll this many times likelier. 1 is the normal rate; values of 1 or less change nothing. |
 | `random-events:enabled` | boolean | `true` | **Random events.** Turn off to stop random events from appearing. |
 
+#### Plugin area `objects` (`pluginConfig`)
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `BankBooths:instantUnnote` | boolean | `false` | **Instant un-noting at banks.** Off as in OSRS (a banknote used on a banker or bank booth asks "Un-note the banknotes?"). On: banknotes used on a banker, bank booth, bank chest or Grand Exchange booth are un-noted at once, with no question. |
+
 #### Plugin area `quests` (`pluginConfig`)
 
 | Key | Type | Default | Description |

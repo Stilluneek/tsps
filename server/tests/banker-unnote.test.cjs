@@ -22,6 +22,9 @@ let core, I, next = 9940;
 before(async () => {
   await CachePipeline.initialize(path.resolve(__dirname, ".."));
   PM.loadFromDirectory(path.resolve(__dirname, "../plugins"));
+  // The OSRS question; a world may turn on BankBooths:instantUnnote (tests/bank-instant-unnote.test.cjs).
+  PM.getPluginConfig("BankBooths:instantUnnote");
+  PM.pluginConfigCache = { ...PM.pluginConfigCache, "BankBooths:instantUnnote": false };
   core = PM.getCoreApi();
   I = core.ItemIdentifiers;
   core.RegionManager.init();
