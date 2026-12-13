@@ -4,7 +4,8 @@
  * it dies, and several lesser demons appear across all the tower's floors; each, once killed, is
  * at once replaced where it died. No recording of it exists, so the number and places of the
  * demons are ours: DEMONS_PER_FLOOR free tiles in each floor's rectangle (the basement included,
- * where the Wiki says combat is single-way, as everywhere below ground).
+ * where the Wiki says combat is single-way, as everywhere below ground). `GridMaster:towerSwarm` false
+ * leaves only the caged demon.
  */
 const Common = require("./Common.GridMaster");
 
@@ -59,6 +60,7 @@ const swarmers = new WeakSet();
  * from `onNpcDeath` is never encoded, its removal being queued on the same tick).
  */
 function dying({ npc }) {
+  if (Common.api.getPluginConfig?.("GridMaster:towerSwarm", true) === false) return;
   if (!isLesserDemon(npc) || swarm.has(npc) || swarmed || !inTower(npc.getLocation())) return;
   // Not cleared: the death task reads the damage record after this, and without it the death has no killer.
   if (!Common.isPlaying(npc.getCombat?.().getKiller?.(false))) return;

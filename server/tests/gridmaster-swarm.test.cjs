@@ -15,13 +15,13 @@ const Common = require("../plugins/modes/gridmaster/Common.GridMaster");
 const Swarm = require("../plugins/modes/gridmaster/Swarm.GridMaster");
 
 const spawned = [];
-let died, dying;
+let died, dying, swarmSetting;
 
 before(async () => {
   await CachePipeline.initialize(path.resolve(__dirname, ".."));
   const api = {
     core: { Location, RegionManager, Misc },
-    getPluginConfig: (key, fallback) => (key === "GridMaster:enabled" ? true : fallback),
+    getPluginConfig: (key, fallback) => (key === "GridMaster:enabled" ? true : key === "GridMaster:towerSwarm" ? swarmSetting ?? fallback : fallback),
     setWorldProfile() {},
     spawnNpc: (definition) => {
       const npc = demon(definition.x, definition.y, definition.z);
@@ -107,4 +107,15 @@ test("a real npc death still has its killer after the swarm line, so the swarm s
   for (let tick = 0; tick < 12; tick++) TaskManager.process();
   assert.deepEqual(deaths, [killer]);
   assert.ok(spawned.length >= count + 4, "the swarm spawned");
+});
+
+test("GridMaster:towerSwarm off: the caged demon dies alone, no line and no swarm", (t) => {
+  swarmSetting = false;
+  t.after(() => { swarmSetting = undefined; });
+  Swarm._test.reset();
+  const count = spawned.length;
+  const caged = demon(3110, 3157, 2);
+  dying({ npc: caged });
+  died({ npc: caged, killer: player });
+  assert.deepEqual([caged.said, spawned.length], [null, count]);
 });

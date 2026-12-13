@@ -31,6 +31,10 @@ module.exports = {
       type: "boolean", label: "Grid Master world", default: false,
       help: "Runs this world as Grid Master: every login is the account's Grid Master character, kept apart from its other saves. Restart to change.",
     },
+    "GridMaster:towerSwarm": {
+      type: "boolean", label: "Wizards' Tower demon swarm", default: true,
+      help: "On as in Grid Master: the first lesser demon killed on the Wizards' Tower's top floor after a restart says \"Swarm the tower, my brethren\" and lesser demons appear on every floor, each replaced where it dies. Off: only the caged demon, which respawns as normal.",
+    },
   },
   members: true,
   // Free-to-play players may play it too, on free worlds, as far as free content reaches (Wiki:

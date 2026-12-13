@@ -10,6 +10,7 @@
     "WarriorsGuild:autoNextDefender": true,
     "PestControl:immortalKnight": true,
     "BankBooths:instantUnnote": true,
+    "GridMaster:towerSwarm": false,
     "commands:permissions": { "bank": "NONE" }
   },
   "description": "",
