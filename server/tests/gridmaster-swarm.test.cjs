@@ -119,3 +119,22 @@ test("GridMaster:towerSwarm off: the caged demon dies alone, no line and no swar
   died({ npc: caged, killer: player });
   assert.deepEqual([caged.said, spawned.length], [null, count]);
 });
+
+test("the swarm stands on open floor inside the tower, never in or outside its walls (2x2 demons)", () => {
+  RegionManager.init();
+  RegionManager.loadMapFiles(3109, 3158);
+  RegionManager.loadMapFiles(3108, 9571);
+  const outsideGround = [3103, 3153]; // the rectangle's corner, outside the round tower
+  for (const floor of Swarm._test.FLOORS) {
+    for (let round = 0; round < 20; round++) {
+      const tiles = Swarm._test.freeTiles(floor, 2);
+      assert.equal(tiles.length, 2, `two on plane ${floor.z} at ${floor.inside}`);
+      for (const { x, y, z } of tiles) {
+        for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+          assert.equal(RegionManager.getClipping(x + dx, y + dy, z, null), 0, `${x + dx},${y + dy},${z} is open floor`);
+        }
+        assert.notDeepEqual([x, y], outsideGround);
+      }
+    }
+  }
+});

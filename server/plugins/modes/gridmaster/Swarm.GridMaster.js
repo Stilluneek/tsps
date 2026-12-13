@@ -11,12 +11,15 @@ const Common = require("./Common.GridMaster");
 
 const LINE = "Swarm the tower, my brethren";
 const TOP_FLOOR = 2;
-/** The tower's footprint on each plane, then the basement below it (x1, y1, x2, y2). */
+/**
+ * The tower's footprint on each plane, then the basement below it (x1, y1, x2, y2), with a tile inside
+ * the walls: the swarm stands only where it can walk to from there, so never outside or in a wall.
+ */
 const FLOORS = [
-  { z: 0, rect: [3103, 3153, 3116, 3163] },
-  { z: 1, rect: [3103, 3153, 3116, 3163] },
-  { z: 2, rect: [3103, 3153, 3116, 3163] },
-  { z: 0, rect: [3100, 9570, 3118, 9582] },
+  { z: 0, rect: [3103, 3153, 3116, 3163], inside: [3109, 3158] },
+  { z: 1, rect: [3103, 3153, 3116, 3163], inside: [3105, 3163] },
+  { z: 2, rect: [3103, 3153, 3116, 3163], inside: [3110, 3161] },
+  { z: 0, rect: [3096, 9560, 3122, 9582], inside: [3103, 9571] },
 ];
 const DEMONS_PER_FLOOR = 2;
 
@@ -40,12 +43,41 @@ function spawnAt(npc, x, y, z) {
   swarm.add(demon);
 }
 
-/** DEMONS_PER_FLOOR random tiles of a floor that nothing blocks. */
-function freeTiles({ z, rect }) {
-  const { Location, RegionManager, Misc } = Common.core;
+/** The floor's tiles walkable from its inside tile, within its rectangle ("x,y"). */
+function reachable({ z, rect, inside }) {
+  const { Location, RegionManager } = Common.core;
+  const steps = [[0, 1, "blockedNorth"], [1, 0, "blockedEast"], [0, -1, "blockedSouth"], [-1, 0, "blockedWest"]];
+  const seen = new Set([`${inside[0]},${inside[1]}`]);
+  const queue = [inside];
+  while (queue.length) {
+    const [x, y] = queue.shift();
+    const at = new Location(x, y, z);
+    for (const [dx, dy, check] of steps) {
+      const nx = x + dx, ny = y + dy, key = `${nx},${ny}`;
+      if (nx < rect[0] || nx > rect[2] || ny < rect[1] || ny > rect[3] || seen.has(key) || RegionManager[check](at, null)) continue;
+      seen.add(key);
+      queue.push([nx, ny]);
+    }
+  }
+  return seen;
+}
+
+/**
+ * DEMONS_PER_FLOOR random tiles of a floor where the whole demon (`size` square, from its south-west tile)
+ * stands on open floor inside the tower: every tile it covers reachable and free of walls and scenery.
+ */
+function freeTiles(floor, size = 2) {
+  const { z, rect } = floor;
+  const { RegionManager, Misc } = Common.core;
+  const inside = reachable(floor);
+  const open = (x, y) => inside.has(`${x},${y}`) && RegionManager.getClipping(x, y, z, null) === 0;
   const free = [];
   for (let x = rect[0]; x <= rect[2]; x++) {
-    for (let y = rect[1]; y <= rect[3]; y++) if (!RegionManager.blocked(new Location(x, y, z), null)) free.push([x, y]);
+    for (let y = rect[1]; y <= rect[3]; y++) {
+      let fits = true;
+      for (let dx = 0; dx < size && fits; dx++) for (let dy = 0; dy < size && fits; dy++) fits = open(x + dx, y + dy);
+      if (fits) free.push([x, y]);
+    }
   }
   const picked = [];
   while (free.length && picked.length < DEMONS_PER_FLOOR) picked.push(free.splice(Misc.getRandom(free.length - 1), 1)[0]);
@@ -78,7 +110,8 @@ function died({ npc }) {
   }
   if (!swarmers.has(npc)) return;
   swarmers.delete(npc);
-  for (const floor of FLOORS) for (const tile of freeTiles(floor)) spawnAt(npc, tile.x, tile.y, tile.z);
+  const size = npc.getDefinition?.()?.getSize?.() ?? 2;
+  for (const floor of FLOORS) for (const tile of freeTiles(floor, size)) spawnAt(npc, tile.x, tile.y, tile.z);
 }
 
 module.exports = function attach(api) {
@@ -86,4 +119,4 @@ module.exports = function attach(api) {
   api.onNpcDeath(died);
 };
 
-module.exports._test = { dying, died, reset: () => { swarmed = false; } };
+module.exports._test = { dying, died, freeTiles, FLOORS, reset: () => { swarmed = false; } };
