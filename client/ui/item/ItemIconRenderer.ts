@@ -1,3 +1,4 @@
+import { applyItemIconGlow } from "./itemIconGlow";
 import { COSINE, SINE } from "../../rs/MathConstants";
 import { CustomItemRegistry } from "../../custom/items/CustomItemRegistry";
 import { CustomModelRegistry } from "../../custom/items/CustomModelRegistry";
@@ -330,6 +331,7 @@ export class ItemIconRenderer {
 
         // Outline/shadow post-process.
         const spr = SpritePixels.fromPixels(base, sw, sh);
+        applyItemIconGlow(spr, itemId);
         if (outline >= 1) spr.outline(0x0000001);
         if (outline >= 2) spr.outline(0xffffff);
         if (shadow !== 0) spr.shadow(shadow | 0);
