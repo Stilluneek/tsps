@@ -46,12 +46,12 @@ function claimed(...names) {
 /** Perks with no league relic effect to take (docs/gridmaster.md would list them as not built). */
 const NOT_BUILT = [];
 /** The perks Perks.GridMaster builds itself (Infernal Thorns is the custom grid's). */
-const OWN = ["bottomless-brew", "exposure", "minimum-potential", "rune-saviour", "spiky-aura", "infernal-thorns"];
+const OWN = ["bottomless-brew", "exposure", "minimum-potential", "rune-saviour", "spiky-aura", "infernal-thorns", "orb-free-awakened-bosses"];
 
 test("every perk reward is a league relic's effect, but those listed as not built", () => {
   const effects = Object.values(Relics.data.effects).flatMap((effect) => [effect?.key, ...(effect?.aliases ?? [])]);
   const perks = [...new Set(grid.slots.flat().filter((reward) => reward.relic).map((reward) => Grid.relicKey(reward.name)))];
-  assert.equal(perks.length, 24);
+  assert.equal(perks.length, 25);
   assert.deepEqual(perks.filter((key) => !effects.includes(key) && !OWN.includes(key)).sort(), NOT_BUILT);
 });
 
@@ -209,4 +209,11 @@ test("Infernal Thorns hits an attacking NPC for 3 + 1% of total defence, then ha
   assert.equal(fight(21295, { refused: true }).length, 0);
   assert.equal(fight(21295, { npc: false }).length, 0, "not against players");
   assert.equal(fight(21295, { splats: 3, hitpoints: 4 }).length, 2, "no more than it has left to take: 3, then 1");
+});
+
+test("Orb Free Awakened Bosses (the custom grid's Equip an Amulet of Fury) answers dt2:orb-free", () => {
+  perkApi();
+  const ask = (player) => { const request = { player, free: false }; Perks.orbFree(request); return request.free; };
+  assert.equal(ask(claimed("Orb Free Awakened Bosses")), true);
+  assert.equal(ask(claimed()), false);
 });

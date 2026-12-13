@@ -225,18 +225,28 @@ function questComplete(player) {
   return request.complete === true;
 }
 
+/**
+ * "dt2:orb-free" { player, free }: whether the player fights the awakened version without spending an
+ * awakener's orb (Grid Master's Orb Free Awakened Bosses tile). Ours, not in OSRS.
+ */
+function orbFree(player) {
+  const request = { player, free: false };
+  Common.api.emitCustomEvent("dt2:orb-free", request);
+  return request.free === true;
+}
 /** The rocks into the ritual site (the quest's own fight runs until the quest is done). */
 function climbOver({ player }) {
   if (sessionOf(player) || !questComplete(player)) return false;
   const { site } = Common.data;
-  if (!player.getInventory().contains(site.awakenerOrb)) {
+  const free = orbFree(player);
+  if (!free && !player.getInventory().contains(site.awakenerOrb)) {
     enter(player, false);
     return true;
   }
-  Common.api.sendMultiChatboxPrompt(player, site.awakenQuestion, "Yes.", () => {
+  Common.api.sendMultiChatboxPrompt(player, free ? "Awaken Vardorvis?" : site.awakenQuestion, "Yes.", () => {
     player.getPacketSender().sendInterfaceRemoval();
-    if (!player.getInventory().contains(site.awakenerOrb)) return;
-    player.getInventory().delete(site.awakenerOrb, 1);
+    if (!free && !player.getInventory().contains(site.awakenerOrb)) return;
+    if (!free) player.getInventory().delete(site.awakenerOrb, 1);
     enter(player, true);
   }, "No.", () => {
     player.getPacketSender().sendInterfaceRemoval();

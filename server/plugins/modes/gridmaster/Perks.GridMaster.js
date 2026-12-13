@@ -43,6 +43,11 @@ function rolled(event) {
   if (event.damage < minimumPotential.damage && has(attacker, "minimum-potential")) event.damage = minimumPotential.damage;
 }
 
+/** `dt2:orb-free`: Orb Free Awakened Bosses (ours) awakens the Desert Treasure II bosses without the orb. */
+function orbFree(request) {
+  if (has(request?.player, "orb-free-awakened-bosses")) request.free = true;
+}
+
 function noRunes(event) {
   if (!has(event.player, "rune-saviour")) return;
   const name = Common.core.ItemDefinition.forId(event.runeId)?.getName?.() ?? "";
@@ -136,6 +141,7 @@ module.exports = function attach(api) {
   api.registerCommand("autobank", autobank, api.core.PlayerRights.NONE, "Toggles Endless Harvest's auto-banking.");
   api.onCustomEvent("potions:dose", keepDose);
   api.onCustomEvent("combat:hit-rolled", rolled);
+  api.onCustomEvent("dt2:orb-free", orbFree);
   api.onSpellRuneBypass(noRunes);
   api.onCustomEvent("combat:consume-charge", keepCharge);
   api.onCustomEvent("magic:tome-charge", keepCharge);
@@ -143,4 +149,4 @@ module.exports = function attach(api) {
   api.onCombatHitResolved(infernalThorns);
 };
 
-Object.assign(module.exports, { autobank, keepDose, rolled, noRunes, keepCharge, reflect, infernalThorns, thornsHits, wearsInfernalCape });
+Object.assign(module.exports, { autobank, keepDose, rolled, orbFree, noRunes, keepCharge, reflect, infernalThorns, thornsHits, wearsInfernalCape });

@@ -296,24 +296,34 @@ function gate(event) {
   if (id !== site.entry || !atTile(location, site.gate))
     return false;
   const orb = Common.data.items.awakenerOrb;
-  if (!player.getInventory().contains(orb))
+  const free = orbFree(player);
+  if (!free && !player.getInventory().contains(orb))
     return enter(player);
   const request = { player, key: Common.data.quest, complete: false };
   Common.api.emitCustomEvent("quest:is-complete", request);
   if (!request.complete)
     return false;
   // Wiki (Awakener's orb): asked on entering the asylum. Wording as Vardorvis's.
-  Common.api.sendMultiChatboxPrompt(player, "Consume the awakener's orb to awaken Duke Sucellus?", "Yes.", () => {
+  Common.api.sendMultiChatboxPrompt(player, free ? "Awaken Duke Sucellus?" : "Consume the awakener's orb to awaken Duke Sucellus?", "Yes.", () => {
     player.getPacketSender().sendInterfaceRemoval();
-    if (Common.sessionOf(player) || !player.getInventory().contains(orb))
+    if (Common.sessionOf(player) || (!free && !player.getInventory().contains(orb)))
       return;
-    if (enter(player, true))
+    if (enter(player, true) && !free)
       player.getInventory().delete(orb, 1);
   }, "No.", () => {
     player.getPacketSender().sendInterfaceRemoval();
     enter(player);
   });
   return true;
+}
+/**
+ * "dt2:orb-free" { player, free }: whether the player fights the awakened version without spending an
+ * awakener's orb (Grid Master's Orb Free Awakened Bosses tile). Ours, not in OSRS.
+ */
+function orbFree(player) {
+  const request = { player, free: false };
+  Common.api.emitCustomEvent("dt2:orb-free", request);
+  return request.free === true;
 }
 function preparationObject(event) {
   return Preparation.object(event);

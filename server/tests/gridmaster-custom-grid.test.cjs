@@ -196,7 +196,7 @@ test("allQuests: every quest the server has completes at login, the start quests
 
 test("the shipped file: the tiles that gave quests give a placeholder reward that does nothing", () => {
   const custom = Data.readCustom();
-  for (const key of ["9", "12", "19", "29", "34", "40"]) {
+  for (const key of ["9", "12", "19", "29", "34"]) {
     const [choice, ...rest] = Data.applyCustom(base(), custom).slots[Data.FIRST_TILE_SLOT + Number(key)];
     assert.equal(rest.length, 0, key);
     assert.equal(choice.name, "Placeholder reward", key);
@@ -204,6 +204,15 @@ test("the shipped file: the tiles that gave quests give a placeholder reward tha
     assert.equal(choice.icon, 6199, `${key}: the mystery box's picture`);
     assert.match(choice.message, /hasn't been chosen yet/);
   }
+});
+
+test("the shipped file: Equip an Amulet of Fury gives Orb Free Awakened Bosses, a grid perk", () => {
+  const [choice, ...rest] = Data.applyCustom(base(), Data.readCustom()).slots[Data.FIRST_TILE_SLOT + 40];
+  assert.equal(rest.length, 0);
+  assert.equal(choice.name, "Orb Free Awakened Bosses");
+  assert.deepEqual(choice.relics.map((relic) => relic.key), ["orb-free-awakened-bosses"]);
+  assert.deepEqual([choice.quests, choice.objects], [[], []]);
+  assert.match(choice.description, /without needing an awakener's orb/);
 });
 
 test("GRIDMASTER_CUSTOM_GRID=off plays the cache's grid", () => {

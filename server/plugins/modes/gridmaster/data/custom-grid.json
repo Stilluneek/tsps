@@ -183,14 +183,15 @@
       ]
     },
     "40": {
-      "_note": "Filler: this tile gave Desert Treasure II (auto-complete), which allQuests already does. Replace the reward.",
+      "_note": "Equip an Amulet of Fury: Orb Free Awakened Bosses (ours, a grid perk: Perks.GridMaster answers dt2:orb-free, which the four Desert Treasure II bosses' sites ask), in place of the Desert Treasure II auto-complete that allQuests already does.",
       "rewards": [
         {
-          "name": "Placeholder reward",
-          "label": "Placeholder reward",
-          "icon": 6199,
-          "description": "A placeholder: this tile used to auto-complete Desert Treasure II, and every quest is now completed for you. Its real reward hasn't been chosen yet.",
-          "message": "This tile's reward hasn't been chosen yet, so it gives nothing for now."
+          "name": "Orb Free Awakened Bosses",
+          "label": "Orb Free Awakened Bosses",
+          "icon": 28334,
+          "relics": [{ "key": "orb-free-awakened-bosses" }],
+          "description": "Fight the awakened forms of the Desert Treasure II bosses (Duke Sucellus, the Leviathan, the Whisperer and Vardorvis) without needing an awakener's orb. You're asked whether to awaken them as you go in.",
+          "message": "You can now fight the awakened Desert Treasure II bosses without an awakener's orb."
         }
       ]
     },

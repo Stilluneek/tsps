@@ -182,18 +182,28 @@ function rowOut(player, session) {
   });
   Common.later(closeTicks, () => player.isRegistered() && sender.closeSubInterface(OVERLAY_ATMOSPHERE_UID));
 }
+/**
+ * "dt2:orb-free" { player, free }: whether the player fights the awakened version without spending an
+ * awakener's orb (Grid Master's Orb Free Awakened Bosses tile). Ours, not in OSRS.
+ */
+function orbFree(player) {
+  const request = { player, free: false };
+  Common.api.emitCustomEvent("dt2:orb-free", request);
+  return request.free === true;
+}
 function climb({ player, objectId }) {
   const session = sessionOf(player);
   if (!session || ![Common.ids.locs.entry, Common.ids.locs.questEntry].includes(objectId)) return false;
   const at = session.sourceTile(player.getLocation());
   // One way in: the climbed handholds are a wall, so there is no climbing back out.
   if (session.climbing || at[0] >= Common.data.site.arenaArrival[0]) return true;
-  if (!player.getInventory().contains(Common.ids.awakenerOrb)) return enterArena(session);
+  const free = orbFree(player);
+  if (!free && !player.getInventory().contains(Common.ids.awakenerOrb)) return enterArena(session);
   // Wiki (Awakener's orb): the prompt comes up on the handholds. Wording: rsprox 788, 1751, 3285 (tick 17897).
-  Common.api.sendMultiChatboxPrompt(player, "Consume the awakener's orb to awaken the Leviathan?", "Yes.", () => {
+  Common.api.sendMultiChatboxPrompt(player, free ? "Awaken the Leviathan?" : "Consume the awakener's orb to awaken the Leviathan?", "Yes.", () => {
     player.getPacketSender().sendInterfaceRemoval();
-    if (sessionOf(player) !== session || session.climbing || !player.getInventory().contains(Common.ids.awakenerOrb)) return;
-    player.getInventory().delete(Common.ids.awakenerOrb, 1);
+    if (sessionOf(player) !== session || session.climbing || (!free && !player.getInventory().contains(Common.ids.awakenerOrb))) return;
+    if (!free) player.getInventory().delete(Common.ids.awakenerOrb, 1);
     session.awakened = true;
     enterArena(session);
   }, "No.", () => {
