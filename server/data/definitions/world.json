@@ -6,6 +6,7 @@
     "HomeTeleports:instantCast": true,
     "HomeTeleports:cooldownMinutes": 0,
     "HomeTeleports:inCombat": true,
+    "StrongholdOfSecurity:portalsOpen": true,
     "commands:permissions": { "bank": "NONE" }
   },
   "description": "",

@@ -33,8 +33,11 @@ const sounds = [];
 /** Varrock diary tiers the fake diary plugin answers as complete. */
 const diaryDone = new Set();
 Sounds.sendSound = (_player, sound) => sounds.push(sound.getId?.() ?? sound.id);
+/** World settings the plugin reads (pluginConfig). */
+const config = {};
 const registerSos = () => Sos.register(new Proxy({
   core: PluginManager.getCoreApi(),
+  getPluginConfig: (key, fallback) => (key in config ? config[key] : fallback),
   getTaskManager: () => ({ submit: (task) => { task.setRunning(true); tasks.push(task); } }),
   sendMultiChatboxPrompt: (player, title, ...pairs) => prompts.push({ title, pairs }),
   emitCustomEvent: (name, event) => {
@@ -293,6 +296,22 @@ test("as captured: the ladder down warns, then climbs; floor 2 completes the Var
   player.log.length = 0;
   Travel.climbDown({ player, object: { getId: () => 19004 } });
   assert.deepEqual(player.log, ["anim 828"]);
+});
+
+test("StrongholdOfSecurity:portalsOpen: every floor's portal opens at once, uncleared and at combat 3", () => {
+  config[Travel.PORTALS_OPEN_CONFIG] = true;
+  try {
+    for (const floor of Data.FLOORS) {
+      const player = createPlayer({ combat: 3 });
+      Travel.usePortal({ player, object: { getId: () => floor.portal } });
+      assert.deepEqual(player.log, [
+        "type 105 You enter the portal to be whisked through to the treasure room.",
+        `move ${floor.treasure.join(",")}`,
+      ], `floor ${floor.name}`);
+    }
+  } finally {
+    delete config[Travel.PORTALS_OPEN_CONFIG];
+  }
 });
 
 test("portals need the floor done (or the Wiki's combat level); entrance, up-ladders and the bone chain", () => {
