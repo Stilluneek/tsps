@@ -281,3 +281,11 @@ cooks half the catch, so their fishing is quicker than on a normal world:
 - Harpoon special attacks.
 - The Spirit Angler stats board, the Retired sailor's exchange, the hosts' Talk-to variants in
   the cove.
+
+## League relics in the cove
+
+- **Endless Harvest:** each harpoonfish caught is doubled (`gathering:carried-catch`). The second fish goes to the
+  inventory with its Fishing XP when there is room, never to the bank or a fish barrel, and earns no points (ours).
+- **Production Prodigy:** the shrine cooks every raw harpoonfish in one 3-tick cycle (`skills:actions-per-cycle`, kind
+  `cook`), each with its XP and points. Its 25% extra cooked fish goes to the inventory when there is room, never to
+  the bank (`skills:produced` with `inventory: true`).

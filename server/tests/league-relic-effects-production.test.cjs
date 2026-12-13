@@ -179,6 +179,26 @@ test("Production Prodigy: +12 in its five skills, its activities all at once, a 
   }
 });
 
+test("Production Prodigy at Tempoross: the shrine's extra harpoonfish joins the inventory, never the bank", () => {
+  const who = cases(PRODIGY);
+  const COOKED = 25565; // cooked harpoonfish (Shared.Tempoross ITEM.COOKED)
+  const rolls = [];
+  Math.random = () => rolls.shift() ?? 0.5;
+  const carried = () => who.relic.getInventory().getAmount(COOKED);
+  rolls.push(0.1);
+  emit("skills:produced", { player: who.relic, skill: Skill.COOKING, itemId: COOKED, amount: 1, xp: 10, kind: "shrine", inventory: true });
+  assert.equal(carried(), 1, "a 10 passes: another cooked harpoonfish, carried");
+  assert.equal(banked(who.relic, COOKED), 0, "not banked");
+  rolls.push(0.6);
+  emit("skills:produced", { player: who.relic, skill: Skill.COOKING, itemId: COOKED, amount: 1, xp: 10, kind: "shrine", inventory: true });
+  assert.equal(carried(), 1, "a 60 misses");
+  while (who.relic.getInventory().getFreeSlots() > 0) who.relic.getInventory().adds(I.BRONZE_DAGGER, 1);
+  rolls.push(0.1);
+  emit("skills:produced", { player: who.relic, skill: Skill.COOKING, itemId: COOKED, amount: 1, xp: 10, kind: "shrine", inventory: true });
+  assert.equal(carried(), 1, "a full inventory has no room for it, and the bank does not take it");
+  assert.equal(banked(who.relic, COOKED), 0);
+});
+
 test("Production Master: its activities all at once, ammunition ten at a time; no boost and no extra product", () => {
   const who = cases(MASTER, 5);
   assert.equal(actions(who.relic, Skill.SMITHING, "smith"), 28);

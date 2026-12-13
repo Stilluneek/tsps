@@ -67,6 +67,19 @@ function gather(request) {
   if (placed > 0 && request.product?.xp > 0) player.getSkillManager().addExperiences(request.product.skill, request.product.xp * placed);
 }
 
+/**
+ * `gathering:carried-catch` (Tempoross's harpoonfish): the doubled catch, kept in the inventory where it
+ * fits, never banked, with the extra's XP.
+ */
+function carriedCatch({ player, skill, itemId, amount, xp }) {
+  if (!harvested(skill) || !active(player)) return;
+  const extra = amount * (effect.multiplier - 1);
+  const placed = Math.max(0, Math.min(extra, player.getInventory().getAddableAmount(new core.Item(itemId, extra))));
+  if (placed <= 0) return;
+  player.getInventory().adds(itemId, placed);
+  if (xp > 0) player.getSkillManager().addExperiences(skill, (xp * placed) / amount);
+}
+
 /** `storage:room`: the bank's room counts for the relic's own skills, so a full inventory keeps gathering. */
 function room(request) {
   if (!request.room && harvested(request.skill) && active(request.player) && banks(request.player) && Common.bankHasRoom(request.player, request.itemId)) request.room = true;
@@ -86,6 +99,7 @@ module.exports = function attach(api) {
   effect = Common.data.effects.endlessHarvest;
   api.onCustomEvent("storage:gather", gather);
   api.onCustomEvent("storage:room", room);
+  api.onCustomEvent("gathering:carried-catch", carriedCatch);
   api.onCustomEvent("mining:deplete-rock", endless);
   api.onCustomEvent("woodcutting:deplete-tree", endless);
   api.onCustomEvent("fishing:continue", endless);

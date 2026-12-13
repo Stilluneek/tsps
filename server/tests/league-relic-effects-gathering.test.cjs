@@ -209,6 +209,24 @@ test("Endless Harvest: twice the ore, log or fish, banked, with the second resou
   }
 });
 
+test("Endless Harvest at Tempoross: a second harpoonfish, carried with its XP, never banked", () => {
+  const who = cases(ENDLESS_HARVEST);
+  const RAW = 25564; // raw harpoonfish (Shared.Tempoross ITEM.RAW)
+  const before = xp(who.relic, Skill.FISHING);
+  emit("gathering:carried-catch", { player: who.relic, skill: Skill.FISHING, itemId: RAW, amount: 1, xp: 9 });
+  assert.equal(who.relic.getInventory().getAmount(RAW), 1, "the extra fish (the catch itself is the minigame's)");
+  assert.equal(banked(who.relic, RAW), 0, "not banked");
+  assert.ok(xp(who.relic, Skill.FISHING) > before, "with its XP");
+  while (who.relic.getInventory().getFreeSlots() > 0) who.relic.getInventory().adds(I.BRONZE_DAGGER, 1);
+  emit("gathering:carried-catch", { player: who.relic, skill: Skill.FISHING, itemId: RAW, amount: 1, xp: 9 });
+  assert.equal(who.relic.getInventory().getAmount(RAW), 1, "a full inventory: no extra");
+  assert.equal(banked(who.relic, RAW), 0);
+  for (const player of others(who)) {
+    emit("gathering:carried-catch", { player, skill: Skill.FISHING, itemId: RAW, amount: 1, xp: 9 });
+    assert.equal(player.getInventory().getAmount(RAW), 0, `${player.getUsername()} gets none`);
+  }
+});
+
 test("Trickster: sure thieving, agility, hunter and firemaking, tripled pouches, doubled noted loot, a repeat, nine logs", () => {
   const who = cases(TRICKSTER);
   const target = { name: "Man", low: 50, high: 240, xp: 8 };

@@ -3,7 +3,7 @@
  * Trailblazer Reloaded's tier 1 relic: Crafting, Smithing, Herblore, Fletching and Cooking are
  * boosted by 12 (invisible here: it counts wherever those skills check their level), the Wiki's
  * listed activities make everything at once with full XP, and each product has a 25% chance of
- * another, sent to the bank with its XP.
+ * another, sent to the bank with its XP (Tempoross's harpoonfish: to the inventory).
  */
 const Common = require("./Common.LeagueRelics");
 
@@ -30,10 +30,19 @@ function allAtOnce(request) {
   if (actions) request.actions = Math.max(request.actions, actions);
 }
 
-/** A 25% chance of the same product again, banked (only when the bank has room), with its XP. */
-function extraProduct({ player, skill, itemId, amount, xp }) {
+/**
+ * A 25% chance of the same product again, banked (only when the bank has room), with its XP. A product
+ * the minigame keeps out of the bank (`inventory`, Tempoross's harpoonfish) goes to the inventory instead,
+ * when it has room.
+ */
+function extraProduct({ player, skill, itemId, amount, xp, inventory }) {
   if (!boosted(skill) || !active(player) || Math.random() >= effect.extraChance) return;
-  if (!Common.bank(player, itemId, amount)) return;
+  if (inventory === true) {
+    const carried = player.getInventory();
+    if (carried.getFreeSlots() < amount) return;
+    carried.adds(itemId, amount);
+    carried.refreshItems();
+  } else if (!Common.bank(player, itemId, amount)) return;
   if (xp > 0) player.getSkillManager().addExperiences(skill, xp);
 }
 
