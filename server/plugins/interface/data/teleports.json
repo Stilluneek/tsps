@@ -2672,6 +2672,34 @@
       "terms": "wyrms slayer"
     },
     {
+      "key": "maniacal-monkeys",
+      "name": "Maniacal monkeys",
+      "tab": "places",
+      "group": "Dungeons",
+      "tile": [
+        2415,
+        9189,
+        1
+      ],
+      "icon": "mm2_kruk_greegree",
+      "description": "Beside the rope in Kruk's Dungeon, next to the maniacal monkeys.",
+      "terms": "mm2 monkey madness kruk ape atoll chin chinning"
+    },
+    {
+      "key": "nardah",
+      "name": "Nardah",
+      "tab": "places",
+      "group": "Towns",
+      "tile": [
+        3426,
+        2929,
+        0
+      ],
+      "icon": "teleportscroll_nardah",
+      "description": "Next to the Elidinis statuette in Nardah's shrine.",
+      "terms": "nardah desert elidinis statuette shrine"
+    },
+    {
       "key": "shooting-star",
       "name": "Shooting star",
       "tab": "skilling",
@@ -3121,6 +3149,34 @@
       "icon": "bronze_axe",
       "description": "Outside the Woodcutting Guild.",
       "terms": "guild"
+    },
+    {
+      "key": "myths-guild",
+      "name": "Myths' Guild",
+      "tab": "skilling",
+      "group": "Guilds",
+      "tile": [
+        2457,
+        2850,
+        0
+      ],
+      "icon": "mythical_cape",
+      "description": "Inside the Myths' Guild, where the Mythical cape teleport lands.",
+      "terms": "guild myth mythical cape dragon slayer"
+    },
+    {
+      "key": "legends-guild",
+      "name": "Legends' Guild",
+      "tab": "skilling",
+      "group": "Guilds",
+      "tile": [
+        2729,
+        3367,
+        0
+      ],
+      "icon": "cape_of_legends",
+      "description": "Inside the Legends' Guild grounds, by the Portal of Legends.",
+      "terms": "guild legend legends quest"
     },
     {
       "key": "ectofuntus",
