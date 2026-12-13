@@ -39,7 +39,7 @@ takes a listed tile's own `trigger`, `any` or `parts` in place of `tile-triggers
   for Kill Brutus.
 - A Teleports button beside the orb: the client patches the orb's script (8222,
   `client/rs/cs2/gridTeleportsButton.ts`) to draw the spellbook's teleport icon (sprite 355) just
-  right of the orb, with the orb's own trigger and the int 1; `Grid.GridMaster` opens ::teleports
+  right of the orb (in a layer slot clear of the orb's param 2343, which its onop triggers through 9124), with the orb's own trigger and the int 1; `Grid.GridMaster` opens ::teleports
   (`teleports:open`) for it. Only where the orb is drawn (a Grid Master world).
 - `GRIDMASTER_CUSTOM_GRID` names another file, or `off` for the 2025 grid as it is (the tests of
   the cache's grid set it).

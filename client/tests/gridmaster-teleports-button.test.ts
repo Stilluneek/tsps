@@ -46,6 +46,11 @@ assert.deepEqual(button.actions?.slice(0, 1), ["Open"]);
 assert.deepEqual(button.onOp?.slice(0, 5), [8224, -2147483645, -2147483643, orb, TELEPORTS_TRIGGER_ARG], "the orb's trigger, with 1");
 assert.deepEqual(orbButton.onOp?.slice(0, 5), [8224, -2147483645, -2147483643, orb, 0], "the orb's own still sends 0");
 assert.deepEqual([button.rawWidth, button.rawHeight], [24, 24]);
+// The orb's onop runs 9124 first, which triggers op 1 on the layer's child at the orb's param 2343:
+// the button mustn't be that child, or a click on the orb clicks it too.
+const kids = wm.getWidgetByUid(root).children;
+const orbParams: Map<number, number> = orbButton.params instanceof Map ? orbButton.params : new Map(Object.entries(orbButton.params ?? {}).map(([k, v]) => [Number(k), v as number]));
+assert.notEqual(kids[orbParams.get(2343) ?? -1], button, "the orb's linked slot (param 2343) is not the button");
 const orbX = orbButton.rawX;
 assert.equal(Math.abs(button.rawX - orbX), 36, `beside the orb (orb ${orbX}, button ${button.rawX})`);
 assert.equal(button.rawY, orbButton.rawY + 5);

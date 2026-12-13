@@ -9,7 +9,10 @@ import type { Script } from "./Script";
  * (only where the orb was drawn), a small graphic just to the orb's right with a "Teleports" op
  * whose onop is the same 8224 call with 1: the server (Grid.GridMaster) opens ::teleports for it.
  *
- * The button takes the layer slot after the orb's (the orb's own parts are its children).
+ * The button takes a layer slot well past the orb's (the orb's own parts are its children). Not the
+ * next one: the orb's onop first runs 9124, which triggers op 1 on the layer's child numbered by
+ * the orb's param 2343 (1, the index 8185 gave one of the orb's own parts), so a button in slot 1
+ * was clicked along with the orb and ::teleports opened under the grid.
  *
  * Found by its shape, so a cache whose script differs is left alone (with a warning).
  */
@@ -18,6 +21,8 @@ export const GRID_ORB_SCRIPT_ID = 8222;
 export const TELEPORTS_BUTTON_SPRITE = 355;
 /** The int the button's trigger sends (the orb's own sends 0). */
 export const TELEPORTS_TRIGGER_ARG = 1;
+/** How far past the orb's slot the button goes: clear of the orb's params 2343-2345 (1, 3 and 5). */
+export const TELEPORTS_BUTTON_SLOT_OFFSET = 10;
 
 const MAKE_BUTTON_SCRIPT = 8185;
 const ORB_ONOP_SCRIPT = 8224;
@@ -54,7 +59,7 @@ export function patchGridTeleportsButton(script: Script): boolean {
     // The orb's slot in the layer: the index local's first value (8185 returns the orb's own child count after it).
     const first = ops.findIndex((op, pc) => op === Opcodes.ISTORE && ints[pc] === index && ops[pc - 1] === Opcodes.ICONST);
     if (first < 0 || first > make) return giveUp("the orb's slot isn't a constant");
-    const slot = ints[first - 1] + 1;
+    const slot = ints[first - 1] + TELEPORTS_BUTTON_SLOT_OFFSET;
     const end = ops.length - 1;
     // The orb's path ends: iload index, iconst 1, add, istore index, return.
     const tail = [Opcodes.ILOAD, Opcodes.ICONST, Opcodes.ADD, Opcodes.ISTORE, Opcodes.RETURN];
