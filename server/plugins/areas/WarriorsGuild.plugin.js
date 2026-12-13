@@ -13,6 +13,12 @@ module.exports = {
   name: "WarriorsGuild",
   description: "Warriors' Guild in Burthorpe: Ghommal's door, the token-earning rooms, token payouts and cyclopes dropping defenders.",
   members: true,
+  config: {
+    "WarriorsGuild:autoNextDefender": {
+      type: "boolean", label: "Next defender without re-entering", default: false,
+      help: "Off as in OSRS (the top-floor cyclopes drop the defender after the best one owned on entry, so a new one needs a walk out and back in). On: each defender dropped moves the room on to the next.",
+    },
+  },
   register(api) {
     Guild.init(api);
     require("./warriors-guild/Tokens.WarriorsGuild")(api);

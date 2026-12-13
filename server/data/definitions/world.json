@@ -7,6 +7,7 @@
     "HomeTeleports:cooldownMinutes": 0,
     "HomeTeleports:inCombat": true,
     "StrongholdOfSecurity:portalsOpen": true,
+    "WarriorsGuild:autoNextDefender": true,
     "commands:permissions": { "bank": "NONE" }
   },
   "description": "",

@@ -48,13 +48,14 @@ function actor(t, name) {
 }
 
 /** The cyclops rooms exactly as the plugin registers them. */
-function cyclopesHandlers() {
+function cyclopesHandlers(config = {}) {
   const attach = require("../plugins/areas/warriors-guild/Cyclopes.WarriorsGuild");
   const h = { doors: [] };
   const real = PM.createApi("CyclopesRelogTest");
   attach(new Proxy(real, {
     get: (target, key) => {
       if (key === "onObjectInteraction") return (name, actions) => { if (name === "Door") h.doors.push(actions.Open); };
+      if (key === "getPluginConfig") return (name, fallback) => (name in config ? config[name] : fallback);
       if (key === "onPlayerProcess") return (handler) => { h.process = handler; };
       if (key === "onPlayerLogout") return (handler) => { h.logout = handler; };
       if (key === "onPlayerLogin") return (handler) => { h.login = handler; };
@@ -276,4 +277,20 @@ test("a league character's boosted drops make the defender likelier (the Boosted
   league.p.setAttribute("league:type", 6);
   league.p.setAttribute("league:relics", { 0: 1, 1: 1, 2: 1, 3: 1 });
   assert.deepEqual(rollAt3(league), [I.IRON_DEFENDER], "Demonic Pacts tier 4: 5/50, the next defender");
+});
+
+test("WarriorsGuild:autoNextDefender: each defender dropped moves the room on to the next, up to rune", (t) => {
+  const attach = require("../plugins/areas/warriors-guild/Cyclopes.WarriorsGuild");
+  const h = cyclopesHandlers({ [attach.AUTO_NEXT_CONFIG]: true });
+  const f = enterTopRoom(t, h, { tokens: 1000, defender: I.MITHRIL_DEFENDER });
+  assert.deepEqual(dropsFor(t, h, f.p), [I.ADAMANT_DEFENDER]);
+  assert.deepEqual(dropsFor(t, h, f.p), [I.RUNE_DEFENDER], "no walk out and back in");
+  assert.deepEqual(dropsFor(t, h, f.p), [I.RUNE_DEFENDER], "rune is the top floor's last");
+  const again = relog(t, h, f);
+  assert.deepEqual(dropsFor(t, h, again.p), [I.RUNE_DEFENDER], "kept over a relog");
+
+  const off = cyclopesHandlers({ [attach.AUTO_NEXT_CONFIG]: false });
+  const g = enterTopRoom(t, off, { tokens: 1000, defender: I.MITHRIL_DEFENDER });
+  assert.deepEqual(dropsFor(t, off, g.p), [I.ADAMANT_DEFENDER]);
+  assert.deepEqual(dropsFor(t, off, g.p), [I.ADAMANT_DEFENDER], "off (as in OSRS): the same one until re-entry");
 });
