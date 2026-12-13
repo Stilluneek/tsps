@@ -30,6 +30,8 @@
  * Looting (ours, as nothing records where the loot goes): while it is out, with Pick up items on,
  * its owner's kills' drops worth at least the minimum value go into the pack, noted with Pick up
  * noted on; what does not fit lands on the floor noted.
+ * Demonic bosses (ours): +1 to its min and max hit for each demonic boss whose collection log
+ * page its owner has completed (data/league-minion.json `demonicBosses`); Check says its hits.
  *
  * Not here: its other messages (no recording of the whistle in use on a Demonic Pacts world;
  * Grid Master's guardian lines name another relic).
@@ -67,8 +69,27 @@ function given(player) {
   return Array.isArray(saved) ? saved : [];
 }
 
+/**
+ * Ours, at its owner's request: the demonic bosses (DATA.demonicBosses, each its collection log
+ * category) whose log page its owner has completed, every slot filled (the page's green name).
+ */
+function completedDemonicBosses(player) {
+  return DATA.demonicBosses.filter((category) => {
+    const query = { player, category, count: 0, total: 0 };
+    api?.emitCustomEvent?.("collection-log:slots", query);
+    return query.total > 0 && query.count >= query.total;
+  });
+}
+
+/** 3, plus 1 for each completed demonic boss. */
+function minHit(player) {
+  return DATA.minHit + DATA.hitPerDemonicBoss * completedDemonicBosses(player).length;
+}
+
+/** 10, plus 2 for each Zamorak item and 1 for each completed demonic boss. */
 function maxHit(player) {
-  return DATA.maxHit + DATA.maxHitPerItem * Math.min(DATA.maxItems, given(player).length);
+  return DATA.maxHit + DATA.maxHitPerItem * Math.min(DATA.maxItems, given(player).length)
+    + DATA.hitPerDemonicBoss * completedDemonicBosses(player).length;
 }
 
 function seq(name) {
@@ -161,8 +182,9 @@ function strike(player, minion, target, random = Math.random) {
       .withAngle(shot.angle).sendProjectile();
   }
   const accurate = random() < hitChance(DATA.attackRoll, defenceRoll(target, minion.style));
+  const min = minHit(player);
   const max = maxHit(player);
-  const damage = accurate ? DATA.minHit + Math.floor(random() * (max - DATA.minHit + 1)) : 0;
+  const damage = accurate ? min + Math.floor(random() * (max - min + 1)) : 0;
   const land = () => {
     if (!target.isRegistered?.() || target.getHitpoints() <= 0) return;
     const hit = new core.HitDamage(damage, damage > 0 ? core.HitMask.RED : core.HitMask.BLUE).setSource(player)
@@ -361,6 +383,8 @@ function check(player) {
   }
   const minutes = Math.floor(minion.ticksLeft / TICKS_PER_MINUTE);
   player.sendMessage(minutes < 1 ? DATA.check.lastMinute : DATA.check.left.replace("{minutes}", minutes));
+  player.sendMessage(DATA.check.hits.replace("{min}", minHit(player)).replace("{max}", maxHit(player))
+    .replace("{bosses}", completedDemonicBosses(player).length).replace("{of}", DATA.demonicBosses.length));
 }
 
 /** The Looting menu: items and noted on or off, and the minimum value. */
@@ -464,5 +488,5 @@ module.exports = function attach(pluginApi) {
 
 Object.assign(module.exports, {
   ITEMS_ATTRIBUTE, AOE_DISABLED_ATTRIBUTE, FOLLOW_DISABLED_ATTRIBUTE, ITEMS_DISABLED_ATTRIBUTE, NOTED_DISABLED_ATTRIBUTE, PICKUP_VALUE_ATTRIBUTE,
-  minions, tick, attack, volley, collectDrops, maxHit, weakestStyle, hitChance, summon, dismiss, ruleOn, defenceRoll, targetOf, follow, approach,
+  minions, tick, attack, volley, collectDrops, maxHit, minHit, completedDemonicBosses, weakestStyle, hitChance, summon, dismiss, ruleOn, defenceRoll, targetOf, follow, approach,
 });

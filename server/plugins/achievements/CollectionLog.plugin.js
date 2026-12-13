@@ -12,7 +12,8 @@
  *   api.emitCustomEvent("collection-log:count", { player, category: "Zulrah", amount? })
  *   answer "collection-log:category-count" { player, category, struct, count, extraCounts? } with kept counts
  *   hear "collection-log:category-shown" { player, category, struct } when a page is drawn, for its own varbits
- *   ask "collection-log:slots" { player, category? } -> count: the category's slots filled (all, with none)
+ *   ask "collection-log:slots" { player, category? } -> count: the category's slots filled (all, with none),
+ *     and with a category, total: its slots
  *   ask "collection-log:obtained" { player, itemId } -> count: how many of a logged item the player has obtained
  *   ask "collection-log:kill-count" { player, category } -> count: a category's kill count (0 for none)
  *   ask "collection-log:stored-count" { player, category } -> count: the log's own fallback tally (migration)
@@ -72,6 +73,7 @@ function slotsQuery(query) {
   const category = categoriesNamed(query.category)[0];
   if (!category) return;
   query.count = category.items.filter((itemId) => Progress.obtained(query.player, itemId) > 0).length;
+  query.total = category.items.length;
 }
 
 /** "collection-log:obtained" { player, itemId } -> count, for a logged item only (the Lost Property shop's "obtained before"). */

@@ -2899,7 +2899,7 @@ test("Minion: the whistle's Rules set the cache's varbits (saved, sent at login)
   assert.equal(following, player, "Follow on: after its owner again");
 
   whistle.Check({ player, handled: false });
-  assert.equal(player.sent.messages.at(-1), "Your minion has 15 minutes left.");
+  assert.deepEqual(player.sent.messages.slice(-2), ["Your minion has 15 minutes left.", "Your minion hits 3 to 10 (0 of 7 demonic bosses completed)."]);
   Minion().minions.delete(player);
   whistle.Check({ player, handled: false });
   assert.equal(player.sent.messages.at(-1), "You do not have a minion summoned.");
@@ -2979,6 +2979,33 @@ test("Minion: Area of effect hits the others within a tile of the target in mult
   } finally {
     multiCombat = false;
     player.setAttribute(Minion().AOE_DISABLED_ATTRIBUTE, 0);
+  }
+});
+
+test("Minion: +1 to its min and max hit for each demonic boss whose collection log page is complete", (t) => {
+  t.mock.method(core.AccuracyFormulasDpsCalc, "defenseMeleeRoll", () => 0);
+  const player = cases(MINION).relic;
+  player.setAttribute(Minion().ITEMS_ATTRIBUTE, null);
+  const filled = { Skotizo: [6, 6], Yama: [11, 11], Cerberus: [6, 7], "General Graardor": [8, 8] };
+  const slots = (query) => {
+    if (query.player !== player || !filled[query.category]) return;
+    [query.count, query.total] = filled[query.category];
+  };
+  custom["collection-log:slots"] = [slots];
+  try {
+    assert.deepEqual(Minion().completedDemonicBosses(player), ["Skotizo", "Yama"], "not a page one short, not a non-demon");
+    assert.deepEqual([Minion().minHit(player), Minion().maxHit(player)], [5, 12]);
+    filled.Cerberus = [7, 7];
+    assert.deepEqual([Minion().minHit(player), Minion().maxHit(player)], [6, 13]);
+    const hits = [];
+    const target = {
+      isRegistered: () => true, getHitpoints: () => 50,
+      getCombat: () => ({ getHitQueue: () => ({ addPendingDamage: ([hit]) => hits.push(hit) }), addDamage() {}, getLastAttack: () => ({ reset() {} }) }),
+    };
+    Minion().attack(player, { npc: { performAnimation() {} }, style: "melee" }, target, () => 0);
+    assert.equal(hits[0].getDamage(), 6, "the raised min hit");
+  } finally {
+    delete custom["collection-log:slots"];
   }
 });
 
