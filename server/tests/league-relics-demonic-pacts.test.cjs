@@ -2733,7 +2733,7 @@ test("Minion: the style the target is weakest to, and OSRS's hit chance for its 
   assert.equal(Minion().hitChance(45000, 10000), 1 - 10002 / 90002);
 });
 
-test("Minion: fights its owner's NPC every 3 ticks for 3 to its max, in the target's weakest style's look; never Yama; gone after 30 minutes", (t) => {
+test("Minion: fights its owner's NPC every 3 ticks for 3 to its max, in the target's weakest style's look; never the Gemstone Crab, but Yama; gone after 30 minutes", (t) => {
   const player = cases(MINION).relic;
   player.setAttribute(Minion().ITEMS_ATTRIBUTE, null);
   const formulas = core.AccuracyFormulasDpsCalc;
@@ -2784,9 +2784,12 @@ test("Minion: fights its owner's NPC every 3 ticks for 3 to its max, in the targ
   for (let tick = 0; tick < 6; tick++) Minion().tick(player, minion);
   assert.equal(shown.animations.length, 2, "never a target its owner may not attack");
   permission = core.CanAttackResponse.CAN_ATTACK;
-  name = "Yama";
+  name = "Gemstone Crab";
   for (let tick = 0; tick < 6; tick++) Minion().tick(player, minion);
-  assert.equal(shown.animations.length, 2, "never Yama");
+  assert.equal(shown.animations.length, 2, "never the Gemstone Crab");
+  name = "Yama";
+  for (let tick = 0; tick < 3; tick++) Minion().tick(player, minion);
+  assert.equal(shown.animations.length, 3, "Yama is fought");
   minion.ticksLeft = 1;
   assert.equal(Minion().tick(player, minion), false, "time is up");
   assert.equal(Minion().minions.has(player), false);
@@ -2961,14 +2964,14 @@ test("Minion: Area of effect hits the others within a tile of the target in mult
   const target = at(3200, 3200);
   const near = at(3201, 3199);
   const far = at(3202, 3200);
-  const yama = at(3199, 3200, "Yama");
+  const yama = at(3199, 3200, "Gemstone Crab");
   player.getLocalNpcs = () => [target, near, far, yama];
   t.mock.method(core.CombatFactory, "canAttackSecondaryTarget", () => true);
   const minion = { npc: {}, style: "magic" };
   assert.deepEqual(Minion().volley(player, minion, target), [target], "single combat");
   multiCombat = true;
   try {
-    assert.deepEqual(Minion().volley(player, minion, target), [target, near], "the one a tile off; not two tiles off, not Yama");
+    assert.deepEqual(Minion().volley(player, minion, target), [target, near], "the one a tile off; not two tiles off, not the Gemstone Crab");
     assert.deepEqual(Minion().volley(player, { ...minion, style: "ranged" }, target), [target, near]);
     assert.deepEqual(Minion().volley(player, { ...minion, style: "melee" }, target), [target], "melee hits one");
     player.setAttribute(Minion().AOE_DISABLED_ATTRIBUTE, 1);

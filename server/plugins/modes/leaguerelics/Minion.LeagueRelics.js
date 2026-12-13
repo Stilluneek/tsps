@@ -2,8 +2,8 @@
  * Minion (https://oldschool.runescape.wiki/w/Minion_(Demonic_Pacts_League)), Demonic Pacts' tier 8
  * relic: the Minion whistle's Blow summons the minion beside its owner for 30 minutes, with the
  * melee spawn the recordings show; Banish sends it away. It follows its owner and fights the NPC
- * its owner fights (or, with none, the NPC fighting its owner), never a player, Yama or the
- * Gemstone Crab (Wiki),
+ * its owner fights (or, with none, the NPC fighting its owner), never a player or the Gemstone
+ * Crab (Wiki; the Wiki spares Yama too, which this server's minion fights),
  * every 3 ticks (1.8 s) in the style the target is weakest to (the lowest of its melee, ranged and
  * magic defence rolls; a change of style shows the style's spotanim and turns it into that style's
  * imp), with an

@@ -1,5 +1,5 @@
 {
-  "$comment": "Minion (Demonic Pacts tier 8; leaguerelics/Minion.LeagueRelics.js). Numbers: Wiki Minion_(Demonic_Pacts_League) (30 minutes; min hit 3, max 10, +2 a unique Zamorak item up to 5; 1.8 s, 3 ticks; accuracy 45,000; never Yama or the Gemstone Crab). Live's minion is the cache's league_guardian NPC (a model of its own, named null) dressed per style in body models and a bas the recordings show other players' minions with (rev 237: 01149, 01160, 01163, 01173, 04086, 04092: models 60352-60357 in body_customisation slots 5 and 6, the leagues_6_thrall_imp_* idle and walk). The cache's debug_thrall_imp_melee / _ranged / _magic NPCs are exactly those looks (the same two models each, the style's idle and walk), so the minion is spawned as the melee one and transformed on a change of style, which every client draws. Each style's attack sequence, the projectile (map_projanim_v2 starttime 30, endtime 60, angle 25, heights /4 as the server sends them), and the spotanim on a change of style. It summons with the melee spawn (13837, spotanim 3735, three recordings) as the melee imp.",
+  "$comment": "Minion (Demonic Pacts tier 8; leaguerelics/Minion.LeagueRelics.js). Numbers: Wiki Minion_(Demonic_Pacts_League) (30 minutes; min hit 3, max 10, +2 a unique Zamorak item up to 5; 1.8 s, 3 ticks; accuracy 45,000; never the Gemstone Crab. The Wiki also spares Yama; here it fights Yama, at its owner's request). Live's minion is the cache's league_guardian NPC (a model of its own, named null) dressed per style in body models and a bas the recordings show other players' minions with (rev 237: 01149, 01160, 01163, 01173, 04086, 04092: models 60352-60357 in body_customisation slots 5 and 6, the leagues_6_thrall_imp_* idle and walk). The cache's debug_thrall_imp_melee / _ranged / _magic NPCs are exactly those looks (the same two models each, the style's idle and walk), so the minion is spawned as the melee one and transformed on a change of style, which every client draws. Each style's attack sequence, the projectile (map_projanim_v2 starttime 30, endtime 60, angle 25, heights /4 as the server sends them), and the spotanim on a change of style. It summons with the melee spawn (13837, spotanim 3735, three recordings) as the melee imp.",
   "whistle": "Minion whistle",
   "durationTicks": 3000,
   "attackTicks": 3,
@@ -8,7 +8,7 @@
   "maxHitPerItem": 2,
   "maxItems": 5,
   "attackRoll": 45000,
-  "spared": ["Yama", "Gemstone Crab"],
+  "spared": ["Gemstone Crab"],
   "activeVarbit": "league_guardian_active",
   "spawn": { "animation": "leagues_6_thrall_imp_melee_spawn", "graphic": "leagues_6_thrall_imp_melee_spawn_vfx_spotanim" },
   "styles": {
