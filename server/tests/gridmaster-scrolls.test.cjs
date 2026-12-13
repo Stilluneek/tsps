@@ -26,7 +26,8 @@ class DialogueChainBuilder {
   add(...dialogues) { this.chain.push(...dialogues); return this; }
 }
 class OptionDialogue {
-  constructor(index, action, ...options) { this.action = action; this.options = options; }
+  constructor(index, action, ...options) { this.index = index; this.action = action; this.options = options; }
+  getIndex() { return this.index; }
   setTitle(title) { this.title = title; return this; }
   getTitle() { return this.title; }
   execute(option) { this.action.executeOption(option); }
@@ -112,6 +113,8 @@ test("reading picks three skills from the recorded menus, then binds with the un
   assert.equal(player.held.size, 3, "not bound before the confirmation");
   const confirm = player.shown.at(-1).find((dialogue) => dialogue instanceof OptionDialogue && /bind/.test(dialogue.getTitle()));
   assert.ok(confirm, "the bind confirmation is shown");
+  // The chain's only entry: startDialogues opens a chain at index 0, so any other index showed nothing (Kane's report).
+  assert.equal(confirm.getIndex(), 0, "the confirmation opens at the chain's start");
   assert.equal(confirm.getTitle(), "Are you sure you want to bind<br>Thieving, Slayer, Hunter?", "the client's skill names, not the enum's");
   confirm.execute(1);
   assert.equal(player.held.size, 2);
