@@ -8,6 +8,7 @@
     "HomeTeleports:inCombat": true,
     "StrongholdOfSecurity:portalsOpen": true,
     "WarriorsGuild:autoNextDefender": true,
+    "PestControl:immortalKnight": true,
     "commands:permissions": { "bank": "NONE" }
   },
   "description": "",

@@ -1,11 +1,12 @@
 {
   "_about": "This world's own Grid Master board, put over the 2025 grid one tile at a time (docs/gridmaster.md, Custom grid). A tile not listed here keeps the 2025 tile, its task and its reward. Keys are tile numbers 0-48, row by row from the top left (24 is the centre), or \"row 1\"..\"row 7\" and \"column 1\"..\"column 7\" for a line's reward.",
   "_fields": "A tile may give name, points, difficulty and count, a task as tile-triggers.json spells it (trigger, any or parts) and rewards: the choices its Claim offers. A choice gives name, description, message (the box after the claim), objects ([item id, amount, ...]), xpAllStats, quests, masteries, diaries, combatAchievements and relics (keys, or { key, league } for one league's version of a relic). `from` starts a choice from the 2025 reward of that name. On screen: a tile's `name` is its title, `details` its lines ({ \"heading\": [\"line\", ...] }) and `icon` an item id for its picture (or `graphic`, a sprite id, as the cache's own boss tiles use); a choice's `label` is the name the screen shows (else its name), with its `description` (\"{original}\" stands for the `from` reward's own) and `icon`. `reset` (a tag) clears a tile's saved progress and claim once per tag, at login, for a tile whose task changed. The pop-up's \"Points\" word is the client's own text: only `points` changes its number.",
-  "_world": "endDate false hides the grid's End Date. rates go over data/gridmaster.json's rates (minigamePoints, farmingGrowth, slayerPoints, drops); extraMinigames adds minigames to the boosted list. combatXp multiplies Attack, Strength, Defence, Prayer, Ranged and Magic experience on top of every other rate. allQuests true completes every quest the server has for a Grid Master character at each login (no experience, no items), not only the mode's 30 start quests.",
+  "_world": "endDate false hides the grid's End Date. rates go over data/gridmaster.json's rates (minigamePoints, farmingGrowth, slayerPoints, drops); extraMinigames adds minigames to the boosted list; noXpRewards [] lets Pest Control and Soul Wars points buy XP. combatXp multiplies Attack, Strength, Defence, Prayer, Ranged and Magic experience on top of every other rate. allQuests true completes every quest the server has for a Grid Master character at each login (no experience, no items), not only the mode's 30 start quests.",
   "endDate": false,
   "rates": {
     "minigamePoints": 5,
     "extraMinigames": ["tempoross", "wintertodt"],
+    "noXpRewards": [],
     "farmingGrowth": 8
   },
   "combatXp": 1.5,

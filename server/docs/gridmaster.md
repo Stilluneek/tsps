@@ -19,7 +19,7 @@ takes a listed tile's own `trigger`, `any` or `parts` in place of `tile-triggers
   -1); `rates` go over `data/gridmaster.json`'s (`minigamePoints`, `farmingGrowth`, `slayerPoints`,
   `drops`; `extraMinigames` adds to the boosted minigames' list); `combatXp` multiplies Attack, Strength, Defence, Prayer, Ranged and Magic experience
   on top of every other rate. As shipped: no end date, minigame points x5 (with Tempoross's permits and Wintertodt's reward
-  rolls added to the list), farming x8, combat XP
+  rolls added to the list), Pest Control and Soul Wars points buying XP again (`noXpRewards: []`), farming x8, combat XP
   1.5x. The Bonus Effects panel's rate lines are constants in cache script 8149, not data, so the
   client patches that script to match (`client/rs/cs2/gridBonusScript.ts`: Minigame Points x5,
   Farming Tickrate x8, and a Combat XP 1.5x line after Slayer Points). Change both together.

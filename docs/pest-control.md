@@ -127,3 +127,8 @@ has won on each lander (Wiki, Score board (Pest Control)). rsprox.net recordings
 The counts are saved with the player (`pest-control:wins`,
 `server/plugins/minigames/pestcontrol/Scores.PestControl.js`). Ours: a game counts when it is
 won and rewarded; whether live also counts a win refused for inactivity isn't captured.
+
+## Immortal Void Knight (world setting)
+
+`PestControl:immortalKnight` (off by default, as in OSRS) makes the Void Knight take no damage (`onNpcHitModify`
+zeroes its hits; anything else is healed back each tick), so a game can be played alone.

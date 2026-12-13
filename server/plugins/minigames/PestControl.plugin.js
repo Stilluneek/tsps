@@ -535,6 +535,7 @@ class PestControlMatch {
       NpcIdentifiers.VOID_KNIGHT_8,
     ]), KNIGHT_LOCATION);
     this.knight.__pcKind = "knight";
+    this.knightMaxHp = this.knight.getHitpoints();
     this.knight.getMovementQueue().setBlockMovement(true).reset();
     this.squire = this.spawnNpc(NpcIdentifiers.SQUIRE_12, GAME_SQUIRE_LOCATION);
     this.squire.__pcKind = "squire";
@@ -701,6 +702,8 @@ class PestControlMatch {
     this.lastCycle = cycle;
     this.elapsedTicks++;
     this.knightLowest = Math.min(this.knightLowest ?? Infinity, this.knight.getHitpoints());
+    // `PestControl:immortalKnight`: whatever got past the hit hook (a splatter's blast) is healed back.
+    if (knightImmortal() && this.knight.getHitpoints() < this.knightMaxHp) this.knight.setHitpoints(this.knightMaxHp);
 
     if (this.knight.getHitpoints() <= 0) {
       this.finish(false, "The Void Knight was killed. The island is lost.");
@@ -1375,6 +1378,18 @@ function escapeCrystal(request) {
   request.escaped = true;
 }
 
+/** World setting: the Void Knight takes no damage, so a game can be played alone (off as in OSRS). */
+const IMMORTAL_KNIGHT_CONFIG = "PestControl:immortalKnight";
+
+function knightImmortal() {
+  return pluginApi?.getPluginConfig?.(IMMORTAL_KNIGHT_CONFIG, false) === true;
+}
+
+/** Hits on an immortal Void Knight do nothing. */
+function protectKnight({ npc, hit }) {
+  if (npc?.__pcKind === "knight" && knightImmortal()) hit.setTotalDamage(0);
+}
+
 /** Playable encounter IDs, read without starting a run or rolling rewards. */
 function describeEncounters({ npcIds }) {
   for (const id of Object.values(PEST_IDS).flat(2)) npcIds.add(id);
@@ -1385,8 +1400,15 @@ module.exports = {
   name: "PestControl",
   description: "Adds Pest Control: novice, intermediate and veteran boats, portals, void knight defence, commendation points, the Squire's shop, the Dodgy Squire's Void kit buy-back, the outpost's score board of wins per lander and the Void seal's Rub.",
   members: true,
+  config: {
+    "PestControl:immortalKnight": {
+      type: "boolean", label: "Immortal Void Knight", default: false,
+      help: "Off as in OSRS (the game is lost when the Void Knight dies). On: the Void Knight takes no damage, so a game can be played alone.",
+    },
+  },
   register(api) {
     api.onCustomEvent("bestiary:encounters", describeEncounters);
+    api.onNpcHitModify?.(protectKnight);
     AreaManager = api.getAreaManager();
     ObjectManager = api.getObjectManager();
     RegionManager = api.getRegionManager();
@@ -1402,6 +1424,9 @@ module.exports = {
     DodgySquire(api, Rewards);
   },
   _test: {
+    protectKnight,
+    IMMORTAL_KNIGHT_CONFIG,
+    setApi: (api) => { pluginApi = api; },
     BOATS,
     commendationsFor,
     PEST_IDS,

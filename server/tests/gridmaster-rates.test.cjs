@@ -97,12 +97,16 @@ test("the newer rows are Grid Master's alone", () => {
   for (const type of [3, 4, 5, 6]) assert.equal(BoostedDrops.patternsFor(type, "Yama").some((pattern) => pattern.test("Dossier")), false, `league ${type}`);
 });
 
-test("shops keep their stock, and Pest Control and Soul Wars sell a Grid Master no experience", () => {
+test("shops keep their stock; Pest Control and Soul Wars sell experience here (custom-grid.json's noXpRewards []), not in the cache data's mode", () => {
 
   const player = { getProfile: () => "gridmaster" };
   const main = { getProfile: () => "main" };
   assert.equal(ask("shop:keep-stock", { player, keep: false }).keep, true);
   assert.equal(ask("shop:keep-stock", { player: main, keep: false }).keep, false);
-  assert.equal(ask("minigame:xp-reward", { player, minigame: "soul-wars", allow: true }).allow, false);
-  assert.equal(ask("minigame:xp-reward", { player: main, minigame: "soul-wars", allow: true }).allow, true);
+  for (const minigame of ["soul-wars", "pest-control"]) {
+    assert.equal(ask("minigame:xp-reward", { player, minigame, allow: true }).allow, true, minigame);
+    assert.equal(ask("minigame:xp-reward", { player: main, minigame, allow: true }).allow, true);
+  }
+  assert.deepEqual(Common.DATA.rates.noXpRewards, ["pest-control", "soul-wars"], "the mode's own rule");
+  assert.deepEqual(RATES.noXpRewards, [], "lifted by this world's custom grid");
 });
