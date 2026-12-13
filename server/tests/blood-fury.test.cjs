@@ -27,7 +27,7 @@ baseMethod.type = () => CombatType.MELEE;
 baseMethod.handleAfterHitEffects = () => {};
 
 const core = {
-  CombatType, CombatMethod, Equipment, ItemIdentifiers, Misc,
+  CombatType, CombatMethod, Equipment, ItemIdentifiers, Misc, Item,
   Flag: require("../dist/game/model/Flag").Flag,
   Graphic: require("../dist/game/model/Graphic").Graphic,
   BonusManager: { update() {} }, CombatFactory: { MELEE_COMBAT: baseMethod },
@@ -617,4 +617,29 @@ test("at 20 shards' worth of hits the amulet becomes eternal: same proc, no char
     itemActions.get("Amulet of eternal blood fury").Check({ player, item: amulet });
     assert.deepEqual(player.messages, ["Your Amulet of eternal blood fury needs no charges."]);
   });
+});
+
+test("Dismantle splits an eternal amulet into an amulet of fury and an Eternal blood shard, which makes it eternal again", () => {
+  const player = createPlayer();
+  Object.assign(player.inventory, {
+    getFreeSlots: () => player.inventory.getItems().filter((item) => !item || item.getId() === -1).length,
+    add: (item) => { const items = player.inventory.getItems(); items[items.findIndex((slot) => !slot || slot.getId() === -1)] = item; },
+  });
+  const amulet = new Item(ETERNAL, 1);
+  player.inventory.setItem(0, amulet);
+  itemActions.get("Amulet of eternal blood fury").Dismantle({ player, item: amulet });
+  assert.equal(amulet.getId(), ItemIdentifiers.AMULET_OF_FURY);
+  const shard = player.inventory.getItems()[1];
+  assert.equal(shard.getId(), 50008);
+  itemOnItem.get("Eternal blood shard>Amulet of fury")({ player, usedItem: shard, usedWithItem: amulet });
+  assert.equal(amulet.getId(), ETERNAL);
+  assert.equal(shard.getId(), -1, "the shard is used up");
+
+  const full = createPlayer();
+  Object.assign(full.inventory, { getFreeSlots: () => 0, add() { throw new Error("no room"); } });
+  const kept = new Item(ETERNAL, 1);
+  full.inventory.setItem(0, kept);
+  itemActions.get("Amulet of eternal blood fury").Dismantle({ player: full, item: kept });
+  assert.equal(kept.getId(), ETERNAL, "no room: nothing happens");
+  assert.match(full.messages.at(-1), /free inventory space/);
 });
