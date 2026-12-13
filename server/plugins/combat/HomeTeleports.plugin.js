@@ -263,7 +263,7 @@ module.exports = {
     api.onItemAction("Trailblazer teleport scroll", { Read: readScroll });
     api.onItemAction("Shattered teleport scroll", { Read: readScroll });
     api.onPlayerLogin(sendLastHomeTeleport);
-    api.registerCommand("hometele", homeTeleportCommand, core.PlayerRights.NONE, "Cast your spellbook's home teleport (Ctrl+H)");
+    api.registerCommand?.("hometele", homeTeleportCommand, core.PlayerRights?.NONE, "Cast your spellbook's home teleport (Ctrl+H)");
     api.onCustomEvent("adminpanel:teleport-destinations", describeTeleports);
   },
 };

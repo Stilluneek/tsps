@@ -3030,12 +3030,12 @@
       "tab": "skilling",
       "group": "Guilds",
       "tile": [
-        2935,
-        3295,
+        2931,
+        3286,
         0
       ],
       "icon": "brown_apron",
-      "description": "Outside the Crafting Guild.",
+      "description": "Inside the Crafting Guild, where the Crafting cape lands.",
       "terms": "guild"
     },
     {
@@ -3086,12 +3086,12 @@
       "tab": "skilling",
       "group": "Guilds",
       "tile": [
-        3048,
-        9763,
+        3046,
+        9752,
         0
       ],
       "icon": "bronze_pickaxe",
-      "description": "Outside the Mining Guild.",
+      "description": "Inside the Mining Guild, past its door.",
       "terms": "guild"
     },
     {
