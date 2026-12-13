@@ -421,6 +421,12 @@ function closeRequest(event) {
   event.handled = true;
 }
 
+/** The teleport menu opened from its button beside the orb ("teleports:open") takes the grid's place rather than opening behind it. */
+function closeForTeleports({ player }) {
+  if (!player || !Common.isPlaying(player) || !player.getPacketSender().isSubInterfaceOpen(GROUP)) return;
+  player.getPacketSender().closeInterface(GROUP);
+}
+
 /** Welcome → designer → welcome → orb/grid (3275). Script 8159's three pages are client-local. */
 const WELCOME_GROUP = 925;
 // On the 161 root like every gameframe mount (both clients redirect it to their layout's own); 164:16 exists only in the
@@ -544,6 +550,7 @@ module.exports = function attach(api) {
   api.onCustomEvent("gridmaster:relic-league", relicLeagueQuery);
   api.onInterfaceActionClick(gridTrigger);
   api.onCustomEvent("interface:close", closeRequest);
+  api.onCustomEvent("teleports:open", closeForTeleports);
   api.registerCommand("grid", ({ player }) => {
     if (!Common.isPlaying(player)) return false;
     open(player);
@@ -558,4 +565,4 @@ module.exports = function attach(api) {
   }, api.core.PlayerRights.DEVELOPER, "Completes a Grid Master tile: ::gridtile <0-48>.");
 };
 
-Object.assign(module.exports, { relicFlags, resetChangedTiles, beginTutorial, tutorial, TUTORIAL_ATTRIBUTE, welcome, claimedRewards, relicKey, relicsQuery, relicLeagueQuery, pointsOf, sync, xpMultiplier, variables, isComplete, isEarned, points, claim, claimedText, gridTrigger, closeRequest, progress, state, STATE_ATTRIBUTE, CLAIM_COMPONENT, TUTORIAL_COMPONENT });
+Object.assign(module.exports, { closeForTeleports, relicFlags, resetChangedTiles, beginTutorial, tutorial, TUTORIAL_ATTRIBUTE, welcome, claimedRewards, relicKey, relicsQuery, relicLeagueQuery, pointsOf, sync, xpMultiplier, variables, isComplete, isEarned, points, claim, claimedText, gridTrigger, closeRequest, progress, state, STATE_ATTRIBUTE, CLAIM_COMPONENT, TUTORIAL_COMPONENT });

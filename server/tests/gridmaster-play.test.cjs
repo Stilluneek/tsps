@@ -213,6 +213,16 @@ test("progress: the client reads the tile, its count and its points; it complete
   }]);
 });
 
+test("the teleport menu closes an open grid, so it isn't left behind it", () => {
+  const player = makePlayer();
+  click(player, [0], { buttonId: (160 << 16) | 1 });
+  assert.equal(player.getPacketSender().isSubInterfaceOpen(926), true, "the grid is open");
+  click(player, [1], { buttonId: (160 << 16) | 1 });
+  Grid.closeForTeleports({ player }); // as the plugin's "teleports:open" hook does
+  assert.equal(player.getPacketSender().isSubInterfaceOpen(926), false);
+  Grid.closeForTeleports({ player: makePlayer("main") }); // not a Grid Master character: nothing to close
+});
+
 test("the client's Teleports button beside the orb (the orb's trigger with 1) opens ::teleports, not the grid", () => {
   const player = makePlayer();
   const before = hooks.emitted.length;
