@@ -25,10 +25,15 @@
       ]
     },
     "10": {
-      "_note": "Reach 500 total level: the 100k XP Lamp (tile 46's 2025 reward) in place of the 25k one. Every lamp's XP takes the skill's current multipliers (Rewards.GridMaster).",
+      "_note": "Reach 500 total level: a 50k XP Lamp (the cache's lamp reward, renamed: Rewards.GridMaster reads the amount from the name) and +200% XP in every skill (xpAllStats, added to the mode's base rate: Grid.xpMultiplier).",
       "rewards": [
         {
-          "from": "100k XP Lamp"
+          "from": "100k XP Lamp",
+          "name": "50k XP Lamp",
+          "label": "50k XP Lamp + 200% XP",
+          "xpAllStats": 200,
+          "description": "Gain 50,000 XP in one of your skills, and +200% XP in every skill from now on.<br><br>The lamp's XP is multiplied by XP modifiers, this boost included.",
+          "message": "You received an Event lamp worth 50,000 XP, and you now gain +200% XP in every skill."
         }
       ]
     },
@@ -180,6 +185,19 @@
           "icon": 6199,
           "description": "A placeholder: this tile used to auto-complete Desert Treasure II, and every quest is now completed for you. Its real reward hasn't been chosen yet.",
           "message": "This tile's reward hasn't been chosen yet, so it gives nothing for now."
+        }
+      ]
+    },
+    "46": {
+      "_note": "Reach 1,500 total level: a 50k XP Lamp (the cache's lamp reward, renamed: Rewards.GridMaster reads the amount from the name) and +200% XP in every skill (xpAllStats, added to the mode's base rate: Grid.xpMultiplier).",
+      "rewards": [
+        {
+          "from": "100k XP Lamp",
+          "name": "50k XP Lamp",
+          "label": "50k XP Lamp + 200% XP",
+          "xpAllStats": 200,
+          "description": "Gain 50,000 XP in one of your skills, and +200% XP in every skill from now on.<br><br>The lamp's XP is multiplied by XP modifiers, this boost included.",
+          "message": "You received an Event lamp worth 50,000 XP, and you now gain +200% XP in every skill."
         }
       ]
     }

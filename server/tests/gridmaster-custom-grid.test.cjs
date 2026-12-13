@@ -217,10 +217,13 @@ test("GRIDMASTER_CUSTOM_GRID=off plays the cache's grid", () => {
   }
 });
 
-test("the shipped file: 500 total level gives the 100k XP Lamp in place of the 25k one", () => {
+test("the shipped file: 500 and 1,500 total level each give a 50k XP Lamp and +200% XP in every skill", () => {
   const grid = Data.applyCustom(base(), Data.readCustom());
-  const [lamp] = grid.slots[grid.tiles[10].slot];
-  assert.equal(lamp.name, "100k XP Lamp");
-  assert.equal(lamp.id, 6936);
-  assert.deepEqual(lamp.objects, [31211, 1]);
+  for (const tile of [10, 46]) {
+    const [lamp] = grid.slots[grid.tiles[tile].slot];
+    assert.equal(lamp.name, "50k XP Lamp");
+    assert.equal(lamp.id, 6936, "the cache's lamp reward");
+    assert.deepEqual(lamp.objects, [31211, 1]);
+    assert.equal(lamp.xpAllStats, 200);
+  }
 });
