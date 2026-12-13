@@ -47,8 +47,15 @@ test("5x Slayer task points", () => {
 test("5x points in the listed minigames only", () => {
   assert.equal(MINIGAME, 5);
   assert.equal(ask("minigame:points", { player: grid, minigame: "pest-control", points: 5 }).points, 25);
-  assert.equal(ask("minigame:points", { player: grid, minigame: "wintertodt", points: 5 }).points, 5);
+  // custom-grid.json's extraMinigames add Tempoross and Wintertodt to the cache data's list.
+  assert.equal(ask("minigame:points", { player: grid, minigame: "wintertodt", points: 5 }).points, 25);
+  assert.equal(ask("minigame:points", { player: grid, minigame: "tempoross", points: 4 }).points, 20);
+  assert.equal(ask("minigame:points", { player: grid, minigame: "barbarian-fishing", points: 5 }).points, 5, "an unlisted one");
   assert.equal(ask("minigame:points", { player: main, minigame: "pest-control", points: 5 }).points, 5);
+  assert.equal(ask("minigame:points", { player: main, minigame: "tempoross", points: 4 }).points, 4);
+  const base = { minigames: ["pest-control"], minigamePoints: 5 };
+  assert.deepEqual(Data.rates(base, { rates: { extraMinigames: ["tempoross", "pest-control"] } }).minigames, ["pest-control", "tempoross"], "added, not replaced");
+  assert.deepEqual(Data.rates(base, { rates: {} }).minigames, ["pest-control"]);
 });
 
 test("Tai Bwo Wannai's boost is the favour earned, not the trading sticks it is cashed for (Wiki: \"favour\")", () => {

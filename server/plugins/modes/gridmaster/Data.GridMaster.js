@@ -181,9 +181,15 @@ function applyCustom(base, custom) {
   };
 }
 
-/** The mode's rates (data `rates`) with the custom grid file's `rates` over them. */
+/**
+ * The mode's rates (data `rates`) with the custom grid file's `rates` over them; its `extraMinigames`
+ * add to the boosted minigames rather than replace them.
+ */
 function rates(base, custom = readCustom()) {
-  return { ...base, ...custom?.rates };
+  const { extraMinigames, ...over } = custom?.rates ?? {};
+  const merged = { ...base, ...over };
+  if (Array.isArray(extraMinigames)) merged.minigames = [...new Set([...(merged.minigames ?? []), ...extraMinigames])];
+  return merged;
 }
 
 /**
