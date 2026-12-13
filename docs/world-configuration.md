@@ -391,6 +391,7 @@ After changing a plugin's `description` or `config`, run `yarn --cwd server worl
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
 | `HomeTeleports:cooldownMinutes` | number (integer, >= 0) | `30` | **Home teleport cooldown (minutes).** Minutes between home teleports, shared by every spellbook. 30 as in OSRS; 0 removes the cooldown. The spellbook greys the spell for the same time. |
+| `HomeTeleports:inCombat` | boolean | `false` | **Home teleport in combat.** Off as in OSRS ("You can't use this spell during combat."). On: the home teleport can be cast in combat. |
 | `HomeTeleports:instantCast` | boolean | `false` | **Instant home teleport.** Off as in OSRS (the long sit-down cast). On: the home teleport is the spellbook's ordinary teleport, a few ticks, with the same cooldown. |
 | `PvpStatistics:countBotKills` | boolean | `false` | **Count bot kills as player kills.** Kills on bots and deaths to bots in the Wilderness and the Bounty Hunter crater also add to player kills, deaths, K/D and the player killstreak. Bot games elsewhere (Last Man Standing, Castle Wars, Soul Wars) don't, also on a PvP world. Bot totals are still kept, and Elo only changes between real players. |
 
@@ -663,7 +664,7 @@ This table lists bundled plugins that have a description. The world config page 
 | `AcceptAid` | AcceptAid | interface | yes | The Accept Aid setting that controls whether Lunar spells, cures and shared boosts can affect the player, refused for Ironmen. |
 | `AccountManagement` | AccountManagement | interface | yes | The Account Management tab's Account, Community and Useful Links buttons, with the chosen page kept between logins. |
 | `ActivityAdviser` | ActivityAdviser | interface | yes | The Activity Adviser: the minimap button opens its quest suggestions, built from the cache quest table. |
-| `AlchemyWarningThreshold` | AlchemyWarningThreshold | interface | yes | Settings option for the item value above which casting Alchemy asks first. |
+| `AlchemyWarningThreshold` | AlchemyWarningThreshold | interface | yes | Settings option for the item value above which casting Alchemy asks first, and the alchemy spells' Warnings op. |
 | `AntiDragDelay` | AntiDragDelay | interface | yes | Settings option for the Anti Drag delay, asked as a number of milliseconds. |
 | `BankPin` | BankPin | interface | yes | The Bank PIN: the Banker settings, the keypad, the bank lock, and the guard on other PIN-protected actions. |
 | `BankSettings` | BankSettings | interface | yes | The bank settings menu: its toggles, tab display, placeholder release, bank fillers, potion storage and deposit locks. |

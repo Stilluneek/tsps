@@ -4,7 +4,9 @@
   "pluginConfig": {
     "PlayerBots:allowedActivities": ["ai", "bounty-hunter", "last-man-standing", "castle-wars", "soul-wars", "pest-control", "developer"],
     "HomeTeleports:instantCast": true,
-    "HomeTeleports:cooldownMinutes": 0
+    "HomeTeleports:cooldownMinutes": 0,
+    "HomeTeleports:inCombat": true,
+    "commands:permissions": { "bank": "NONE" }
   },
   "description": "",
   "experienceMultiplier": 1,

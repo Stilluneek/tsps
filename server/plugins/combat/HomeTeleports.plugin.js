@@ -7,7 +7,8 @@
  * of the last one (varp 892, as OSRS sends varp 888 for the minigame teleports). The world.json
  * `pluginConfig` setting `HomeTeleports:cooldownMinutes` changes the cooldown, and
  * `HomeTeleports:instantCast` (off as in OSRS) swaps the long cast for the spellbook's ordinary
- * teleport, a few ticks.
+ * teleport, a few ticks. `HomeTeleports:inCombat` (off as in OSRS) lets it be cast in combat.
+ * `::hometele` (the client's Ctrl+H) casts the home teleport of the player's spellbook.
  */
 
 const { CacheDefinitions } = require("../../src/main/typescript/elvarg/game/cache/CacheDefinitions");
@@ -16,6 +17,9 @@ const { startHomeTeleport, dateMinutes, TOGGLES_ATTRIBUTE } = require("./HomeTel
 const COOLDOWN_CONFIG = "HomeTeleports:cooldownMinutes";
 const COOLDOWN_MINUTES = 30;
 const INSTANT_CONFIG = "HomeTeleports:instantCast";
+const IN_COMBAT_CONFIG = "HomeTeleports:inCombat";
+/** Each spellbook's home teleport, for `::hometele`. */
+const BOOK_HOMES = { NORMAL: "lumbridge home teleport", ANCIENT: "edgeville home teleport", LUNAR: "lunar home teleport", ARCEUUS: "arceuus home teleport" };
 /** The client greys the spell until 30 minutes after the minute in varp 892 (CS2 2614). */
 const CLIENT_COOLDOWN_MINUTES = 30;
 const LAST_HOME_TELEPORT_VARP = 892;
@@ -114,6 +118,11 @@ function castHomeTeleport(event) {
     return;
   }
   if (op !== 1) return;
+  castHome(player, home);
+}
+
+/** The home teleport `home` (a HOMES entry), with its cooldown, members and combat checks. */
+function castHome(player, home) {
   const left = minutesLeft(Number(player.getAttribute(LAST_HOME_TELEPORT_ATTRIBUTE)), cooldownMinutes());
   if (left > 0) {
     player.sendMessage(`You need to wait another ${left} minutes to cast this spell.`);
@@ -125,12 +134,12 @@ function castHomeTeleport(event) {
   }
   const destination = destinationFor(home);
   if (!core.TeleportHandler.checkReqs(player, destination)) return;
-  if (core.CombatFactory.inCombat(player)) {
+  if (inCombatRefused(player)) {
     player.sendMessage("You can't use this spell during combat.");
     return;
   }
   core.TeleportHandler.confirm(player, destination, () => {
-    if (core.CombatFactory.inCombat(player)) {
+    if (inCombatRefused(player)) {
       player.sendMessage("You can't use this spell during combat.");
       return;
     }
@@ -147,6 +156,19 @@ function castHomeTeleport(event) {
     }
     startHomeTeleport(core, player, destination, landed);
   });
+}
+
+/** In combat, unless the world allows it (`HomeTeleports:inCombat`). */
+function inCombatRefused(player) {
+  return pluginApi?.getPluginConfig(IN_COMBAT_CONFIG, false) !== true && core.CombatFactory.inCombat(player);
+}
+
+/** `::hometele` (Ctrl+H): the home teleport of the spellbook the player is on. */
+function homeTeleportCommand({ player }) {
+  const book = player.getSpellbook();
+  const key = Object.keys(BOOK_HOMES).find((name) => core.MagicSpellbook[name] === book) ?? "NORMAL";
+  castHome(player, HOMES.get(BOOK_HOMES[key]));
+  return true;
 }
 
 const toggles = (player) => Number(player.getAttribute(TOGGLES_ATTRIBUTE) ?? 1);
@@ -224,6 +246,10 @@ module.exports = {
       type: "boolean", label: "Instant home teleport", default: false,
       help: "Off as in OSRS (the long sit-down cast). On: the home teleport is the spellbook's ordinary teleport, a few ticks, with the same cooldown.",
     },
+    "HomeTeleports:inCombat": {
+      type: "boolean", label: "Home teleport in combat", default: false,
+      help: "Off as in OSRS (\"You can't use this spell during combat.\"). On: the home teleport can be cast in combat.",
+    },
   },
   register(api) {
     core = api.core;
@@ -237,8 +263,9 @@ module.exports = {
     api.onItemAction("Trailblazer teleport scroll", { Read: readScroll });
     api.onItemAction("Shattered teleport scroll", { Read: readScroll });
     api.onPlayerLogin(sendLastHomeTeleport);
+    api.registerCommand("hometele", homeTeleportCommand, core.PlayerRights.NONE, "Cast your spellbook's home teleport (Ctrl+H)");
     api.onCustomEvent("adminpanel:teleport-destinations", describeTeleports);
   },
 };
 
-module.exports._test = { castHomeTeleport, instantCast, minutesLeft, clientMinute, sendLastHomeTeleport, HOMES, LAST_HOME_TELEPORT_ATTRIBUTE };
+module.exports._test = { castHomeTeleport, castHome, homeTeleportCommand, inCombatRefused, instantCast, minutesLeft, clientMinute, sendLastHomeTeleport, HOMES, LAST_HOME_TELEPORT_ATTRIBUTE };
