@@ -3114,12 +3114,12 @@
       "tab": "skilling",
       "group": "Guilds",
       "tile": [
-        3046,
-        9752,
+        3014,
+        9719,
         0
       ],
       "icon": "bronze_pickaxe",
-      "description": "Inside the Mining Guild, past its door.",
+      "description": "In the Mining Guild's level 60 area, by the bank chest.",
       "terms": "guild"
     },
     {
