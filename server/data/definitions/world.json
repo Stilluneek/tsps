@@ -13,6 +13,7 @@
     "Wilderness:teleportLimits": false,
     "PestControl:activityDrain": false,
     "SoulWars:activityDrain": false,
+    "TrainingDummy:enabled": true,
     "AmuletOfBloodFury:eternalShards": 20,
     "commands:permissions": { "bank": "NONE" }
   },
