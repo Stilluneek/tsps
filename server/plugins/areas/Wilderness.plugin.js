@@ -85,6 +85,9 @@ function mapFlags(player) {
   return request.flags | 0;
 }
 const PVP_WORLD_LEVEL_DIFFERENCE_CONFIG = "Wilderness:pvpWorldLevelDifference";
+const TELEPORT_LIMITS_CONFIG = "Wilderness:teleportLimits";
+/** Whether teleports keep the Wilderness level limits (20, 30 for some jewellery); the world setting, on by default. */
+let teleportLimits = true;
 const PVP_WORLD_ATTACK_RANGE = 15;
 let unlevelledPvpRange = PVP_WORLD_ATTACK_RANGE;
 const VARBIT_IN_WILDERNESS = 5963;
@@ -516,6 +519,7 @@ function canTeleport(player, wildernessLevelLimit) {
   }
   const levelLimit = wildernessLevelLimit ?? TELEPORT_BLOCK_LEVEL;
   if (
+    teleportLimits &&
     wildernessLevelOf(player) > levelLimit &&
     player.getRights() !== PlayerRights.DEVELOPER &&
     !(player.isPlayerBot?.() && hasGlobalWorldTag("pvp"))
@@ -757,6 +761,10 @@ module.exports = {
       type: "number", label: "Unlevelled PvP combat level difference", default: PVP_WORLD_ATTACK_RANGE, integer: true, min: 0,
       help: "Maximum combat level difference on unlevelled PvP ground on PvP worlds. Levelled Wilderness tiles keep their usual range.",
     },
+    [TELEPORT_LIMITS_CONFIG]: {
+      type: "boolean", label: "Wilderness teleport level limits", default: true,
+      help: "On: teleports are blocked above level 20 Wilderness (30 for some jewellery). Off: teleport from any depth. A teleblock still applies.",
+    },
   },
   _test: { canAttack, webCutChance, webTool, webSlashAnimation, slashWeb, websBeingSlashed },
   register(api) {
@@ -766,6 +774,7 @@ module.exports = {
     require("./wilderness/DemonicRuins.Wilderness")(api);
     pluginApi = api;
     const levelDifference = api.getPluginConfig(PVP_WORLD_LEVEL_DIFFERENCE_CONFIG, PVP_WORLD_ATTACK_RANGE);
+    teleportLimits = api.getPluginConfig(TELEPORT_LIMITS_CONFIG, true) !== false;
     unlevelledPvpRange = Number.isInteger(levelDifference) && levelDifference >= 0 ? levelDifference : PVP_WORLD_ATTACK_RANGE;
     const state = createState();
 

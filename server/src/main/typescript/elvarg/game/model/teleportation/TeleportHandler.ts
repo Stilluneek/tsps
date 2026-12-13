@@ -227,7 +227,9 @@ export class TeleportHandler {
             return false;
         }
 
-        if (Wilderness.isIn(player) && player.getWildernessLevel() > wildernessLevelLimit && player.getRights() !== PlayerRights.DEVELOPER &&
+        // World setting "Wilderness:teleportLimits" (the Wilderness plugin's; on by default): off, any depth may teleport.
+        if (PluginManager.getPluginConfig<boolean>("Wilderness:teleportLimits", true) !== false &&
+            Wilderness.isIn(player) && player.getWildernessLevel() > wildernessLevelLimit && player.getRights() !== PlayerRights.DEVELOPER &&
             !(player.isPlayerBot() && hasGlobalWorldTag("pvp"))) {
             player.sendMessage(`You must be below level ${wildernessLevelLimit} of Wilderness to use teleportation.`);
             return false;

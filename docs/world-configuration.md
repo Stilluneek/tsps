@@ -369,6 +369,7 @@ After changing a plugin's `description` or `config`, run `yarn --cwd server worl
 | `TutorialIsland:starterKit` | json | *The OSRS starter kit (bronze tools and weapons, runes, food)* | **Starter kit.** The items new players get on finishing or skipping the island, replacing the OSRS kit, e.g. [{ "id": 1351, "amount": 1 }, { "id": "COINS", "amount": 5000 }]. An id is an item id or an item name such as BRONZE_AXE; amount defaults to 1, up to 2147483647. What doesn't fit the inventory goes to the bank, or to the floor (noted where it can be) for an Ultimate Ironman. An empty list gives nothing; the 25 bank coins are still given. |
 | `WarriorsGuild:autoNextDefender` | boolean | `false` | **Next defender without re-entering.** Off as in OSRS (the top-floor cyclopes drop the defender after the best one owned on entry, so a new one needs a walk out and back in). On: each defender dropped moves the room on to the next. |
 | `Wilderness:pvpWorldLevelDifference` | number (integer, >= 0) | `15` | **Unlevelled PvP combat level difference.** Maximum combat level difference on unlevelled PvP ground on PvP worlds. Levelled Wilderness tiles keep their usual range. |
+| `Wilderness:teleportLimits` | boolean | `true` | **Wilderness teleport level limits.** On: teleports are blocked above level 20 Wilderness (30 for some jewellery). Off: teleport from any depth. A teleblock still applies. |
 
 #### Plugin area `bosses` (`pluginConfig`)
 

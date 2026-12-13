@@ -13,6 +13,9 @@ Server.installProductionPathResolver();
 
 const { CachePipeline } = require("../dist/game/cache/CachePipeline");
 const { PluginManager } = require("../dist/plugins/PluginManager");
+// OSRS's Wilderness teleport limits; a world may turn them off (Wilderness:teleportLimits).
+PluginManager.getPluginConfig("Wilderness:teleportLimits");
+PluginManager.pluginConfigCache = { ...PluginManager.pluginConfigCache, "Wilderness:teleportLimits": true };
 const { Player } = require("../dist/game/entity/impl/player/Player");
 const { GameConstants } = require("../dist/game/GameConstants");
 const { Skill } = require("../dist/game/model/Skill");

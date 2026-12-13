@@ -10,6 +10,7 @@
     "WarriorsGuild:autoNextDefender": true,
     "PestControl:immortalKnight": true,
     "BankBooths:instantUnnote": true,
+    "Wilderness:teleportLimits": false,
     "AmuletOfBloodFury:eternalShards": 20,
     "commands:permissions": { "bank": "NONE" }
   },
