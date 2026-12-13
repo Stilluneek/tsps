@@ -403,6 +403,24 @@ test("Event lamps: each claimed lamp pays once, the largest first", () => {
   assert.equal(Rewards.nextAmount(player), 25000);
 });
 
+test("Event lamps: the XP takes the skill's multipliers, and the message names what was gained", () => {
+  const player = makePlayer();
+  claimTile(player, tileRewarding(/100k XP Lamp/));
+  const lamp = {};
+  let xp = 0;
+  let held = lamp;
+  const calls = [];
+  player.getInventory = () => ({ get: () => held, deleteAtSlot: () => { held = null; } });
+  // A skill at 5x (the world's, the grid's and its combat rate, as SkillManager.addExperience applies them).
+  player.getSkillManager = () => ({ getExperience: () => xp, addExperience: (_skill, amount, multipliers) => { calls.push(multipliers); xp += amount * 5; } });
+  hooks.emitted.length = 0;
+  Rewards.rub({ player, item: lamp, slot: 0 });
+  const { onConfirm } = hooks.emitted.find((entry) => entry.name === "xpreward:open").payload;
+  assert.match(onConfirm({}, "Mining"), /500,000 Mining/);
+  assert.deepEqual(calls, [true], "multipliers on");
+  assert.equal(xp, 500000);
+});
+
 test("each mastery reward raises all three styles a tier, six in the grid, with the cache's graphic", () => {
   const player = makePlayer();
   const slots = grid.slots.map((rewards, slot) => ({ slot, rewards })).filter(({ rewards }) => rewards.some((reward) => reward.masteries.length));

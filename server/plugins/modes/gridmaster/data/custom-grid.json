@@ -24,6 +24,14 @@
         }
       ]
     },
+    "10": {
+      "_note": "Reach 500 total level: the 100k XP Lamp (tile 46's 2025 reward) in place of the 25k one. Every lamp's XP takes the skill's current multipliers (Rewards.GridMaster).",
+      "rewards": [
+        {
+          "from": "100k XP Lamp"
+        }
+      ]
+    },
     "12": {
       "_note": "Filler: this tile gave Monkey Madness II (auto-complete), which allQuests already does. Replace the reward.",
       "rewards": [

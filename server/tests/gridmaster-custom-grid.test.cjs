@@ -22,6 +22,9 @@ function base() {
   // The cache's: the 30-minute Inferno's Guardian, and Bryophyta's chest's mastery tier.
   slots[Data.FIRST_TILE_SLOT + 13] = [relicReward("Guardian")];
   slots[Data.FIRST_TILE_SLOT + 38] = [reward("+1 All Combat Masteries", { masteries: [3, 1, 4, 1, 5, 1] })];
+  // The cache's lamps: 500 total level's 25k, 1,500 total level's 100k.
+  slots[Data.FIRST_TILE_SLOT + 10] = [reward("25k XP Lamp", { id: 6935, objects: [31211, 1] })];
+  slots[Data.FIRST_TILE_SLOT + 46] = [reward("100k XP Lamp", { id: 6936, objects: [31211, 1] })];
   return { tiles, lines: [], slots };
 }
 
@@ -212,4 +215,12 @@ test("GRIDMASTER_CUSTOM_GRID=off plays the cache's grid", () => {
     if (before === undefined) delete process.env.GRIDMASTER_CUSTOM_GRID;
     else process.env.GRIDMASTER_CUSTOM_GRID = before;
   }
+});
+
+test("the shipped file: 500 total level gives the 100k XP Lamp in place of the 25k one", () => {
+  const grid = Data.applyCustom(base(), Data.readCustom());
+  const [lamp] = grid.slots[grid.tiles[10].slot];
+  assert.equal(lamp.name, "100k XP Lamp");
+  assert.equal(lamp.id, 6936);
+  assert.deepEqual(lamp.objects, [31211, 1]);
 });

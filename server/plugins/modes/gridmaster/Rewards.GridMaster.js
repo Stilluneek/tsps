@@ -3,7 +3,9 @@
  * achievement diary task or combat achievement done, a tier of all three combat masteries, and the
  * Event lamps. A lamp's experience is
  * its reward's (Wiki "Event lamp": 25,000 or 100,000 in any skill, before multipliers); the two
- * share one item, so an unrubbed lamp is worth the largest claimed amount not yet taken.
+ * share one item, so an unrubbed lamp is worth the largest claimed amount not yet taken. The XP takes
+ * the chosen skill's multipliers (the world's, the grid's and its combat rate), and the message box
+ * names what was actually gained.
  */
 const Common = require("./Common.GridMaster");
 const Grid = require("./Grid.GridMaster");
@@ -64,7 +66,8 @@ function grant(player, request, skill, name = skill.getName()) {
   if (manager.getExperience(skill) === before) return null;
   inventory.deleteAtSlot(request.slot, 1);
   player.setAttribute(RUBBED_ATTRIBUTE, [...(player.getAttribute(RUBBED_ATTRIBUTE) ?? []), request.amount]);
-  return Common.message("lampGained", { amount: request.amount.toLocaleString("en-GB"), skill: name });
+  const gained = Math.round((manager.getExperience(skill) - before) * 10) / 10;
+  return Common.message("lampGained", { amount: gained.toLocaleString("en-GB"), skill: name });
 }
 
 module.exports = function attach(api) {
