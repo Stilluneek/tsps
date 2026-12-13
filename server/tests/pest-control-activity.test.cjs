@@ -46,7 +46,9 @@ const api = {
   onShouldDropItemsOnDeath() {},
   onCanTeleport() {},
   onSpellDisabled() {},
+  getPluginConfig: (key, fallback) => config[key] ?? fallback,
 };
+const config = {};
 
 before(async () => {
   await CachePipeline.initialize(path.resolve(__dirname, ".."));
@@ -98,6 +100,21 @@ test("activity starts at 25, decays on ticks 27 and 30, and caps at 50", () => {
     match.handleDamage(player, portal, 100);
     assert.equal(state.activity, 50, "damage cannot exceed the captured cap");
   } finally {
+    if (!match.ended) match.finish(false, "test over");
+  }
+});
+
+test("with PestControl:activityDrain off, activity stays full and the reward is kept", () => {
+  config["PestControl:activityDrain"] = false;
+  const { player, match } = startMatch();
+  try {
+    const state = match.players.get(player);
+    match.elapsedTicks = 26;
+    for (let i = 0; i < 40; i++) tick(match);
+    assert.equal(state.activity, 50, "full");
+    assert.equal(state.rewardEligible, true);
+  } finally {
+    delete config["PestControl:activityDrain"];
     if (!match.ended) match.finish(false, "test over");
   }
 });

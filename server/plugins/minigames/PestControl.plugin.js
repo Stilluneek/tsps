@@ -724,6 +724,10 @@ class PestControlMatch {
     if (this.elapsedTicks >= FIRST_ACTIVITY_DECAY_TICK
       && (this.elapsedTicks - FIRST_ACTIVITY_DECAY_TICK) % ACTIVITY_DECAY_INTERVAL_TICKS === 0) {
       for (const state of this.players.values()) {
+        if (!activityDrains()) {
+          state.activity = MAX_ACTIVITY;
+          continue;
+        }
         state.activity = clampActivity(state.activity - 1);
         if (state.activity === 0) state.rewardEligible = false;
       }
@@ -1380,6 +1384,12 @@ function escapeCrystal(request) {
 
 /** World setting: the Void Knight takes no damage, so a game can be played alone (off as in OSRS). */
 const IMMORTAL_KNIGHT_CONFIG = "PestControl:immortalKnight";
+/** World setting: activity drains (on as in OSRS); off, it stays full and never costs a reward. */
+const ACTIVITY_DRAIN_CONFIG = "PestControl:activityDrain";
+
+function activityDrains() {
+  return pluginApi?.getPluginConfig?.(ACTIVITY_DRAIN_CONFIG, true) !== false;
+}
 
 function knightImmortal() {
   return pluginApi?.getPluginConfig?.(IMMORTAL_KNIGHT_CONFIG, false) === true;
@@ -1401,6 +1411,10 @@ module.exports = {
   description: "Adds Pest Control: novice, intermediate and veteran boats, portals, void knight defence, commendation points, the Squire's shop, the Dodgy Squire's Void kit buy-back, the outpost's score board of wins per lander and the Void seal's Rub.",
   members: true,
   config: {
+    "PestControl:activityDrain": {
+      type: "boolean", label: "Activity bar drains", default: true,
+      help: "On as in OSRS: activity drains and an empty bar loses the reward. Off: it stays full.",
+    },
     "PestControl:immortalKnight": {
       type: "boolean", label: "Immortal Void Knight", default: false,
       help: "Off as in OSRS (the game is lost when the Void Knight dies). On: the Void Knight takes no damage, so a game can be played alone.",

@@ -33,6 +33,8 @@ function started(game) {
 function tickActivity(game) {
   const { max, drain, from, banTicks } = Common.data.activity;
   if (game.elapsed < from) return;
+  // The world's "SoulWars:activityDrain" off: the bar stays full.
+  if (Common.api?.getPluginConfig?.("SoulWars:activityDrain", true) === false) return;
   for (const player of game.players()) {
     const value = Math.max(0, (game.activity.get(player) ?? max) - drain);
     game.activity.set(player, value);

@@ -39,6 +39,10 @@ module.exports = {
   name: "Soul Wars",
   description: "Adds Soul Wars: the lobby and queue, the instanced arena, team avatars, graveyards, souls and fragments, and the obelisk.",
   config: {
+    "SoulWars:activityDrain": {
+      type: "boolean", label: "Activity bar drains", default: true,
+      help: "On as in OSRS: the activity bar drains and a player whose bar empties is removed. Off: it stays full.",
+    },
     "SoulWars:seedBots": {
       type: "boolean", label: "Seed Soul Wars with bots", default: false,
       help: "Development aid: fills the lobby with bots. Leave off so production lobbies are players only.",

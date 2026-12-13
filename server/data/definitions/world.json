@@ -11,6 +11,8 @@
     "PestControl:immortalKnight": true,
     "BankBooths:instantUnnote": true,
     "Wilderness:teleportLimits": false,
+    "PestControl:activityDrain": false,
+    "SoulWars:activityDrain": false,
     "AmuletOfBloodFury:eternalShards": 20,
     "commands:permissions": { "bank": "NONE" }
   },
