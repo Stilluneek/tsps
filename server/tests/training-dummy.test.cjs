@@ -51,7 +51,7 @@ test("off by default: nothing spawns", () => {
   assert.equal(tasks.length, 0);
 });
 
-test("on: a POH combat dummy on the outpost with the Gemstone Crab's defences, normal XP, locked hitpoints, no retaliation", () => {
+test("on: POH combat dummies on the outpost and the island with the Gemstone Crab's defences, normal XP, locked hitpoints, no retaliation", () => {
   const tasks = [];
   const submit = core.TaskManager.submit;
   core.TaskManager.submit = (task) => tasks.push(task);
@@ -60,10 +60,10 @@ test("on: a POH combat dummy on the outpost with the Gemstone Crab's defences, n
   } finally {
     core.TaskManager.submit = submit;
   }
-  assert.equal(spawned.length, 1);
+  assert.equal(spawned.length, 2);
   const [npc] = spawned;
   assert.equal(core.CacheDefinitions.getNpc(npc.spec.id).name, "<col=00ffff>Combat dummy</col>");
-  assert.deepEqual([npc.spec.x, npc.spec.y, npc.spec.z, npc.spec.wanderRadius], [2658, 2633, 0, 0]);
+  assert.deepEqual(spawned.map(({ spec }) => [spec.x, spec.y, spec.z, spec.wanderRadius]), [[2660, 2648, 0, 0], [2660, 2604, 0, 0]], "the outpost by the novice pier, the island beach by the landing boat");
   assert.equal(npc.locked, true);
   assert.equal(npc.xp, 1);
   assert.ok(npc.flags.has("combat:no-retaliate"));
@@ -71,7 +71,7 @@ test("on: a POH combat dummy on the outpost with the Gemstone Crab's defences, n
   assert.deepEqual([npc.getCurrentLevel(core.Skill.DEFENCE), npc.getCurrentLevel(core.Skill.MAGIC)], [1, 1]);
   // A restored level is put back each tick.
   npc.setCurrentLevels(core.Skill.MAGIC, 500);
-  assert.equal(tasks.length, 1);
+  assert.equal(tasks.length, 1, "one task tends both");
   tasks[0].execute();
   assert.equal(npc.getCurrentLevel(core.Skill.MAGIC), 1);
   // Detach / Upgrade / Remove do nothing on it, and leave other dummies to the POH.

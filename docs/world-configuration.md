@@ -497,7 +497,7 @@ After changing a plugin's `description` or `config`, run `yarn --cwd server worl
 | --- | --- | --- | --- |
 | `CrossFloor:combat` | boolean | *Off unless enabled by a legacy environment flag* | **Cross-floor combat.** Allows ranged and magic attacks between floors while CrossFloor is enabled. |
 | `Gravestones:enabled` | boolean | `true` | **Gravestones.** Player deaths in PvM leave a gravestone. Turn off for the older behaviour where lost items drop where the player died. |
-| `TrainingDummy:enabled` | boolean | `false` | **Outpost training dummy.** Not in OSRS. On: a combat dummy south of the Pest Control piers, with the Gemstone Crab's defences and normal combat XP, that never falls or fights back. |
+| `TrainingDummy:enabled` | boolean | `false` | **Outpost training dummy.** Not in OSRS. On: combat dummies on the Void Knights' Outpost (by the novice pier) and the Pest Control island's beach, with the Gemstone Crab's defences and normal combat XP, that never falls or fights back. |
 
 ### Plugin switches
 
@@ -1237,7 +1237,7 @@ This table lists bundled plugins that have a description. The world config page 
 | `SpiritTrees` | SpiritTrees | world | yes | Spirit tree network: the location menu, travel, talk-to and last-destination, with trees you cannot use greyed out. (members only) |
 | `TableItems` | TableItems | world | yes | Using a tradeable item on a table places it there, visible to others after 60 seconds and despawning after 10 minutes. |
 | `TarSwampMushroom` | TarSwampMushroom | world | yes | Fossil Island's Tar Swamp rubber cap mushroom: Jump on throws the player to the mud pit, softened by 9 bittercaps (Fill). (members only) |
-| `TrainingDummy` | TrainingDummy | world | yes | Ours: a combat dummy on the Void Knights' Outpost with the Gemstone Crab's defences and normal combat XP, which never falls or fights back. |
+| `TrainingDummy` | TrainingDummy | world | yes | Ours: combat dummies on the Void Knights' Outpost and the Pest Control island with the Gemstone Crab's defences and normal combat XP, which never falls or fights back. |
 | `Vineyard` | Vineyard | world | yes | Aldarin's vineyard: the foreman's grape barrel, picking four sparkling ripe grapevines into it, and the full barrel's payment. (members only) |
 | `WarningScreens` | WarningScreens | world | yes | Warning screens before dangerous areas, counted per player and toggled off after enough showings, and the Lumbridge Doomsayer who turns them back on. |
 | `WaterSources` | WaterSources | world | yes | Using an empty jug, vial, bucket, bowl, cup, fishbowl or waterskin on a fountain, sink, well, pump or tap fills them one per tick. |

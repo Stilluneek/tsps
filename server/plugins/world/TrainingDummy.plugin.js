@@ -1,6 +1,6 @@
 /**
- * Ours, at the owner's request: a combat dummy to hit while AFK on the Void Knights' Outpost
- * (data/training-dummy.json), behind the world setting TrainingDummy:enabled (off by default).
+ * Ours, at the owner's request: combat dummies to hit while AFK, on the Void Knights' Outpost and
+ * the Pest Control island's beach (data/training-dummy.json), behind the world setting TrainingDummy:enabled (off by default).
  * It is the cache's POH combat dummy NPC with the Gemstone Crab's defences (Defence and Magic 1,
  * every defence bonus 0) and combat XP at the normal rate. Its hitpoints are locked, so hits
  * show and give XP but it never falls, and it never retaliates.
@@ -64,11 +64,11 @@ function locked(event) {
 
 module.exports = {
   name: "TrainingDummy",
-  description: "Ours: a combat dummy on the Void Knights' Outpost with the Gemstone Crab's defences and normal combat XP, which never falls or fights back.",
+  description: "Ours: combat dummies on the Void Knights' Outpost and the Pest Control island with the Gemstone Crab's defences and normal combat XP, which never falls or fights back.",
   config: {
     [ENABLED_CONFIG]: {
       type: "boolean", label: "Outpost training dummy", default: false,
-      help: "Not in OSRS. On: a combat dummy south of the Pest Control piers, with the Gemstone Crab's defences and normal combat XP, that never falls or fights back.",
+      help: "Not in OSRS. On: combat dummies on the Void Knights' Outpost (by the novice pier) and the Pest Control island's beach, with the Gemstone Crab's defences and normal combat XP, that never falls or fights back.",
     },
   },
   register(pluginApi) {

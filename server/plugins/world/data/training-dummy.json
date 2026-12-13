@@ -1,7 +1,7 @@
 {
-  "$comment": "Ours (world setting TrainingDummy:enabled): a combat dummy on the Void Knights' Outpost, south of the Pest Control piers, to hit while AFK. Its defences are the Gemstone Crab's (monsters-complete 14779: Defence 1, Magic 1, every defence bonus 0); combat XP at the normal rate (the crab's is 87.5%). It never falls (its hitpoints are locked, as the crab's are) and never fights back.",
+  "$comment": "Ours (world setting TrainingDummy:enabled): combat dummies to hit while AFK: one on the Void Knights' Outpost, by the novice pier, and one on the Pest Control island's beach, south of the landing boat. Its defences are the Gemstone Crab's (monsters-complete 14779: Defence 1, Magic 1, every defence bonus 0); combat XP at the normal rate (the crab's is 87.5%). It never falls (its hitpoints are locked, as the crab's are) and never fights back.",
   "npc": "poh_combat_dummy_npc",
-  "spawns": [[2658, 2633, 0]],
+  "spawns": [[2660, 2648, 0], [2660, 2604, 0]],
   "levels": { "DEFENCE": 1, "MAGIC": 1 },
   "combatXpMultiplier": 1,
   "locked": "The dummy is fixed in place."
