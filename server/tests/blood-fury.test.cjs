@@ -20,6 +20,7 @@ let itemAction;
 const customEvents = new Map();
 const emitted = [];
 let combatHitResolved;
+let eternalShards = 0;
 
 const baseMethod = new CombatMethod();
 baseMethod.type = () => CombatType.MELEE;
@@ -39,6 +40,7 @@ const core = {
 BloodFury.register({
   core,
   onServerStartup: (handler) => handler(),
+  getPluginConfig: (key, fallback) => (key === "AmuletOfBloodFury:eternalShards" ? eternalShards : fallback),
   getBonusManager: () => ({ update() {} }),
   getCombatFactory: () => ({ MELEE_COMBAT: baseMethod }),
   onItemOnItem: (first, second, handler) => itemOnItem.set(`${first}>${second}`, handler),
@@ -542,4 +544,77 @@ test("a zeroed hit that spent the last charge restores the amulet of blood fury"
     assert.equal(amulet.getId(), ItemIdentifiers.AMULET_OF_BLOOD_FURY);
     assert.equal(charges(amulet), 1);
   } finally { Misc.getRandom = originalRandom; }
+});
+
+const ETERNAL = 50007;
+function withEternal(shards, body) {
+  eternalShards = shards;
+  const originalRandom = Misc.getRandom;
+  Misc.getRandom = () => 1;
+  try { body(); } finally { eternalShards = 0; Misc.getRandom = originalRandom; }
+}
+
+test("eternalShards off (0, as in OSRS): no infusion is kept and the amulet never turns eternal", () => {
+  withEternal(0, () => {
+    const player = createPlayer();
+    const amulet = new Item(ItemIdentifiers.AMULET_OF_BLOOD_FURY, 1, { "blood-fury": { charges: 1 } });
+    player.equipment.set(Equipment.AMULET_SLOT, amulet);
+    resolvedAttack(player, [10]);
+    assert.equal(amulet.getId(), ItemIdentifiers.AMULET_OF_FURY);
+    assert.equal(amulet.getMetaValue("blood-fury"), undefined);
+  });
+});
+
+test("each charge spent is kept as infusion, through running dry and a new shard", () => {
+  withEternal(20, () => {
+    const player = createPlayer();
+    const amulet = new Item(ItemIdentifiers.AMULET_OF_BLOOD_FURY, 1, { "blood-fury": { charges: 2 } });
+    player.equipment.set(Equipment.AMULET_SLOT, amulet);
+    resolvedAttack(player, [10, 10]);
+    assert.equal(amulet.getId(), ItemIdentifiers.AMULET_OF_FURY, "dry: a fury again");
+    assert.deepEqual(amulet.getMetaValue("blood-fury"), { infusion: 2 }, "the infusion stays on the fury");
+    assert.match(player.messages.at(-1), /infusion is preserved/);
+    player.equipment.set(Equipment.AMULET_SLOT, null);
+    const shard = new Item(ItemIdentifiers.BLOOD_SHARD, 1);
+    player.inventory.setItem(0, amulet);
+    player.inventory.setItem(1, shard);
+    useShard(player, amulet, shard, "Blood shard>Amulet of fury");
+    choose(player, 1);
+    assert.deepEqual(amulet.getMetaValue("blood-fury"), { charges: 10000, infusion: 2 });
+    player.messages.length = 0;
+    itemActions.get("Amulet of blood fury").Check({ player, item: amulet });
+    assert.match(player.messages[1], /2 \/ 200,000 hits \(0%\)/);
+  });
+});
+
+test("at 20 shards' worth of hits the amulet becomes eternal: same proc, no charges, a zeroed hit refunds nothing", () => {
+  withEternal(20, () => {
+    const player = createPlayer();
+    Object.assign(player, { getAsPlayer: () => player });
+    const amulet = new Item(ItemIdentifiers.AMULET_OF_BLOOD_FURY, 1, { "blood-fury": { charges: 500, infusion: 199999 } });
+    player.equipment.set(Equipment.AMULET_SLOT, amulet);
+    let damage = 10;
+    const hits = [{ getDamage: () => damage, onApplied() { return this; } }];
+    const hit = { getAttacker: () => player, getTarget: () => ({}), getCombatType: () => CombatType.MELEE, getHits: () => hits };
+    customEvents.get("combat:hit-queued")({ player, target: {}, hit });
+    assert.equal(amulet.getId(), ETERNAL);
+    assert.equal(amulet.getMetaValue("blood-fury"), undefined);
+    assert.match(player.messages.at(-1), /Amulet of eternal blood fury/);
+    damage = 0;
+    combatHitResolved({ attacker: player, hit });
+    assert.equal(amulet.getId(), ETERNAL, "stays eternal");
+    damage = 10;
+    for (let i = 0; i < 50; i++) customEvents.get("combat:hit-queued")({ player, target: {}, hit });
+    assert.equal(amulet.getId(), ETERNAL);
+    assert.equal(amulet.getMetaValue("blood-fury"), undefined, "spends nothing");
+    Misc.getRandom = () => 0;
+    let applied = null;
+    const healing = [{ getDamage: () => 20, onApplied(fn) { applied = fn; return this; } }];
+    customEvents.get("combat:hit-queued")({ player, target: {}, hit: { ...hit, getHits: () => healing } });
+    applied(20);
+    assert.equal(player.healed, 6, "the proc heals as before");
+    player.messages.length = 0;
+    itemActions.get("Amulet of eternal blood fury").Check({ player, item: amulet });
+    assert.deepEqual(player.messages, ["Your Amulet of eternal blood fury needs no charges."]);
+  });
 });

@@ -1,5 +1,9 @@
 // Inventory creation/recharging: https://oldschool.runescape.wiki/w/Transcript:Blood_shard
 // Check, the 500-hit countdown and the proc graphic: rsprox captures (docs/blood-fury.md).
+// Ours, after Arclight's Emberlight infusion: with `AmuletOfBloodFury:eternalShards` above 0, every charge the amulet
+// spends is also kept as infusion (it survives the amulet running dry and turning back into a fury), and at that many
+// shards' worth (10,000 hits a shard) it becomes the Amulet of eternal blood fury (custom item 50007 over 24780),
+// which procs the same and needs no charges.
 let core;
 let pluginApi;
 let CombatType, Equipment, Flag, Misc;
@@ -15,6 +19,8 @@ function initialize(api) {
 }
 
 const BLOOD_FURY_META_KEY = "blood-fury";
+const ETERNAL_BLOOD_FURY_ID = 50007;
+const ETERNAL_SHARDS_CONFIG = "AmuletOfBloodFury:eternalShards";
 const BLOOD_FURY_CHARGES_PER_SHARD = 10000;
 const BLOOD_FURY_MAX_CHARGES = 30000;
 /** Live counts the charges down in chat every 500 hits (rsprox rec 481 tick 690: 7,000). */
@@ -37,19 +43,45 @@ function bloodFuryCharges(item) {
   return clampCharges(item.getMetaValue?.(BLOOD_FURY_META_KEY)?.charges);
 }
 
-function setBloodFuryCharges(item, charges) {
+/** The hits needed to make the amulet eternal, or 0 when the world has no eternal amulet. */
+function infusionGoal() {
+  const shards = Number(pluginApi?.getPluginConfig?.(ETERNAL_SHARDS_CONFIG, 0));
+  return Number.isInteger(shards) && shards > 0 ? shards * BLOOD_FURY_CHARGES_PER_SHARD : 0;
+}
+
+/** The charges spent so far, kept on a blood fury and on the fury it turns back into. */
+function bloodFuryInfusion(item) {
+  const value = Math.floor(Number(item?.getMetaValue?.(BLOOD_FURY_META_KEY)?.infusion ?? 0));
+  return Number.isFinite(value) && value > 0 ? value : 0;
+}
+
+function writeMeta(item, charges, infusion) {
+  const meta = {};
+  if (charges > 0) meta.charges = charges;
+  if (infusion > 0) meta.infusion = infusion;
+  item.setMetaValue(BLOOD_FURY_META_KEY, Object.keys(meta).length ? meta : undefined);
+}
+
+function setBloodFuryCharges(item, charges, infusion = bloodFuryInfusion(item)) {
   if (!item) {
     return item;
   }
   const next = clampCharges(charges);
   item.setId(next > 0 ? AMULET_OF_BLOOD_FURY_ID : AMULET_OF_FURY_ID);
-  item.setMetaValue(BLOOD_FURY_META_KEY, next > 0 ? { charges: next } : undefined);
+  writeMeta(item, next, infusion);
+  return item;
+}
+
+function makeEternal(item) {
+  item.setId(ETERNAL_BLOOD_FURY_ID);
+  item.setMetaValue(BLOOD_FURY_META_KEY, undefined);
   return item;
 }
 
 function getBloodFury(player) {
   const item = player?.getEquipment?.()?.get?.(Equipment.AMULET_SLOT);
-  return item?.getId?.() === AMULET_OF_BLOOD_FURY_ID ? item : null;
+  const id = item?.getId?.();
+  return id === AMULET_OF_BLOOD_FURY_ID || id === ETERNAL_BLOOD_FURY_ID ? item : null;
 }
 
 function refresh(player) {
@@ -63,6 +95,11 @@ function sendChargesMessage(player, item) {
   player.sendMessage(
     `Your Amulet of blood fury will work for ${bloodFuryCharges(item).toLocaleString("en-US")} more hits.`,
   );
+  const goal = infusionGoal();
+  if (goal > 0) {
+    const infusion = Math.min(goal, bloodFuryInfusion(item));
+    player.sendMessage(`Its infusion is ${infusion.toLocaleString("en-US")} / ${goal.toLocaleString("en-US")} hits (${Math.floor((infusion * 100) / goal)}%); when full, it becomes eternal.`);
+  }
 }
 
 function validIngredients(player, item, id, charges) {
@@ -140,6 +177,7 @@ function chargeBloodFury(player, amuletItem) {
 }
 
 function revertBloodFury(player, item) {
+  // Reverting gives up the remaining charges, not the infusion already earned.
   setBloodFuryCharges(item, 0);
   refresh(player);
   player.sendMessage("You remove the blood magic from the amulet.");
@@ -173,7 +211,8 @@ function applyBloodFuryEffect(player, target, hit) {
     return;
   }
 
-  const startingCharges = bloodFuryCharges(amuletItem);
+  const eternal = amuletItem.getId() === ETERNAL_BLOOD_FURY_ID;
+  const startingCharges = eternal ? Infinity : bloodFuryCharges(amuletItem);
   let charges = startingCharges;
   let shown = false;
   for (const resolvedHit of Array.isArray(hit.getHits?.()) ? hit.getHits() : []) {
@@ -182,6 +221,13 @@ function applyBloodFuryEffect(player, target, hit) {
       continue;
     }
 
+    if (eternal) {
+      if (Misc.getRandom(4) !== 0) continue;
+      if (!shown) showProc(target);
+      shown = true;
+      resolvedHit.onApplied((damageTaken) => healFromLandedHit(player, damageTaken));
+      continue;
+    }
     charges -= 1;
     chargedHits.set(resolvedHit, amuletItem);
     if (charges > 0 && charges % BLOOD_FURY_COUNTDOWN_STEP === 0) {
@@ -196,14 +242,24 @@ function applyBloodFuryEffect(player, target, hit) {
     resolvedHit.onApplied((damageTaken) => healFromLandedHit(player, damageTaken));
   }
 
-  if (charges === startingCharges) {
+  if (eternal || charges === startingCharges) {
     return;
   }
 
-  setBloodFuryCharges(amuletItem, charges);
+  const goal = infusionGoal();
+  const infusion = bloodFuryInfusion(amuletItem) + (goal > 0 ? startingCharges - charges : 0);
+  if (goal > 0 && infusion >= goal) {
+    makeEternal(amuletItem);
+    refresh(player);
+    player.sendMessage("<col=7f0000>Your Amulet of blood fury has drunk its fill. It is now an Amulet of eternal blood fury, and needs no more charges.</col>");
+    return;
+  }
+  setBloodFuryCharges(amuletItem, charges, infusion);
   refresh(player);
   if (charges <= 0) {
-    player.sendMessage("Your amulet of blood fury has run out of charges.");
+    player.sendMessage(goal > 0
+      ? "Your amulet of blood fury has run out of charges. Its infusion is preserved."
+      : "Your amulet of blood fury has run out of charges.");
   }
 }
 
@@ -223,7 +279,10 @@ function onHitResolved({ hit }) {
     const player = hit.getAttacker?.()?.getAsPlayer?.();
     // The same worn item, even if this hit's charge was its last and it reverted to a fury.
     if (!player || player.getEquipment?.()?.get?.(Equipment.AMULET_SLOT) !== amuletItem) continue;
-    setBloodFuryCharges(amuletItem, bloodFuryCharges(amuletItem) + 1);
+    // Made eternal by its last charges: nothing to give back.
+    if (amuletItem.getId() === ETERNAL_BLOOD_FURY_ID) continue;
+    const infusion = bloodFuryInfusion(amuletItem);
+    setBloodFuryCharges(amuletItem, bloodFuryCharges(amuletItem) + 1, infusionGoal() > 0 ? Math.max(0, infusion - 1) : infusion);
     refresh(player);
   }
 }
@@ -242,6 +301,7 @@ function chargeFromShard({ player, usedItem, usedWithItem }) {
 
 function check({ player, item }) {
   if (item.getId() === AMULET_OF_BLOOD_FURY_ID) sendChargesMessage(player, item);
+  if (item.getId() === ETERNAL_BLOOD_FURY_ID) player.sendMessage("Your Amulet of eternal blood fury needs no charges.");
 }
 
 function revert({ player, item }) {
@@ -261,13 +321,20 @@ function fillCharges(event) {
 
 module.exports = {
   name: "AmuletOfBloodFury",
-  description: "Amulet of blood fury: made from a Blood shard and amulet of fury, 30,000 charges, heals from damage dealt with its proc graphic, counts down every 500 hits, with Check and Revert.",
+  description: "Amulet of blood fury: made from a Blood shard and amulet of fury, 30,000 charges, heals from damage dealt with its proc graphic, counts down every 500 hits, with Check and Revert; optionally infuses into the Amulet of eternal blood fury.",
   members: true,
+  config: {
+    [ETERNAL_SHARDS_CONFIG]: {
+      type: "number", label: "Eternal blood fury (shards)", default: 0, min: 0, integer: true,
+      help: "0 as in OSRS. Above 0: every charge an Amulet of blood fury spends is kept as infusion (it survives the amulet running dry), and at this many Blood shards' worth (10,000 hits each) the amulet becomes the Amulet of eternal blood fury, which needs no charges.",
+    },
+  },
   register(api) {
     api.onServerStartup(initialize.bind(null, api));
     api.onItemOnItem("Blood shard", "Amulet of fury", createFromShard, { noted: false });
     api.onItemOnItem("Blood shard", "Amulet of blood fury", chargeFromShard, { noted: false });
     api.onItemAction("Amulet of blood fury", { Check: check, Revert: revert });
+    api.onItemAction("Amulet of eternal blood fury", { Check: check });
     api.onCustomEvent("item:fill-charges", fillCharges);
     api.onCustomEvent("combat:hit-queued", onHitQueued);
     api.onCombatHitResolved(onHitResolved);
