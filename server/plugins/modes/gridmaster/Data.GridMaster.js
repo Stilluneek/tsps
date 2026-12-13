@@ -161,11 +161,11 @@ function applyCustom(base, custom) {
     const slot = slotOf(base, key);
     const tile = tiles.find((each) => each.slot === slot);
     if (tile) {
-      for (const field of ["name", "count", "points", "difficulty"]) if (entry[field] !== undefined) tile[field] = entry[field];
+      for (const field of ["name", "count", "points", "difficulty", "reset"]) if (entry[field] !== undefined) tile[field] = entry[field];
       // A task of the file's own is counted as it says: by parts (one bit each), else by amount.
       if (Array.isArray(entry.parts)) Object.assign(tile, { bitcount: true, count: entry.parts.length });
       else if (entry.trigger || entry.any) tile.bitcount = false;
-      const display = { title: entry.name, details: entry.details, icon: entry.icon };
+      const display = { title: entry.name, details: entry.details, icon: entry.icon, graphic: entry.graphic };
       if (Object.values(display).some((value) => value !== undefined)) tile.display = display;
       customTiles.push(tile.id);
     }

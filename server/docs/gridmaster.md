@@ -26,8 +26,17 @@ takes a listed tile's own `trigger`, `any` or `parts` in place of `tile-triggers
   at each login, as the mode's 30 start quests are: no experience, no items, no line each, and the
   start line counts them. The list goes round twice, for a quest that completes only after
   another (The Enchanted Key after Making History). As shipped, on; the seven tiles whose reward
-  was a quest (9, 12, 19, 26, 29, 34, 40) give a "Placeholder reward" that does nothing, to be
+  was a quest (9, 12, 19, 29, 34, 40) give a "Placeholder reward" that does nothing, to be
   replaced. A placeholder claimed stays claimed when the reward is changed later.
+- Swapped rewards, as shipped: tile 26 is "Kill Brutus" (Brutus or Demonic Brutus, the cache's
+  own Brutus picture, sprite 6382) for the +1 All Combat Masteries that tile 38 (Bryophyta's chest)
+  gave; tile 38 gives the Guardian that tile 13 (the 30-minute Inferno) gave; tile 13 gives
+  Infernal Thorns (Perks), after Demonic Pacts' pact: while an Infernal cape (or Infernal max
+  cape) is worn, each hitsplat of an NPC's attack, a 0 too, hits it back for 3, as the pacts'
+  Thorns does (the wearer's damage, melee XP, none on a monster immune to recoil).
+- `reset` on a tile (a tag) clears its saved progress and claim once per tag, at login, for a
+  tile whose task changed: tile 26's Vampyre Slayer, done at login by `allQuests`, doesn't count
+  for Kill Brutus.
 - A Teleports button beside the orb: the client patches the orb's script (8222,
   `client/rs/cs2/gridTeleportsButton.ts`) to draw the spellbook's teleport icon (sprite 355) just
   right of the orb, with the orb's own trigger and the int 1; `Grid.GridMaster` opens ::teleports
@@ -46,7 +55,8 @@ takes a listed tile's own `trigger`, `any` or `parts` in place of `tile-triggers
   relics; each is granted, and none may be claimed twice.
 - On screen (Display): a tile's `name` is its title, `details` its lines (`{ "heading": ["line",
   ...] }`, drawn as the task's action_display_desc pairs, in place of the items and NPCs the cache
-  derives) and `icon` an item id for its picture; a choice's `label` is the name the screen shows
+  derives) and `icon` an item id for its picture, or `graphic` a sprite id (as the cache's boss
+  tiles use); a choice's `label` is the name the screen shows
   (else its `name`, which the server's messages and checks keep using), with its `description`
   (`{original}` stands for the `from` reward's own) and `icon`. These go to the client as
   dbRowOverrides at login and whenever the grid opens: the grid row with each tile's numbers and
@@ -107,7 +117,7 @@ Units are in `plugins/modes/gridmaster/`; numbers and names in its `data/`.
 - **The Sage** (Sage): in the Lumbridge courtyard; hands back the Dramen staff, claimed relics'
   items, the corrupted shark and unread skill scrolls, and item rewards can be claimed beside them.
 - **Perks**: 17 are league relics of the same name (modes/leaguerelics); Perks has Bottomless Brew,
-  Exposure, Minimum Potential, Rune Saviour and Spiky Aura.
+  Exposure, Minimum Potential, Rune Saviour and Spiky Aura, and the custom grid's Infernal Thorns.
 - **Reward items**: the three skill scrolls (Scrolls); the Battlehat, Thousand-Dragon Ward and
   Sunlit bracers (Items); the corrupted shark (items/data/food.json); the Gloves of the Damned
   (core Barrows); the Thunder khopesh, the dogsword and the Sunlight spear's stacks and Sol Slam (Weapons); the Devil's element
@@ -116,7 +126,7 @@ Units are in `plugins/modes/gridmaster/`; numbers and names in its `data/`.
 
 ## Added after a second pass
 
-- **Guardian** (the Inferno speed tile's perk, modes/leaguerelics/Guardian.LeagueRelics.js, also
+- **Guardian** (the Inferno speed tile's perk, Bryophyta's chest's on the custom grid, modes/leaguerelics/Guardian.LeagueRelics.js, also
   Raging Echoes'): the Guardian horn, custom item 50001, a copy of the cache's
   `league_guardian_summon` under its live name. Lines, Toggle-modes menu, summon and leaving looks,
   each stance's attack, projectile and sounds, and the area attack's 3x3 reach are recorded

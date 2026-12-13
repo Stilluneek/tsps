@@ -6,6 +6,10 @@
  *  - Minimum Potential: a melee, ranged or magic hit that lands deals at least 5
  *  - Rune Saviour: spells need no runes; powered staves and tomes keep their charges
  *  - Spiky Aura: a share of the damage taken is reflected, besides any other recoil
+ *  - Infernal Thorns (the custom grid's): while an Infernal cape is worn, every hitsplat of an NPC's
+ *    attack, a 0 too, hits the attacker back for 3, Demonic Pacts' Thorns (modes/leaguepacts Melee)
+ *    with the cape in place of the shield. As there, it counts as the wearer's damage and gives
+ *    melee XP, and a monster immune to recoil or fought off a Slayer task it needs takes none.
  * Guardian (the guardian horn) is not built: the cache has no horn.
  *
  * `::autobank` flips Demonic Pacts' Endless Harvest banking (its relic toggle, modes/leaguerelics
@@ -76,6 +80,45 @@ function autobank({ player }) {
   return true;
 }
 
+/** Whether the cape slot holds one of the capes Infernal Thorns names. */
+function wearsInfernalCape(player) {
+  const { Equipment, ItemDefinition } = Common.core;
+  const cape = player.getEquipment?.()?.get?.(Equipment.CAPE_SLOT);
+  const name = cape ? ItemDefinition.forId(cape.getId())?.getName?.() : null;
+  return name != null && perks.infernalThorns.capes.includes(name);
+}
+
+/** Thorns' XP, as the pact's: 4 a point in the melee style's skills (Attack off a melee style), 4/3 in Hitpoints. */
+function thornsExperience(player, attacker, damage) {
+  const { Skill, CombatType } = Common.core;
+  const rate = 4 * (attacker.getCombatXpMultiplier?.() ?? 1);
+  const style = player.getCombat().getAutocastSpell?.() == null ? player.getFightType?.()?.getStyle?.()?.skill?.(CombatType.MELEE) : null;
+  const indices = style?.length ? style : [Skill.ATTACK.getIndex()];
+  const skills = player.getSkillManager();
+  for (const index of indices) skills.addExperience(Skill.values()[index], (damage * rate) / indices.length, true);
+  skills.addExperience(Skill.HITPOINTS, (damage * rate) / 3, true);
+}
+
+/** `combat:hit-resolved`: Infernal Thorns, once for each hitsplat of an NPC's attack on the wearer. */
+function infernalThorns({ attacker, target, hit }) {
+  if (!target?.isPlayer?.() || !attacker?.isNpc?.() || !has(target, "infernal-thorns") || !wearsInfernalCape(target)) return;
+  const { HitDamage, HitMask, CombatFactory } = Common.core;
+  if (!CombatFactory.canReceiveRecoil(attacker)) return;
+  const request = { player: target, npc: attacker, refused: false };
+  Common.api.emitCustomEvent("slayer:task-only", request);
+  if (request.refused) return;
+  const { damage } = perks.infernalThorns;
+  const splats = Math.max(1, hit?.getHits?.()?.length ?? 1);
+  let remaining = attacker.getHitpoints() - (attacker.getCombat().getHitQueue().getQueuedDamage?.() ?? 0);
+  for (let i = 0; i < splats && remaining > 0; i++) {
+    const thorn = new HitDamage(damage, HitMask.RED).markReflected().setRolledMaximum(damage).markCreditsSource().setSource(target);
+    attacker.getCombat().getHitQueue().addPendingDamage([thorn]);
+    const counted = Math.min(damage, remaining);
+    remaining -= counted;
+    thornsExperience(target, attacker, counted);
+  }
+}
+
 module.exports = function attach(api) {
   api.registerCommand("autobank", autobank, api.core.PlayerRights.NONE, "Toggles Endless Harvest's auto-banking.");
   api.onCustomEvent("potions:dose", keepDose);
@@ -84,6 +127,7 @@ module.exports = function attach(api) {
   api.onCustomEvent("combat:consume-charge", keepCharge);
   api.onCustomEvent("magic:tome-charge", keepCharge);
   api.onCombatHitResolved(reflect);
+  api.onCombatHitResolved(infernalThorns);
 };
 
-Object.assign(module.exports, { autobank, keepDose, rolled, noRunes, keepCharge, reflect });
+Object.assign(module.exports, { autobank, keepDose, rolled, noRunes, keepCharge, reflect, infernalThorns, wearsInfernalCape });

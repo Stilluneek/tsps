@@ -45,13 +45,13 @@ function claimed(...names) {
 
 /** Perks with no league relic effect to take (docs/gridmaster.md would list them as not built). */
 const NOT_BUILT = [];
-/** The five Perks.GridMaster builds itself. */
-const OWN = ["bottomless-brew", "exposure", "minimum-potential", "rune-saviour", "spiky-aura"];
+/** The perks Perks.GridMaster builds itself (Infernal Thorns is the custom grid's). */
+const OWN = ["bottomless-brew", "exposure", "minimum-potential", "rune-saviour", "spiky-aura", "infernal-thorns"];
 
 test("every perk reward is a league relic's effect, but those listed as not built", () => {
   const effects = Object.values(Relics.data.effects).flatMap((effect) => [effect?.key, ...(effect?.aliases ?? [])]);
   const perks = [...new Set(grid.slots.flat().filter((reward) => reward.relic).map((reward) => Grid.relicKey(reward.name)))];
-  assert.equal(perks.length, 23);
+  assert.equal(perks.length, 24);
   assert.deepEqual(perks.filter((key) => !effects.includes(key) && !OWN.includes(key)).sort(), NOT_BUILT);
 });
 
@@ -156,4 +156,53 @@ test("Spiky Aura reflects a quarter of the damage taken, rounded up, unless the 
   assert.deepEqual(taken(21), [6]);
   assert.deepEqual(taken(0), []);
   assert.deepEqual(taken(21, false), []);
+});
+
+test("Infernal Thorns hits an attacking NPC for 3 per hitsplat, 0s too, only with an Infernal cape on", () => {
+  const xp = [];
+  const fight = (cape, { splats = 1, reflectable = true, refused = false, hitpoints = 50, npc = true } = {}) => {
+    GridCommon.init({ ...api, emitCustomEvent: (name, payload) => (name === "slayer:task-only" ? (payload.refused = refused) : api.emitCustomEvent(name, payload)), core: {
+      CacheDefinitions, ItemDefinition,
+      Equipment: { CAPE_SLOT: 1 },
+      Skill: { ATTACK: { getIndex: () => 0 }, HITPOINTS: "HITPOINTS", values: () => ["ATTACK", "DEFENCE", "STRENGTH"] },
+      CombatType: { MELEE: "MELEE" },
+      HitDamage: class {
+        constructor(damage) { this.damage = damage; }
+        markReflected() { this.reflected = true; return this; }
+        setRolledMaximum() { return this; }
+        markCreditsSource() { this.credits = true; return this; }
+        setSource() { return this; }
+      },
+      HitMask: { RED: 1 },
+      CombatFactory: { canReceiveRecoil: () => reflectable },
+    } });
+    const hits = [];
+    const target = {
+      ...claimed("Infernal Thorns"),
+      getEquipment: () => ({ get: (slot) => (slot === 1 && cape ? { getId: () => cape } : null) }),
+      getCombat: () => ({ getAutocastSpell: () => null }),
+      getFightType: () => ({ getStyle: () => ({ skill: () => [2] }) }),
+      getSkillManager: () => ({ addExperience: (skill, amount) => xp.push([skill, amount]) }),
+    };
+    const attacker = {
+      isNpc: () => npc,
+      getHitpoints: () => hitpoints,
+      getCombat: () => ({ getHitQueue: () => ({ addPendingDamage: ([hit]) => hits.push(hit), getQueuedDamage: () => 0 }) }),
+    };
+    Perks.infernalThorns({ attacker, target, hit: { getHits: () => Array.from({ length: splats }, () => ({ getDamage: () => 0 })) } });
+    return hits;
+  };
+  const one = fight(21295);
+  // 21295 Infernal cape, 21285 Infernal max cape, 6570 Fire cape.
+  assert.deepEqual(one.map((hit) => hit.damage), [3], "a 0 hit still triggers it");
+  assert.equal(one[0].reflected && one[0].credits, true);
+  assert.deepEqual(xp, [["STRENGTH", 12], ["HITPOINTS", 4]]);
+  assert.equal(fight(21295, { splats: 3 }).length, 3, "once per hitsplat");
+  assert.equal(fight(21285).length, 1);
+  assert.equal(fight(6570).length, 0);
+  assert.equal(fight(null).length, 0);
+  assert.equal(fight(21295, { reflectable: false }).length, 0);
+  assert.equal(fight(21295, { refused: true }).length, 0);
+  assert.equal(fight(21295, { npc: false }).length, 0, "not against players");
+  assert.equal(fight(21295, { splats: 3, hitpoints: 4 }).length, 2, "no more than it has left to take");
 });

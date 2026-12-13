@@ -19,6 +19,9 @@ function base() {
   }));
   const slots = Array.from({ length: Data.FIRST_TILE_SLOT + 49 }, () => [reward("XP")]);
   slots[Data.FIRST_TILE_SLOT + 24] = [relicReward("Power Miner"), relicReward("Lumberjack"), relicReward("Animal Wrangler")];
+  // The cache's: the 30-minute Inferno's Guardian, and Bryophyta's chest's mastery tier.
+  slots[Data.FIRST_TILE_SLOT + 13] = [relicReward("Guardian")];
+  slots[Data.FIRST_TILE_SLOT + 38] = [reward("+1 All Combat Masteries", { masteries: [3, 1, 4, 1, 5, 1] })];
   return { tiles, lines: [], slots };
 }
 
@@ -68,7 +71,9 @@ test("the task engine takes the custom tile's trigger in place of tile-triggers.
   const catalog = Data.tileTriggers({ tiles: { 3: { name: "Chop 50 logs", trigger: { kind: "chop-logs", count: 50 } } } });
   assert.equal(catalog.tiles.length, shipped.tiles.length);
   assert.deepEqual(catalog.tiles.find((tile) => tile.tile === 3).trigger, { kind: "chop-logs", count: 50 });
-  assert.deepEqual(Data.tileTriggers(Data.readCustom()).tiles, shipped.tiles, "the shipped file changes no task");
+  const own = Data.tileTriggers(Data.readCustom()).tiles;
+  assert.deepEqual(own.filter((tile) => tile.tile !== 26), shipped.tiles.filter((tile) => tile.tile !== 26), "the shipped file changes only tile 26's task");
+  assert.deepEqual(own.find((tile) => tile.tile === 26), { tile: 26, name: "Kill Brutus", trigger: { kind: "kill", npcs: ["Brutus", "Demonic Brutus"], count: 1 }, any: undefined, parts: undefined });
 });
 
 // The rows sent for the grid screen (Display.GridMaster), against a stand-in cache.
@@ -136,6 +141,25 @@ test("a tile's title, detail lines, icon and points reach its task row and the g
   assert.deepEqual(challenge.slice(12, 16), [3, 1, 350, 1]);
 });
 
+test("a tile's graphic (a sprite) replaces its old picture", () => {
+  const original = { ...base(), gridRow: 6927 };
+  const grid = Data.applyCustom(original, { tiles: { 3: { graphic: 6382 } } });
+  const task = Display.contentRows(grid, fakeCache(original)).find((row) => row.rowId === grid.tiles[3].action && row.tableId === 118);
+  assert.deepEqual(task.columns["2"], [6382]);
+  assert.equal(task.columns["3"], undefined);
+});
+
+test("the shipped file: Kill Brutus takes Bryophyta's mastery tier, Bryophyta the Guardian, the Inferno Infernal Thorns", () => {
+  const grid = Data.applyCustom(base(), Data.readCustom());
+  const at = (id) => grid.slots[Data.FIRST_TILE_SLOT + id];
+  assert.equal(grid.tiles[26].name, "Kill Brutus");
+  assert.deepEqual(grid.tiles[26].display, { title: "Kill Brutus", details: { "Relevant NPCs": ["Brutus"] }, icon: undefined, graphic: 6382 });
+  assert.deepEqual(at(26).map((choice) => [choice.name, choice.masteries]), [["+1 All Combat Masteries", [3, 1, 4, 1, 5, 1]]]);
+  assert.deepEqual(at(38).map((choice) => [choice.name, choice.relics]), [["Guardian", [{ key: "guardian", league: null }]]]);
+  assert.deepEqual(at(13).map((choice) => [choice.name, choice.relics, choice.icon]), [["Infernal Thorns", [{ key: "infernal-thorns", league: null }], 21295]]);
+  assert.match(at(13)[0].description, /Infernal cape equipped you gain the Thorns effect/);
+});
+
 test("the shipped file: minigame points x5, farming x8, combat XP 1.5x, no end date", () => {
   const custom = Data.readCustom();
   const rates = Data.rates({ slayerPoints: 5, farmingGrowth: 5, drops: 8, minigamePoints: 4 }, custom);
@@ -169,7 +193,7 @@ test("allQuests: every quest the server has completes at login, the start quests
 
 test("the shipped file: the tiles that gave quests give a placeholder reward that does nothing", () => {
   const custom = Data.readCustom();
-  for (const key of ["9", "12", "19", "26", "29", "34", "40"]) {
+  for (const key of ["9", "12", "19", "29", "34", "40"]) {
     const [choice, ...rest] = Data.applyCustom(base(), custom).slots[Data.FIRST_TILE_SLOT + Number(key)];
     assert.equal(rest.length, 0, key);
     assert.equal(choice.name, "Placeholder reward", key);

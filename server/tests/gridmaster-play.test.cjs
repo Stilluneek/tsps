@@ -700,3 +700,21 @@ test("native tutorial producers defer the whole kit until the orb and preserve i
   const main = actor("main"); await main.login(true); await main.trigger(160, 1); await main.trigger(926, 21);
   assert.equal(main.player.getAttribute(Grid.TUTORIAL_ATTRIBUTE), undefined); assert.deepEqual(inventory(main.player), []);
 });
+
+test("a custom tile whose task changed (`reset`) loses its old progress and claim once per tag", (t) => {
+  const tile = grid.tiles[26];
+  t.after(() => delete tile.reset);
+  const player = makePlayer();
+  player.setAttribute(Grid.STATE_ATTRIBUTE, { progress: { 26: 1, 3: 1 }, claimed: { [tile.slot]: 1, [grid.tiles[3].slot]: 1 }, flash: false });
+  Grid.resetChangedTiles(player);
+  assert.deepEqual(Grid.state(player).progress, { 26: 1, 3: 1 }, "no tag, nothing cleared");
+  tile.reset = "kill-brutus";
+  Grid.resetChangedTiles(player);
+  const saved = Grid.state(player);
+  assert.deepEqual(saved.progress, { 3: 1 });
+  assert.deepEqual(saved.claimed, { [grid.tiles[3].slot]: 1 });
+  assert.deepEqual(saved.resets, { 26: "kill-brutus" });
+  player.setAttribute(Grid.STATE_ATTRIBUTE, { ...saved, progress: { ...saved.progress, 26: 1 } });
+  Grid.resetChangedTiles(player);
+  assert.equal(Grid.state(player).progress[26], 1, "the same tag again: progress under the new task stays");
+});

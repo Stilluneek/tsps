@@ -1,6 +1,6 @@
 {
   "_about": "This world's own Grid Master board, put over the 2025 grid one tile at a time (docs/gridmaster.md, Custom grid). A tile not listed here keeps the 2025 tile, its task and its reward. Keys are tile numbers 0-48, row by row from the top left (24 is the centre), or \"row 1\"..\"row 7\" and \"column 1\"..\"column 7\" for a line's reward.",
-  "_fields": "A tile may give name, points, difficulty and count, a task as tile-triggers.json spells it (trigger, any or parts) and rewards: the choices its Claim offers. A choice gives name, description, message (the box after the claim), objects ([item id, amount, ...]), xpAllStats, quests, masteries, diaries, combatAchievements and relics (keys, or { key, league } for one league's version of a relic). `from` starts a choice from the 2025 reward of that name. On screen: a tile's `name` is its title, `details` its lines ({ \"heading\": [\"line\", ...] }) and `icon` an item id for its picture; a choice's `label` is the name the screen shows (else its name), with its `description` (\"{original}\" stands for the `from` reward's own) and `icon`. The pop-up's \"Points\" word is the client's own text: only `points` changes its number.",
+  "_fields": "A tile may give name, points, difficulty and count, a task as tile-triggers.json spells it (trigger, any or parts) and rewards: the choices its Claim offers. A choice gives name, description, message (the box after the claim), objects ([item id, amount, ...]), xpAllStats, quests, masteries, diaries, combatAchievements and relics (keys, or { key, league } for one league's version of a relic). `from` starts a choice from the 2025 reward of that name. On screen: a tile's `name` is its title, `details` its lines ({ \"heading\": [\"line\", ...] }) and `icon` an item id for its picture (or `graphic`, a sprite id, as the cache's own boss tiles use); a choice's `label` is the name the screen shows (else its name), with its `description` (\"{original}\" stands for the `from` reward's own) and `icon`. `reset` (a tag) clears a tile's saved progress and claim once per tag, at login, for a tile whose task changed. The pop-up's \"Points\" word is the client's own text: only `points` changes its number.",
   "_world": "endDate false hides the grid's End Date. rates go over data/gridmaster.json's rates (minigamePoints, farmingGrowth, slayerPoints, drops). combatXp multiplies Attack, Strength, Defence, Prayer, Ranged and Magic experience on top of every other rate. allQuests true completes every quest the server has for a Grid Master character at each login (no experience, no items), not only the mode's 30 start quests.",
   "endDate": false,
   "rates": {
@@ -31,6 +31,21 @@
           "icon": 6199,
           "description": "A placeholder: this tile used to auto-complete Monkey Madness II, and every quest is now completed for you. Its real reward hasn't been chosen yet.",
           "message": "This tile's reward hasn't been chosen yet, so it gives nothing for now."
+        }
+      ]
+    },
+    "13": {
+      "_note": "Complete the Inferno in 30 minutes or less: Infernal Thorns (Perks.GridMaster), after Demonic Pacts' pact, in place of the Guardian (now Bryophyta's tile's).",
+      "rewards": [
+        {
+          "name": "Infernal Thorns",
+          "label": "Infernal Thorns",
+          "icon": 21295,
+          "relics": [
+            "infernal-thorns"
+          ],
+          "description": "While you have the Infernal cape equipped you gain the Thorns effect.<br><br>Thorns: whenever you're attacked, the enemy is instantly hit for 3 melee damage. This can only trigger once per hitsplat, and triggers even if you take 0 damage.",
+          "message": "You unlock Infernal Thorns: while you wear an Infernal cape, anything that attacks you takes 3 damage per hitsplat."
         }
       ]
     },
@@ -91,14 +106,26 @@
       ]
     },
     "26": {
-      "_note": "Filler: this tile gave Sins of the Father (auto-complete), which allQuests already does. Replace the reward.",
+      "_note": "Was \"Complete the Vampyre Slayer quest\" (a filler reward). Now: kill Brutus (or Demonic Brutus) for the +1 All Combat Masteries that Bryophyta's tile gave. Picture: sprite 6382, the cache's own \"Defeat Brutus\" tile's (action row 17205).",
+      "name": "Kill Brutus",
+      "reset": "kill-brutus",
+      "trigger": {
+        "kind": "kill",
+        "npcs": [
+          "Brutus",
+          "Demonic Brutus"
+        ],
+        "count": 1
+      },
+      "graphic": 6382,
+      "details": {
+        "Relevant NPCs": [
+          "Brutus"
+        ]
+      },
       "rewards": [
         {
-          "name": "Placeholder reward",
-          "label": "Placeholder reward",
-          "icon": 6199,
-          "description": "A placeholder: this tile used to auto-complete Sins of the Father, and every quest is now completed for you. Its real reward hasn't been chosen yet.",
-          "message": "This tile's reward hasn't been chosen yet, so it gives nothing for now."
+          "from": "+1 All Combat Masteries"
         }
       ]
     },
@@ -123,6 +150,14 @@
           "icon": 6199,
           "description": "A placeholder: this tile used to auto-complete The Final Dawn, and every quest is now completed for you. Its real reward hasn't been chosen yet.",
           "message": "This tile's reward hasn't been chosen yet, so it gives nothing for now."
+        }
+      ]
+    },
+    "38": {
+      "_note": "Open Bryophyta's Chest: the Guardian (horn) that the 30-minute Inferno tile gave, in place of +1 All Combat Masteries (now Kill Brutus's).",
+      "rewards": [
+        {
+          "from": "Guardian"
         }
       ]
     },

@@ -45,6 +45,7 @@ function login({ player, isNewAccount }) {
     start(player);
   }
   Grid.beginTutorial(player, isNewAccount);
+  Grid.resetChangedTiles(player);
   ironman(player);
   // The mode's start quests, or with the custom grid's `allQuests` every quest the server has. A
   // quest that only completes after another (The Enchanted Key after Making History, Elemental

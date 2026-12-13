@@ -55,7 +55,26 @@ function grid() {
 
 function state(player) {
   const saved = player.getAttribute(STATE_ATTRIBUTE);
-  return { progress: { ...saved?.progress }, claimed: { ...saved?.claimed }, flash: saved?.flash === true };
+  return { progress: { ...saved?.progress }, claimed: { ...saved?.claimed }, flash: saved?.flash === true, resets: { ...saved?.resets } };
+}
+
+/**
+ * A custom tile whose task changed (`reset` in the file, a tag): its old progress and claim are
+ * cleared once per tag, so a task met under the old one (Vampyre Slayer, done at login by
+ * `allQuests`) doesn't count for the new one. Run at login, before the task engine's checks.
+ */
+function resetChangedTiles(player) {
+  if (!Common.isPlaying(player)) return;
+  const saved = state(player);
+  let changed = false;
+  for (const tile of grid().tiles) {
+    if (tile.reset === undefined || saved.resets[tile.id] === tile.reset) continue;
+    delete saved.progress[tile.id];
+    delete saved.claimed[tile.slot];
+    saved.resets[tile.id] = tile.reset;
+    changed = true;
+  }
+  if (changed) player.setAttribute(STATE_ATTRIBUTE, saved);
 }
 
 function bits(value) {
@@ -482,7 +501,7 @@ function open(player) {
 }
 
 module.exports = function attach(api) {
-  api.persistAttribute(STATE_ATTRIBUTE, { progress: {}, claimed: {}, flash: false });
+  api.persistAttribute(STATE_ATTRIBUTE, { progress: {}, claimed: {}, flash: false, resets: {} });
   api.persistAttribute(TUTORIAL_ATTRIBUTE, null);
   api.onCustomEvent("account:initial-design", initialDesign);
   api.onCustomEvent("appearance:confirmed", appearanceConfirmed);
@@ -507,4 +526,4 @@ module.exports = function attach(api) {
   }, api.core.PlayerRights.DEVELOPER, "Completes a Grid Master tile: ::gridtile <0-48>.");
 };
 
-Object.assign(module.exports, { beginTutorial, tutorial, TUTORIAL_ATTRIBUTE, welcome, claimedRewards, relicKey, relicsQuery, relicLeagueQuery, pointsOf, sync, xpMultiplier, variables, isComplete, isEarned, points, claim, claimedText, gridTrigger, closeRequest, progress, state, STATE_ATTRIBUTE, CLAIM_COMPONENT, TUTORIAL_COMPONENT });
+Object.assign(module.exports, { resetChangedTiles, beginTutorial, tutorial, TUTORIAL_ATTRIBUTE, welcome, claimedRewards, relicKey, relicsQuery, relicLeagueQuery, pointsOf, sync, xpMultiplier, variables, isComplete, isEarned, points, claim, claimedText, gridTrigger, closeRequest, progress, state, STATE_ATTRIBUTE, CLAIM_COMPONENT, TUTORIAL_COMPONENT });

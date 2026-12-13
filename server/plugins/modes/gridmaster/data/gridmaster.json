@@ -150,12 +150,13 @@
   "_questRequirements": "Requirements the cache's quest table leaves out, by its quest names (Wiki 'Monkey Madness II').",
   "questRequirements": { "Monkey Madness II": ["Recipe for Disaster - King Awowogei"] },
   "lampItem": "Event lamp",
-  "_perks": "Each perk's Wiki page. bottomlessBrew.consumed: its exception list, matched as a name's start.",
+  "_perks": "Each perk's Wiki page. bottomlessBrew.consumed: its exception list, matched as a name's start. infernalThorns: the custom grid's Inferno perk after Demonic Pacts' pact ('While you have the Infernal Cape equipped you gain the Thorns effect'): its Thorns damage, and the capes, by name, that count (the max capes hold an Infernal cape).",
   "perks": {
     "bottomlessBrew": { "consumed": ["nectar", "tears of elidinis", "ambrosia", "liquid adrenaline", "potion of power", "guthix rest"] },
     "exposure": { "chance": 0.5, "damageMultiplier": 1.5 },
     "minimumPotential": { "damage": 5 },
-    "spikyAura": { "share": 0.25 }
+    "spikyAura": { "share": 0.25 },
+    "infernalThorns": { "damage": 3, "capes": ["Infernal cape", "Infernal cape (l)", "Infernal max cape", "Infernal max cape (l)"] }
   },
   "_scrolls": "The Wiki's Combatant, Craftsman and Gatherer scroll pages.",
   "scrolls": {

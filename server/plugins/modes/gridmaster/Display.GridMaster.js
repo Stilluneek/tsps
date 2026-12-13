@@ -8,7 +8,8 @@
  * - the grid row: each tile's (task row, count, points, difficulty), and a new reward_selection
  *   row for each slot whose choices the file gives;
  * - a tile's task row, in place, for its own title (action_name), detail lines
- *   (action_display_desc: heading and line pairs) and icon (action_display_object);
+ *   (action_display_desc: heading and line pairs) and icon (action_display_object) or graphic
+ *   (action_display_graphic, a sprite);
  * - for each choice of such a slot, a new reward row: the `from` reward's columns, with the
  *   choice's `label` (else its name), `description` and `icon`;
  * - with `endDate: false`, the event row with no end date (event_end -1).
@@ -78,7 +79,7 @@ function contentRows(grid, cache) {
   for (const tile of grid.tiles) {
     if (!tile.display) continue;
     const columns = columnsOf(cache.getDbRow(tile.action));
-    const { title, details, icon } = tile.display;
+    const { title, details, icon, graphic } = tile.display;
     if (title !== undefined) columns[column(actionTable, "action_name")] = [title];
     if (details !== undefined) {
       columns[column(actionTable, "action_display_desc")] = detailPairs(details);
@@ -88,6 +89,10 @@ function contentRows(grid, cache) {
     if (icon !== undefined) {
       columns[column(actionTable, "action_display_object")] = [icon];
       delete columns[column(actionTable, "action_display_graphic")];
+    }
+    if (graphic !== undefined) {
+      columns[column(actionTable, "action_display_graphic")] = [graphic];
+      delete columns[column(actionTable, "action_display_object")];
     }
     rows.push({ rowId: tile.action, tableId: actionTable, columns });
   }
