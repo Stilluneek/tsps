@@ -39,6 +39,7 @@ import { MultiLinesPlugin } from "../../../game/plugins/multilines/MultiLinesPlu
 import { HdPlugin } from "../../../game/plugins/hd/HdPlugin";
 import { IdleNotifierPlugin } from "../../../game/plugins/idlenotifier/IdleNotifierPlugin";
 import { ImplingsPlugin } from "../../../game/plugins/implings/ImplingsPlugin";
+import { FishingPlugin } from "../../../game/plugins/fishing/FishingPlugin";
 import { InteractHighlightConfig } from "../../../game/plugins/interacthighlight/InteractHighlightConfig";
 import { InteractHighlightPlugin } from "../../../game/plugins/interacthighlight/InteractHighlightPlugin";
 import { InventoryTagsPlugin } from "../../../game/plugins/inventorytags/InventoryTagsPlugin";
@@ -119,6 +120,7 @@ export const CORE_PLUGINS: ReadonlyArray<PluginClass> = [
     NpcIndicatorsPlugin,
     PlayerIndicatorsPlugin,
     ImplingsPlugin,
+    FishingPlugin,
     ObjectIndicatorsPlugin,
     ChatNotificationsPlugin,
     ChatPastePlugin,
