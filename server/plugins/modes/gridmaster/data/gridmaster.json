@@ -156,7 +156,7 @@
     "exposure": { "chance": 0.5, "damageMultiplier": 1.5 },
     "minimumPotential": { "damage": 5 },
     "spikyAura": { "share": 0.25 },
-    "infernalThorns": { "damage": 3, "capes": ["Infernal cape", "Infernal cape (l)", "Infernal max cape", "Infernal max cape (l)"] }
+    "infernalThorns": { "damage": 3, "defencePercent": 1, "secondHitPercent": 50, "capes": ["Infernal cape", "Infernal cape (l)", "Infernal max cape", "Infernal max cape (l)"] }
   },
   "_scrolls": "The Wiki's Combatant, Craftsman and Gatherer scroll pages.",
   "scrolls": {

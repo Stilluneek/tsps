@@ -7,8 +7,9 @@
  *  - Rune Saviour: spells need no runes; powered staves and tomes keep their charges
  *  - Spiky Aura: a share of the damage taken is reflected, besides any other recoil
  *  - Infernal Thorns (the custom grid's): while an Infernal cape is worn, every hitsplat of an NPC's
- *    attack, a 0 too, hits the attacker back for 3, Demonic Pacts' Thorns (modes/leaguepacts Melee)
- *    with the cape in place of the shield. As there, it counts as the wearer's damage and gives
+ *    attack, a 0 too, hits the attacker back for 3 + 1% of the wearer's total defence bonuses (stab,
+ *    slash, crush, magic and ranged added up, rounded down), then a second hit of half that (rounded
+ *    down), after Demonic Pacts' Thorns (modes/leaguepacts Melee) with the cape in place of the shield. As there, it counts as the wearer's damage and gives
  *    melee XP, and a monster immune to recoil or fought off a Slayer task it needs takes none.
  * Guardian (the guardian horn) is not built: the cache has no horn.
  *
@@ -99,6 +100,15 @@ function thornsExperience(player, attacker, damage) {
   skills.addExperience(Skill.HITPOINTS, (damage * rate) / 3, true);
 }
 
+/** Infernal Thorns' two hits: 3 + 1% of the total defence bonuses, then half of that. */
+function thornsHits(player) {
+  const { damage, defencePercent = 0, secondHitPercent = 0 } = perks.infernalThorns;
+  const defence = (player.getBonusManager?.()?.getDefenceBonus?.() ?? []).reduce((sum, bonus) => sum + (Number(bonus) || 0), 0);
+  const first = damage + Math.max(0, Math.floor((defence * defencePercent) / 100));
+  const second = Math.floor((first * secondHitPercent) / 100);
+  return second > 0 ? [first, second] : [first];
+}
+
 /** `combat:hit-resolved`: Infernal Thorns, once for each hitsplat of an NPC's attack on the wearer. */
 function infernalThorns({ attacker, target, hit }) {
   if (!target?.isPlayer?.() || !attacker?.isNpc?.() || !has(target, "infernal-thorns") || !wearsInfernalCape(target)) return;
@@ -107,15 +117,18 @@ function infernalThorns({ attacker, target, hit }) {
   const request = { player: target, npc: attacker, refused: false };
   Common.api.emitCustomEvent("slayer:task-only", request);
   if (request.refused) return;
-  const { damage } = perks.infernalThorns;
+  const hits = thornsHits(target);
   const splats = Math.max(1, hit?.getHits?.()?.length ?? 1);
   let remaining = attacker.getHitpoints() - (attacker.getCombat().getHitQueue().getQueuedDamage?.() ?? 0);
   for (let i = 0; i < splats && remaining > 0; i++) {
-    const thorn = new HitDamage(damage, HitMask.RED).markReflected().setRolledMaximum(damage).markCreditsSource().setSource(target);
-    attacker.getCombat().getHitQueue().addPendingDamage([thorn]);
-    const counted = Math.min(damage, remaining);
-    remaining -= counted;
-    thornsExperience(target, attacker, counted);
+    for (const damage of hits) {
+      if (remaining <= 0) break;
+      const thorn = new HitDamage(damage, HitMask.RED).markReflected().setRolledMaximum(damage).markCreditsSource().setSource(target);
+      attacker.getCombat().getHitQueue().addPendingDamage([thorn]);
+      const counted = Math.min(damage, remaining);
+      remaining -= counted;
+      thornsExperience(target, attacker, counted);
+    }
   }
 }
 
@@ -130,4 +143,4 @@ module.exports = function attach(api) {
   api.onCombatHitResolved(infernalThorns);
 };
 
-Object.assign(module.exports, { autobank, keepDose, rolled, noRunes, keepCharge, reflect, infernalThorns, wearsInfernalCape });
+Object.assign(module.exports, { autobank, keepDose, rolled, noRunes, keepCharge, reflect, infernalThorns, thornsHits, wearsInfernalCape });

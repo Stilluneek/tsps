@@ -158,9 +158,9 @@ test("Spiky Aura reflects a quarter of the damage taken, rounded up, unless the 
   assert.deepEqual(taken(21, false), []);
 });
 
-test("Infernal Thorns hits an attacking NPC for 3 per hitsplat, 0s too, only with an Infernal cape on", () => {
+test("Infernal Thorns hits an attacking NPC for 3 + 1% of total defence, then half that, per hitsplat, 0s too, only with an Infernal cape on", () => {
   const xp = [];
-  const fight = (cape, { splats = 1, reflectable = true, refused = false, hitpoints = 50, npc = true } = {}) => {
+  const fight = (cape, { splats = 1, reflectable = true, refused = false, hitpoints = 50, npc = true, defence = [0, 0, 0, 0, 0] } = {}) => {
     GridCommon.init({ ...api, emitCustomEvent: (name, payload) => (name === "slayer:task-only" ? (payload.refused = refused) : api.emitCustomEvent(name, payload)), core: {
       CacheDefinitions, ItemDefinition,
       Equipment: { CAPE_SLOT: 1 },
@@ -183,6 +183,7 @@ test("Infernal Thorns hits an attacking NPC for 3 per hitsplat, 0s too, only wit
       getCombat: () => ({ getAutocastSpell: () => null }),
       getFightType: () => ({ getStyle: () => ({ skill: () => [2] }) }),
       getSkillManager: () => ({ addExperience: (skill, amount) => xp.push([skill, amount]) }),
+      getBonusManager: () => ({ getDefenceBonus: () => defence }),
     };
     const attacker = {
       isNpc: () => npc,
@@ -194,15 +195,18 @@ test("Infernal Thorns hits an attacking NPC for 3 per hitsplat, 0s too, only wit
   };
   const one = fight(21295);
   // 21295 Infernal cape, 21285 Infernal max cape, 6570 Fire cape.
-  assert.deepEqual(one.map((hit) => hit.damage), [3], "a 0 hit still triggers it");
+  assert.deepEqual(one.map((hit) => hit.damage), [3, 1], "a 0 hit still triggers it: 3, then half of 3");
   assert.equal(one[0].reflected && one[0].credits, true);
-  assert.deepEqual(xp, [["STRENGTH", 12], ["HITPOINTS", 4]]);
-  assert.equal(fight(21295, { splats: 3 }).length, 3, "once per hitsplat");
-  assert.equal(fight(21285).length, 1);
+  assert.deepEqual(xp, [["STRENGTH", 12], ["HITPOINTS", 4], ["STRENGTH", 4], ["HITPOINTS", 4 / 3]]);
+  // Total defence 150 + 160 + 170 + 120 + 180 = 780: 3 + 7 = 10, then 5.
+  assert.deepEqual(fight(21295, { defence: [150, 160, 170, 120, 180] }).map((hit) => hit.damage), [10, 5]);
+  assert.deepEqual(fight(21295, { defence: [-30, -30, -30, -30, -30] }).map((hit) => hit.damage), [3, 1], "negative bonuses never lower it");
+  assert.equal(fight(21295, { splats: 3 }).length, 6, "both hits once per hitsplat");
+  assert.equal(fight(21285).length, 2);
   assert.equal(fight(6570).length, 0);
   assert.equal(fight(null).length, 0);
   assert.equal(fight(21295, { reflectable: false }).length, 0);
   assert.equal(fight(21295, { refused: true }).length, 0);
   assert.equal(fight(21295, { npc: false }).length, 0, "not against players");
-  assert.equal(fight(21295, { splats: 3, hitpoints: 4 }).length, 2, "no more than it has left to take");
+  assert.equal(fight(21295, { splats: 3, hitpoints: 4 }).length, 2, "no more than it has left to take: 3, then 1");
 });
