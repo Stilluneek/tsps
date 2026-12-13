@@ -16,6 +16,8 @@ const DEFENCE_BONUSES = 5;
 let api = null;
 /** The spawned dummies. */
 const dummies = new Set();
+/** A Pest Control game's dummy -> its game: dropped once the game has ended. */
+const games = new WeakMap();
 
 /** Its levels and bonuses as the crab's; Magic defence is the NPC's Magic level, so that drops too. */
 function dress(npc) {
@@ -30,7 +32,12 @@ function dress(npc) {
 /** A drained level restores over time; the dummy's are kept at the crab's. */
 function tend() {
   const { Skill } = api.core;
-  for (const npc of dummies) {
+  for (const npc of [...dummies]) {
+    // A game's dummy leaves with its game.
+    if (games.get(npc)?.ended) {
+      dummies.delete(npc);
+      continue;
+    }
     if (!npc.isRegistered?.()) continue;
     for (const [skill, level] of Object.entries(DATA.levels)) {
       if (npc.getCurrentLevel(Skill[skill]) !== level) npc.setCurrentLevels(Skill[skill], level);
@@ -47,7 +54,27 @@ function spawn() {
     dress(npc);
     dummies.add(npc);
   }
-  if (!dummies.size) return;
+  ensureTending();
+}
+
+/** "pest-control:match-started": the island's dummy, in each game's own island. */
+function matchStarted({ match, spawnNpc }) {
+  if (api.getPluginConfig(ENABLED_CONFIG, false) !== true || typeof spawnNpc !== "function") return;
+  const id = api.core.CacheDefinitions.getNpcId(DATA.npc);
+  for (const [x, y, z] of DATA.pestControlSpawns) {
+    const npc = spawnNpc(id, x, y, z);
+    if (!npc) continue;
+    dress(npc);
+    dummies.add(npc);
+    games.set(npc, match);
+  }
+  ensureTending();
+}
+
+let tending = false;
+function ensureTending() {
+  if (tending || !dummies.size) return;
+  tending = true;
   const { Task, TaskManager } = api.core;
   TaskManager.submit(new (class extends Task {
     constructor() { super(1, false); }
@@ -74,8 +101,9 @@ module.exports = {
   register(pluginApi) {
     api = pluginApi;
     api.onServerStartup(spawn);
+    api.onCustomEvent("pest-control:match-started", matchStarted);
     api.onNpcsInteraction(["<col=00ffff>Combat dummy</col>", "Combat dummy"], { Detach: locked, Upgrade: locked, Remove: locked });
   },
 };
 
-module.exports._test = { dress, tend, spawn, dummies, DATA };
+module.exports._test = { dress, tend, spawn, matchStarted, dummies, DATA };

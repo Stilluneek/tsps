@@ -539,6 +539,11 @@ class PestControlMatch {
     this.knight.getMovementQueue().setBlockMovement(true).reset();
     this.squire = this.spawnNpc(NpcIdentifiers.SQUIRE_12, GAME_SQUIRE_LOCATION);
     this.squire.__pcKind = "squire";
+    // "pest-control:match-started" { match, spawnNpc(id, x, y, z) }: other plugins' NPCs for this game's island
+    // (it is a private area, so world NPCs there are not seen), removed with the game's own.
+    pluginApi?.emitCustomEvent?.("pest-control:match-started", {
+      match: this, spawnNpc: (id, x, y, z = 0) => this.spawnNpc(id, new Location(x, y, z)),
+    });
 
     PORTALS.forEach((data, index) => {
       const npc = this.spawnNpc(boat.shieldedIds[index], new Location(data.x, data.y, 0));

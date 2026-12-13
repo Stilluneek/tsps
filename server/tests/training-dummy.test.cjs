@@ -32,6 +32,7 @@ test.before(async () => {
     getPluginConfig: (key, fallback) => (key === "TrainingDummy:enabled" ? enabled : fallback),
     onServerStartup: (handler) => (hooks.startup = handler),
     onNpcsInteraction: (names, actions) => (hooks.actions = { names, actions }),
+    onCustomEvent: (name, handler) => (hooks[name] = handler),
     spawnNpc: (spec) => { const npc = Object.assign(fakeNpc(), { spec }); spawned.push(npc); return npc; },
   });
 });
@@ -60,10 +61,10 @@ test("on: POH combat dummies on the outpost and the island with the Gemstone Cra
   } finally {
     core.TaskManager.submit = submit;
   }
-  assert.equal(spawned.length, 2);
+  assert.equal(spawned.length, 1);
   const [npc] = spawned;
   assert.equal(core.CacheDefinitions.getNpc(npc.spec.id).name, "<col=00ffff>Combat dummy</col>");
-  assert.deepEqual(spawned.map(({ spec }) => [spec.x, spec.y, spec.z, spec.wanderRadius]), [[2660, 2648, 0, 0], [2660, 2604, 0, 0]], "the outpost by the novice pier, the island beach by the landing boat");
+  assert.deepEqual(spawned.map(({ spec }) => [spec.x, spec.y, spec.z, spec.wanderRadius]), [[2660, 2648, 0, 0]], "the outpost by the novice pier");
   assert.equal(npc.locked, true);
   assert.equal(npc.xp, 1);
   assert.ok(npc.flags.has("combat:no-retaliate"));
@@ -80,4 +81,19 @@ test("on: POH combat dummies on the outpost and the island with the Gemstone Cra
   assert.equal(hooks.actions.actions.Detach({ player, npc }), true);
   assert.deepEqual(messages, ["The dummy is fixed in place."]);
   assert.equal(hooks.actions.actions.Detach({ player, npc: fakeNpc() }), false);
+});
+
+test("each Pest Control game gets its own island dummy (the island is the game's private area), gone with the game", () => {
+  const match = { ended: false };
+  const made = [];
+  hooks["pest-control:match-started"]({ match, spawnNpc: (id, x, y, z) => { const npc = Object.assign(fakeNpc(), { spec: { id, x, y, z } }); made.push(npc); return npc; } });
+  assert.equal(made.length, 1);
+  const [npc] = made;
+  assert.deepEqual([npc.spec.x, npc.spec.y, npc.spec.z], [2660, 2604, 0], "the beach south of the landing boat");
+  assert.equal(core.CacheDefinitions.getNpc(npc.spec.id).name, "<col=00ffff>Combat dummy</col>");
+  assert.equal(npc.locked, true);
+  assert.ok(plugin._test.dummies.has(npc));
+  match.ended = true;
+  plugin._test.tend();
+  assert.equal(plugin._test.dummies.has(npc), false);
 });
