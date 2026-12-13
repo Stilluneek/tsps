@@ -76,7 +76,7 @@ function changed(player, skill, itemId) {
   if (skill === Skill.MINING) {
     const percent = value(player, "moltenMiner");
     if (percent === null || !chance(percent)) return null;
-    const bar = { oreId: itemId, barId: null, xp: null };
+    const bar = { player, oreId: itemId, barId: null, xp: null };
     Common.api.emitCustomEvent("smithing:bar-for-ore", bar);
     return bar.barId ? { itemId: bar.barId, skill: Skill.SMITHING, xp: Number(bar.xp) || 0 } : null;
   }

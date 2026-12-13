@@ -54,7 +54,7 @@ function keepRock(request) {
 function processed(player, itemId) {
   const current = EchoTool.mode(player, effect);
   if (current.includes("smelt") && smeltBars.has(itemId)) {
-    const bar = { oreId: itemId, outputId: smeltBars.get(itemId), barId: null, xp: null };
+    const bar = { player, oreId: itemId, outputId: smeltBars.get(itemId), barId: null, xp: null };
     api.emitCustomEvent("smithing:bar-for-ore", bar);
     if (bar.barId) return { itemId: bar.barId, skill: core.Skill.SMITHING, xp: bar.xp };
   }

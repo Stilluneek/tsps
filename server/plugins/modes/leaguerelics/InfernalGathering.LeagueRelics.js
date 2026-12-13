@@ -90,13 +90,13 @@ function tool(request) {
 }
 
 /** The cooked fish or the bar with its skill and XP; null when the item has none. */
-function processed(skill, itemId) {
+function processed(skill, itemId, player) {
   if (skill === core.Skill.FISHING) {
     const cooked = { rawId: itemId, cookedId: null, xp: null };
     api.emitCustomEvent("cooking:cooked", cooked);
     return cooked.cookedId ? { itemId: cooked.cookedId, skill: core.Skill.COOKING, xp: cooked.xp } : null;
   }
-  const bar = { oreId: itemId, outputId: smeltBars.get(itemId) ?? null, barId: null, xp: null };
+  const bar = { player, oreId: itemId, outputId: smeltBars.get(itemId) ?? null, barId: null, xp: null };
   api.emitCustomEvent("smithing:bar-for-ore", bar);
   return bar.barId ? { itemId: bar.barId, skill: core.Skill.SMITHING, xp: bar.xp } : null;
 }
@@ -119,7 +119,7 @@ function gather(request) {
   }
   const id = skill === core.Skill.MINING ? effect.pickaxe : skill === core.Skill.FISHING ? effect.harpoon : null;
   if (id === null || !withTool(player, id) || (skill === core.Skill.FISHING && !harpooning(player, request.tool))) return;
-  const result = processed(skill, request.itemId);
+  const result = processed(skill, request.itemId, player);
   if (!result) return;
   processing.set(request, request.itemId);
   request.itemId = result.itemId;
