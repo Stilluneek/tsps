@@ -2677,12 +2677,12 @@
       "tab": "places",
       "group": "Dungeons",
       "tile": [
-        2415,
-        9189,
+        2605,
+        9190,
         1
       ],
       "icon": "mm2_kruk_greegree",
-      "description": "Beside the rope in Kruk's Dungeon, next to the maniacal monkeys.",
+      "description": "Kruk's Dungeon, at the top of the rope, beside the hole down to the maniacal monkeys.",
       "terms": "mm2 monkey madness kruk ape atoll chin chinning"
     },
     {
