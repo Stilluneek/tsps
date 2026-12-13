@@ -169,10 +169,16 @@
       ]
     },
     "38": {
-      "_note": "Open Bryophyta's Chest: the Guardian (horn) that the 30-minute Inferno tile gave, in place of +1 All Combat Masteries (now Kill Brutus's).",
+      "_note": "Open Bryophyta's Chest: Demonic Pacts' Minion relic (league 6, leaguerelics/Minion.LeagueRelics.js) and its Minion whistle (28769), in place of the Guardian the 30-minute Inferno tile gave, which took the place of +1 All Combat Masteries (now Kill Brutus's).",
       "rewards": [
         {
-          "from": "Guardian"
+          "name": "Minion",
+          "label": "Minion",
+          "icon": 28769,
+          "relics": [{ "key": "minion", "league": 6 }],
+          "objects": [28769, 1],
+          "description": "Demonic Pacts' Minion: the Minion whistle summons an imp minion beside you for 30 minutes.<br><br>- It fights your target (or whatever is fighting you), never a player, in the style the target is weakest to, turning into that style's imp.<br><br>- Min hit 3, max hit 10, plus 2 for each unique Zamorak item fed to the whistle (up to five). Attack speed: 3 ticks. Accuracy: 45,000.<br><br>- Its hits count as yours.",
+          "message": "You unlock the Minion and receive a Minion whistle: Blow it to summon your imp minion."
         }
       ]
     },
