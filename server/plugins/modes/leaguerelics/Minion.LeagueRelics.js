@@ -455,10 +455,19 @@ function feed(event) {
   event.handled = true;
   const player = event.player;
   const items = given(player);
-  if (items.includes(other) || items.length >= DATA.maxItems) return;
+  if (items.includes(other)) {
+    player.sendMessage(DATA.feed.already);
+    return;
+  }
+  if (items.length >= DATA.maxItems) {
+    player.sendMessage(DATA.feed.full.replaceAll("{max}", DATA.maxItems));
+    return;
+  }
   if (player.getInventory().getItems()[slot]?.getId() !== other) return;
   player.getInventory().deleteAtSlot(slot, 1);
   player.setAttribute(ITEMS_ATTRIBUTE, [...items, other]);
+  const name = core.ItemDefinition.forId(other)?.getName?.() ?? "item";
+  player.sendMessage(DATA.feed.fed.replace("{item}", name).replace("{count}", items.length + 1).replace("{max}", DATA.maxItems));
 }
 
 function login({ player }) {

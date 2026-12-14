@@ -2708,12 +2708,16 @@ test("Minion: each unique Zamorak item used on the whistle raises the max hit by
     hooks.onItemOnItem(event);
     return { event, kept: inventory.getAmount(itemId) };
   };
-  assert.deepEqual([feed(I.ZAMORAK_CAPE).event.handled, feed(I.ZAMORAK_CAPE).kept], [true, 1], "taken once, then kept");
+  assert.equal(feed(I.ZAMORAK_CAPE).event.handled, true);
+  assert.equal(player.sent.messages.at(-1), "Your Zamorak cape magically disappears into the whistle. 1 out of 5 items.");
+  assert.equal(feed(I.ZAMORAK_CAPE).kept, 1, "taken once, then kept");
+  assert.equal(player.sent.messages.at(-1), "Your whistle has already taken one of those.");
   assert.equal(Minion().maxHit(player), 12);
   assert.equal(feed(Common.noted(I.ZAMORAK_PLATEBODY)).event.handled, false, "noted is not the item");
   for (const id of [I.ZAMORAK_PLATEBODY, I.ZAMORAK_FULL_HELM, I.ZAMORAK_PLATELEGS, I.ZAMORAK_KITESHIELD]) assert.equal(feed(id).kept, 0);
   assert.equal(Minion().maxHit(player), 20);
   assert.equal(feed(I.ZAMORAK_STAFF).kept, 1, "five at most");
+  assert.equal(player.sent.messages.at(-1), "Your whistle cannot take any more Zamorak items (5 out of 5).");
   assert.equal(Minion().maxHit(player), 20);
   assert.equal(feed(I.RUNE_SCIMITAR).event.handled, false, "the plain scimitar is not the Zamorak one");
   for (const other of others(who)) {
