@@ -43,6 +43,22 @@ function rolled(event) {
   if (event.damage < minimumPotential.damage && has(attacker, "minimum-potential")) event.damage = minimumPotential.damage;
 }
 
+/** Claimed rewards whose item a Gauntlet run starts with (ours, as Leagues let relic tools in). */
+const GAUNTLET_REWARDS = ["Corrupted Shark"];
+
+/** `gauntlet:starting-kit`: a claimed Corrupted Shark comes into the run, carried in or not. */
+function gauntletKit({ player }) {
+  if (!Common.isPlaying(player)) return;
+  const inventory = player.getInventory();
+  for (const reward of Grid.claimedRewards(player)) {
+    if (!GAUNTLET_REWARDS.includes(reward.name)) continue;
+    const id = reward.objects?.[0];
+    if (!Number.isInteger(id) || inventory.contains(id)) continue;
+    inventory.adds(id, 1);
+  }
+  inventory.refreshItems();
+}
+
 /** `dt2:orb-free`: Orb Free Awakened Bosses (ours) awakens the Desert Treasure II bosses without the orb. */
 function orbFree(request) {
   if (has(request?.player, "orb-free-awakened-bosses")) request.free = true;
@@ -142,6 +158,7 @@ module.exports = function attach(api) {
   api.onCustomEvent("potions:dose", keepDose);
   api.onCustomEvent("combat:hit-rolled", rolled);
   api.onCustomEvent("dt2:orb-free", orbFree);
+  api.onCustomEvent("gauntlet:starting-kit", gauntletKit);
   api.onSpellRuneBypass(noRunes);
   api.onCustomEvent("combat:consume-charge", keepCharge);
   api.onCustomEvent("magic:tome-charge", keepCharge);
@@ -149,4 +166,4 @@ module.exports = function attach(api) {
   api.onCombatHitResolved(infernalThorns);
 };
 
-Object.assign(module.exports, { autobank, keepDose, rolled, orbFree, noRunes, keepCharge, reflect, infernalThorns, thornsHits, wearsInfernalCape });
+Object.assign(module.exports, { autobank, keepDose, rolled, orbFree, gauntletKit, noRunes, keepCharge, reflect, infernalThorns, thornsHits, wearsInfernalCape });

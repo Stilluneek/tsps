@@ -3018,6 +3018,22 @@ test("Minion: +1 to its min and max hit for each demonic boss whose collection l
   }
 });
 
+test("Minion: a character with the relic starts a Gauntlet run with a Minion whistle, carried in or not", () => {
+  const who = cases(MINION);
+  const player = who.relic;
+  player.getInventory().resetItems();
+  emit("gauntlet:starting-kit", { player, carried: [] });
+  assert.equal(player.getInventory().getAmount(I.MINION_WHISTLE), 1);
+  emit("gauntlet:starting-kit", { player, carried: [] });
+  assert.equal(player.getInventory().getAmount(I.MINION_WHISTLE), 1, "never two");
+  player.getInventory().resetItems();
+  for (const other of others(who)) {
+    other.getInventory().resetItems();
+    emit("gauntlet:starting-kit", { player: other, carried: [] });
+    assert.equal(other.getInventory().getAmount(I.MINION_WHISTLE), 0);
+  }
+});
+
 test("Minion: the whistle does nothing for a character without the relic, another league's or a main character", () => {
   const whistle = itemActions.get("Minion whistle");
   for (const player of others(cases(MINION))) {

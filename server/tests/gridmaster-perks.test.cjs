@@ -217,3 +217,17 @@ test("Orb Free Awakened Bosses (the custom grid's Equip an Amulet of Fury) answe
   assert.equal(ask(claimed("Orb Free Awakened Bosses")), true);
   assert.equal(ask(claimed()), false);
 });
+
+test("a claimed Corrupted Shark starts a Gauntlet run with the shark (carried in or not), once", () => {
+  perkApi();
+  const held = [];
+  const inventory = { contains: (id) => held.includes(id), adds: (id) => held.push(id), refreshItems() {} };
+  const player = Object.assign(claimed("Corrupted Shark"), { getInventory: () => inventory });
+  Perks.gauntletKit({ player, carried: [] });
+  assert.deepEqual(held, [CacheDefinitions.getObjId("corrupted_shark") ?? 31174]);
+  Perks.gauntletKit({ player, carried: [] });
+  assert.equal(held.length, 1, "never two");
+  const none = [];
+  Perks.gauntletKit({ player: Object.assign(claimed(), { getInventory: () => ({ contains: () => false, adds: (id) => none.push(id), refreshItems() {} }) }), carried: [] });
+  assert.deepEqual(none, [], "not without the reward");
+});

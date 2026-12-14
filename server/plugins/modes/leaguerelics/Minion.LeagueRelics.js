@@ -470,6 +470,18 @@ function feed(event) {
   player.sendMessage(DATA.feed.fed.replace("{item}", name).replace("{count}", items.length + 1).replace("{max}", DATA.maxItems));
 }
 
+/**
+ * `gauntlet:starting-kit` (ours, at the owner's request, as Leagues let relic tools into the Gauntlet):
+ * a character with the relic starts a run with a Minion whistle, carried in or not.
+ */
+function gauntletKit({ player }) {
+  if (!player || !active(player)) return;
+  const whistle = core.ItemIdentifiers.MINION_WHISTLE;
+  if (player.getInventory().contains(whistle)) return;
+  player.getInventory().adds(whistle, 1);
+  player.getInventory().refreshItems();
+}
+
 function login({ player }) {
   if (Common.leagueOf(player) === null) return;
   sendActive(player, false);
@@ -494,10 +506,11 @@ module.exports = function attach(pluginApi) {
   api.onItemOnItem(feed);
   api.onCustomEvent("league:login", login);
   api.onCustomEvent("npc-drops:generated", collectDrops);
+  api.onCustomEvent("gauntlet:starting-kit", gauntletKit);
   api.onPlayerLogout(logout);
 };
 
 Object.assign(module.exports, {
   ITEMS_ATTRIBUTE, AOE_DISABLED_ATTRIBUTE, FOLLOW_DISABLED_ATTRIBUTE, ITEMS_DISABLED_ATTRIBUTE, NOTED_DISABLED_ATTRIBUTE, PICKUP_VALUE_ATTRIBUTE,
-  minions, tick, attack, volley, collectDrops, maxHit, minHit, completedDemonicBosses, weakestStyle, hitChance, summon, dismiss, ruleOn, defenceRoll, targetOf, follow, approach,
+  minions, tick, attack, volley, collectDrops, gauntletKit, maxHit, minHit, completedDemonicBosses, weakestStyle, hitChance, summon, dismiss, ruleOn, defenceRoll, targetOf, follow, approach,
 });
