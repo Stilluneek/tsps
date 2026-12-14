@@ -282,7 +282,10 @@ function enter(player, awakened = false) {
 }
 function doorway({ player, previous, location }) {
   const [minX, maxX, y] = Common.data.site.doorway;
-  if (!previous || entering.has(player) || location.getZ() !== 0 || previous.getY() <= y || location.getY() > y ||
+  // A step onto the row, never a teleport: one from a dungeon (y above the row) to a tile in the
+  // doorway's x span (Pest Control's minigame teleport, 2658,2663) crossed the row and entered.
+  if (!previous || entering.has(player) || location.getZ() !== 0 || previous.getZ() !== 0 || previous.getY() <= y || location.getY() > y ||
+    Math.max(Math.abs(previous.getX() - location.getX()), Math.abs(previous.getY() - location.getY())) > 2 ||
     location.getX() < minX || location.getX() > maxX || player.getPrivateArea?.() || sessionOf(player) || !complete(player))
     return;
   player.getMovementQueue().reset();
