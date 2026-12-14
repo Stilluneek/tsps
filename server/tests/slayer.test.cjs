@@ -1344,6 +1344,43 @@ test("superiors: Bigger and Badder spawns one 1 time in 200, worth ten times its
   assert.equal(player.xp.at(-1)[1], superior.getDefinition().getHitpoints() * 10);
 });
 
+test("slayer:keys-anywhere (Slayer Master): an always-on-task kill rolls a brimstone key, a Larran's key in the Wilderness", () => {
+  const placed = () => emitted.filter(([name]) => name === "npc-drops:place").map(([, event]) => event.drops[0].itemId);
+  const player = createPlayer();
+  const before = placed().length;
+  const outside = npcNamed("Bloodveld", { getX: () => 3200, getY: () => 3200, getZ: () => 0 });
+  const wild = npcNamed("Grizzly bear", { getX: () => 3100, getY: () => 3700, getZ: () => 0 });
+  Keys.taskKill({ player, npc: outside, offTask: true }, () => 0);
+  assert.equal(placed().length, before, "no key without the relic");
+  const listeners = handlers.events.get("slayer:keys-anywhere") ?? [];
+  handlers.events.set("slayer:keys-anywhere", [...listeners, (request) => { if (request.player === player) request.keys = true; }]);
+  try {
+    Keys.taskKill({ player, npc: outside, offTask: true }, () => 0);
+    assert.equal(placed().at(-1), CacheDefinitions.getObjId("konar_key"));
+    Keys.taskKill({ player, npc: wild, offTask: true }, () => 0);
+    assert.equal(placed().at(-1), CacheDefinitions.getObjId("slayer_wilderness_key"));
+    giveTask(player, 3, "Bloodveld", 5);
+    Keys.taskKill({ player, npc: outside }, () => 0);
+    assert.equal(placed().at(-1), CacheDefinitions.getObjId("konar_key"), "a Vannaka task's kills roll too");
+    Keys.taskKill({ player, npc: outside, offTask: true }, () => 0.999);
+    assert.equal(placed().length, before + 3, "at the key's usual chance");
+  } finally {
+    handlers.events.set("slayer:keys-anywhere", listeners);
+  }
+});
+
+test("Wiki (Mossy key): a moss giant on task drops a mossy key at least 1 in 75; off task it keeps its own rate", () => {
+  const player = createPlayer();
+  const giant = npcNamed("Moss giant");
+  const rules = () => { const request = { player, npc: giant, rules: [] }; Keys.mossyKeyChance(request); return request.rules; };
+  assert.deepEqual(rules(), [], "no task");
+  giveTask(player, 3, "Moss Giants", 5);
+  assert.deepEqual(rules().map((rule) => [rule.pattern.test("Mossy key"), rule.outOf]), [[true, 75]]);
+  const hill = { player, npc: npcNamed("Hill Giant"), rules: [] };
+  Keys.mossyKeyChance(hill);
+  assert.deepEqual(hill.rules, [], "only moss giants");
+});
+
 // Wiki (Superior slayer monster): a guaranteed Larran's key only "on-task in the Wilderness Slayer Cave".
 test("a Krystilia superior is a guaranteed Larran's key only in the Wilderness Slayer Cave", () => {
   const larran = { denominator: Keys.larranDenominator, caveBoost: true };

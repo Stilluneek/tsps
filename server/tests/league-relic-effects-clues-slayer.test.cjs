@@ -455,18 +455,26 @@ test("Slayer Master: every Slayer monster on task (XP, no count), free rewards, 
     assert.equal(slayerXp(player), 0, `${player.getUsername()} gets none off task`);
   }
 
+  // Keys land through npc-drops:place; catch them here instead of on the ground.
+  const placed = [];
+  const place = (request) => placed.push(request);
+  const dropHandlers = custom["npc-drops:place"];
+  custom["npc-drops:place"] = [place];
+
   // An off-task superior's Slayer XP comes once: ten times its hitpoints.
   const greater = npcOf("Greater abyssal demon");
   const beforeSuperior = slayerXp(who.relic);
   hooks.onNpcDeath({ killer: who.relic, npc: greater });
   assert.equal(slayerXp(who.relic) - beforeSuperior, greater.getDefinition().getHitpoints() * 10);
-  // No Brimstone or Larran's key from a kill that only counts as on task.
-  const placed = [];
-  const place = (request) => placed.push(request);
-  custom["npc-drops:place"] = [place, ...(custom["npc-drops:place"] ?? [])];
-  require("../plugins/skills/slayer/Keys.Slayer").taskKill({ player: who.relic, npc: demon, offTask: true }, () => 0);
-  assert.equal(placed.length, 0, "no key");
-  custom["npc-drops:place"] = custom["npc-drops:place"].filter((handler) => handler !== place);
+  // Ours: a kill that only counts as on task rolls a Brimstone key (a Larran's key in the Wilderness);
+  // a superior, as on a Konar task, always drops one.
+  assert.equal(placed.length, 1, "the superior's key");
+  placed.length = 0;
+  const Keys = require("../plugins/skills/slayer/Keys.Slayer");
+  for (const player of others(who)) Keys.taskKill({ player, npc: demon, offTask: true }, () => 0);
+  assert.equal(placed.length, 0, "no key without the relic");
+  Keys.taskKill({ player: who.relic, npc: demon, offTask: true }, () => 0);
+  assert.equal(placed.length, 1, "a key with it");
 
   // The 100th kill of a monster.
   const kills = require("../plugins/modes/leaguerelics/SlayerMaster.LeagueRelics").KILLS_ATTRIBUTE;
@@ -495,4 +503,5 @@ test("Slayer Master: every Slayer monster on task (XP, no count), free rewards, 
     Rewards.unlock(player, bit);
     assert.equal(Tasks.hasUnlockBit(player, bit), false, player.getUsername());
   }
+  custom["npc-drops:place"] = dropHandlers;
 });

@@ -76,18 +76,47 @@ function chance(key, npc) {
   return result;
 }
 
+/**
+ * "slayer:keys-anywhere" { player, npc, keys }: content may let every kill counted as on task roll a
+ * key, whoever gave the task or with none (ours, for Slayer Master: a brimstone key, or a Larran's
+ * key in the Wilderness, by the same chances).
+ */
+function anywhereKey(player, npc) {
+  const request = { player, npc, keys: false };
+  api?.emitCustomEvent?.("slayer:keys-anywhere", request);
+  if (request.keys !== true) return null;
+  const location = npc.getLocation?.();
+  const wilderness = location && core?.Wilderness?.isInLocation?.(location) === true;
+  return KEYS[wilderness ? KRYSTILIA : KONAR];
+}
+
 /** "slayer:task-kill" { player, npc }: sent before the kill is taken off the task (a kill only counted as on task, `offTask`, is no task's). */
 function taskKill({ player, npc, offTask }, random = Math.random) {
-  if (offTask) return;
-  const key = KEYS[Tasks.current(player)?.masterId];
+  const key = (offTask ? null : KEYS[Tasks.current(player)?.masterId]) ?? anywhereKey(player, npc);
   if (!key || random() >= chance(key, npc)) return;
   const itemId = core.CacheDefinitions.getObjId(key.obj);
   if (itemId == null) return;
   api.emitCustomEvent("npc-drops:place", { player, drops: [{ itemId, amount: 1 }], location: npc.getLocation() });
 }
 
-function attach(pluginApi) {
-  pluginApi.onCustomEvent("slayer:task-kill", taskKill);
+/**
+ * Wiki (Mossy key): moss giants drop it 1 in 150 (1 in 100 in the Wilderness), 1 in 75 "while having a
+ * moss giant Slayer task ... even if the kill doesn't progress the task". On task is asked the usual
+ * way ("slayer:on-task"), so Slayer Master's always-on-task counts too.
+ */
+const MOSSY_KEY = /^Mossy key$/i;
+const MOSSY_KEY_ON_TASK = 75;
+function mossyKeyChance({ player, npc, rules }) {
+  if (!player || !npc || !Array.isArray(rules)) return;
+  if (!/^moss giant$/i.test(String(definition(npc)?.getName?.() ?? ""))) return;
+  const request = { player, npc, onTask: false };
+  api.emitCustomEvent("slayer:on-task", request);
+  if (request.onTask === true) rules.push({ pattern: MOSSY_KEY, outOf: MOSSY_KEY_ON_TASK });
 }
 
-module.exports = { init, attach, taskKill, chance, brimstoneDenominator, larranDenominator };
+function attach(pluginApi) {
+  pluginApi.onCustomEvent("slayer:task-kill", taskKill);
+  pluginApi.onCustomEvent("npc-drops:tertiary-chance", mossyKeyChance);
+}
+
+module.exports = { init, attach, taskKill, mossyKeyChance, chance, brimstoneDenominator, larranDenominator };
