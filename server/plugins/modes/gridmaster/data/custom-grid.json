@@ -205,15 +205,15 @@
       ]
     },
     "46": {
-      "_note": "Reach 1,500 total level: a 50k XP Lamp (the cache's lamp reward, renamed: Rewards.GridMaster reads the amount from the name) and +200% XP in every skill (xpAllStats, added to the mode's base rate: Grid.xpMultiplier).",
+      "_note": "Reach 1,500 total level: Demonic Pacts' Flow State relic (league 6, leaguerelics/FlowState.LeagueRelics.js), in place of the 50k XP Lamp and +200% XP this tile gave.",
       "rewards": [
         {
-          "from": "100k XP Lamp",
-          "name": "50k XP Lamp",
-          "label": "50k XP Lamp + 200% XP",
-          "xpAllStats": 200,
-          "description": "Gain 50,000 XP in one of your skills, and +200% XP in every skill from now on.<br><br>The lamp's XP is multiplied by XP modifiers, this boost included.",
-          "message": "You received an Event lamp worth 50,000 XP, and you now gain +200% XP in every skill."
+          "name": "Flow State",
+          "label": "Flow State",
+          "icon": 11920,
+          "relics": [{ "key": "flow-state", "league": 6 }],
+          "description": "Demonic Pacts' Flow State: skilling actions happen every 2 ticks (1.2 seconds).<br><br>- Mining, Woodcutting, Cooking, Firemaking, Prayer at an altar, Fletching, Smithing, Crafting, Farming, and alching, enchanting and other skilling spells.<br><br>- Wintertodt's roots and braziers, and Tempoross's fishing. It stacks with the fletching knife.",
+          "message": "You unlock Flow State: your skilling actions now happen every 2 ticks."
         }
       ]
     }

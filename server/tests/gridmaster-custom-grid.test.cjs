@@ -246,13 +246,15 @@ test("GRIDMASTER_CUSTOM_GRID=off plays the cache's grid", () => {
   }
 });
 
-test("the shipped file: 500 and 1,500 total level each give a 50k XP Lamp and +200% XP in every skill", () => {
+test("the shipped file: 500 total level gives a 50k XP Lamp and +200% XP in every skill; 1,500 gives Flow State", () => {
   const grid = Data.applyCustom(base(), Data.readCustom());
-  for (const tile of [10, 46]) {
-    const [lamp] = grid.slots[grid.tiles[tile].slot];
-    assert.equal(lamp.name, "50k XP Lamp");
-    assert.equal(lamp.id, 6936, "the cache's lamp reward");
-    assert.deepEqual(lamp.objects, [31211, 1]);
-    assert.equal(lamp.xpAllStats, 200);
-  }
+  const [lamp] = grid.slots[grid.tiles[10].slot];
+  assert.equal(lamp.name, "50k XP Lamp");
+  assert.equal(lamp.id, 6936, "the cache's lamp reward");
+  assert.deepEqual(lamp.objects, [31211, 1]);
+  assert.equal(lamp.xpAllStats, 200);
+  const [flow, ...rest] = grid.slots[grid.tiles[46].slot];
+  assert.equal(rest.length, 0);
+  assert.equal(flow.name, "Flow State");
+  assert.deepEqual(flow.relics, [{ key: "flow-state", league: 6 }]);
 });
