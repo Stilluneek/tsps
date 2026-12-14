@@ -59,6 +59,11 @@ function gauntletKit({ player }) {
   inventory.refreshItems();
 }
 
+/** `hunter:rumour-choice`: Hunter Rumour Choice (ours) picks the rumour from the eligible ones. */
+function rumourChoice(request) {
+  if (has(request?.player, "hunter-rumour-choice")) request.choose = true;
+}
+
 /** `dt2:orb-free`: Orb Free Awakened Bosses (ours) awakens the Desert Treasure II bosses without the orb. */
 function orbFree(request) {
   if (has(request?.player, "orb-free-awakened-bosses")) request.free = true;
@@ -158,6 +163,7 @@ module.exports = function attach(api) {
   api.onCustomEvent("potions:dose", keepDose);
   api.onCustomEvent("combat:hit-rolled", rolled);
   api.onCustomEvent("dt2:orb-free", orbFree);
+  api.onCustomEvent("hunter:rumour-choice", rumourChoice);
   api.onCustomEvent("gauntlet:starting-kit", gauntletKit);
   api.onSpellRuneBypass(noRunes);
   api.onCustomEvent("combat:consume-charge", keepCharge);
@@ -166,4 +172,4 @@ module.exports = function attach(api) {
   api.onCombatHitResolved(infernalThorns);
 };
 
-Object.assign(module.exports, { autobank, keepDose, rolled, orbFree, gauntletKit, noRunes, keepCharge, reflect, infernalThorns, thornsHits, wearsInfernalCape });
+Object.assign(module.exports, { autobank, keepDose, rolled, orbFree, gauntletKit, rumourChoice, noRunes, keepCharge, reflect, infernalThorns, thornsHits, wearsInfernalCape });

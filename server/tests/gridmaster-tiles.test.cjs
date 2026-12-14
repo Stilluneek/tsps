@@ -179,7 +179,9 @@ test("deeds the content announces: gnomeball, the gemstone crab, the throne, a m
   assert.deepEqual(done(player), [23, 32]);
   emit("construction:furniture-built", { player, key: "DEMONIC_THRONE" });
   emit("construction:item-stored", { player, hotspot: "CAPE_RACK", itemId: 9808 }); // the trimmed Woodcutting cape, "Woodcut. cape(t)"
-  emit("hunter:barehand-caught", { player, name: "moonlight moth" });
+  emit("hunter:barehand-caught", { player, name: "moonlight moth" }); // the custom grid takes a sunlight moth only
+  assert.deepEqual(done(player), [23, 32, 43, 44]);
+  emit("hunter:barehand-caught", { player, name: "sunlight moth" });
   assert.deepEqual(done(player), [23, 29, 32, 43, 44]);
 });
 

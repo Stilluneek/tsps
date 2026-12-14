@@ -75,7 +75,8 @@ test("the task engine takes the custom tile's trigger in place of tile-triggers.
   assert.equal(catalog.tiles.length, shipped.tiles.length);
   assert.deepEqual(catalog.tiles.find((tile) => tile.tile === 3).trigger, { kind: "chop-logs", count: 50 });
   const own = Data.tileTriggers(Data.readCustom()).tiles;
-  assert.deepEqual(own.filter((tile) => tile.tile !== 26), shipped.tiles.filter((tile) => tile.tile !== 26), "the shipped file changes only tile 26's task");
+  const own_ = (tile) => tile.tile !== 26 && tile.tile !== 29;
+  assert.deepEqual(own.filter(own_), shipped.tiles.filter(own_), "the shipped file changes only tiles 26's and 29's tasks");
   assert.deepEqual(own.find((tile) => tile.tile === 26), { tile: 26, name: "Kill Brutus", trigger: { kind: "kill", npcs: ["Brutus", "Demonic Brutus"], count: 1 }, any: undefined, parts: undefined });
 });
 
@@ -196,7 +197,7 @@ test("allQuests: every quest the server has completes at login, the start quests
 
 test("the shipped file: the tiles that gave quests give a placeholder reward that does nothing", () => {
   const custom = Data.readCustom();
-  for (const key of ["9", "12", "19", "29", "34"]) {
+  for (const key of ["9", "12", "19", "34"]) {
     const [choice, ...rest] = Data.applyCustom(base(), custom).slots[Data.FIRST_TILE_SLOT + Number(key)];
     assert.equal(rest.length, 0, key);
     assert.equal(choice.name, "Placeholder reward", key);
@@ -204,6 +205,18 @@ test("the shipped file: the tiles that gave quests give a placeholder reward tha
     assert.equal(choice.icon, 6199, `${key}: the mystery box's picture`);
     assert.match(choice.message, /hasn't been chosen yet/);
   }
+});
+
+test("the shipped file: Catch a Sunlight Moth barehanded (a sunlight moth only) gives Hunter Rumour Choice, a grid perk", () => {
+  assert.deepEqual(Data.tileTriggers(Data.readCustom()).tiles.find((tile) => tile.tile === 29), {
+    tile: 29, name: "Catch a Sunlight Moth barehanded", any: undefined, parts: undefined,
+    trigger: { kind: "deed", event: "hunter:barehand-caught", count: 1, where: { name: "sunlight moth" } },
+  });
+  const [choice, ...rest] = Data.applyCustom(base(), Data.readCustom()).slots[Data.FIRST_TILE_SLOT + 29];
+  assert.equal(rest.length, 0);
+  assert.equal(choice.name, "Hunter Rumour Choice");
+  assert.deepEqual(choice.relics.map((relic) => relic.key), ["hunter-rumour-choice"]);
+  assert.equal(choice.description, "Lets you choose an eligible rumour when taking one at the Hunters' Guild. Level requirements and blocks still apply.");
 });
 
 test("the shipped file: Equip an Amulet of Fury gives Orb Free Awakened Bosses, a grid perk", () => {
