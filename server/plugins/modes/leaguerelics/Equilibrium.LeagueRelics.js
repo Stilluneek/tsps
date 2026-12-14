@@ -7,7 +7,8 @@
  * the least-experienced skill nor part of the total level.
  *
  * Trailblazer League (2020)'s tier 5 Equilibrium (Wiki) is the flat 10% only: no least-experienced fifth
- * (the effect's `leastExperiencedLeagues` names the leagues that have it).
+ * (the effect's `leastExperiencedLeagues` names the leagues that have it). Grid Master's perk takes
+ * Raging Echoes' (Common.effectLeague).
  */
 const Common = require("./Common.LeagueRelics");
 
@@ -39,7 +40,7 @@ function gained({ player, skill }) {
   if (granting.has(player) || !active(player)) return;
   const manager = player.getSkillManager();
   // The least-experienced skill's 20% is Reloaded's and Raging Echoes'; Trailblazer 2020's is a flat 10%.
-  const least = effect.leastExperiencedLeagues.includes(Common.leagueOf(player)) && skill === leastExperienced(manager);
+  const least = effect.leastExperiencedLeagues.includes(Common.effectLeague(player)) && skill === leastExperienced(manager);
   const fraction = least ? effect.leastExperiencedFraction : effect.bonusFraction;
   // The total level of the league skills (an untrained Sailing's 1 is not part of it).
   const total = leagueSkills().reduce((sum, each) => sum + manager.getMaxLevel(each), 0);

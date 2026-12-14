@@ -51,7 +51,7 @@ const OWN = ["bottomless-brew", "exposure", "minimum-potential", "rune-saviour",
 test("every perk reward is a league relic's effect, but those listed as not built", () => {
   const effects = Object.values(Relics.data.effects).flatMap((effect) => [effect?.key, ...(effect?.aliases ?? [])]);
   const perks = [...new Set(grid.slots.flat().filter((reward) => reward.relic).map((reward) => Grid.relicKey(reward.name)))];
-  assert.equal(perks.length, 26);
+  assert.equal(perks.length, 27);
   assert.deepEqual(perks.filter((key) => !effects.includes(key) && !OWN.includes(key)).sort(), NOT_BUILT);
 });
 
@@ -237,4 +237,12 @@ test("Hunter Rumour Choice (the custom grid's Catch a Moth barehanded) answers h
   const ask = (player) => { const request = { player, choose: false }; Perks.rumourChoice(request); return request.choose; };
   assert.equal(ask(claimed("Hunter Rumour Choice")), true);
   assert.equal(ask(claimed()), false);
+});
+
+test("Equilibrium (the custom grid's Lizard Shaman tile) is on, with Raging Echoes' least-experienced fifth", () => {
+  const player = claimed("Equilibrium");
+  const effect = Relics.data.effects.equilibrium;
+  assert.equal(Relics.effectActive(player, effect), true);
+  assert.equal(effect.leastExperiencedLeagues.includes(Relics.effectLeague(player)), true);
+  assert.equal(Relics.effectActive(claimed(), effect), false);
 });
