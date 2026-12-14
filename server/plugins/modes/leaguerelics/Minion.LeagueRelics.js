@@ -357,6 +357,8 @@ function summon(player) {
   // Ours: a summon keeps passing NPCs and players, unlike a follower pet.
   npc.setFlag?.("movement:walk-through-entities");
   npc.setUntargetable(true);
+  // Ours: it runs (two tiles a tick), so it keeps up with its owner and reaches a target in melee.
+  npc.setMovementSteps?.(DATA.movementSteps);
   npc.setFollowing(player);
   const minion = { npc, ticksLeft: DATA.durationTicks, style: "melee", attackIn: 0 };
   minions.set(player, minion);

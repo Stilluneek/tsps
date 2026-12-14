@@ -2823,12 +2823,14 @@ test("Minion: with no target of its owner's it fights the NPC attacking its owne
       isRegistered: () => true, setPet() {}, setUntargetable() {}, setFollowing() {}, getFollowing: () => null, performAnimation() {}, performGraphic() {},
       setNpcTransformationId: (id) => (npc.transformed = id), getInteractingMobile: () => null, setMobileInteraction: (mob) => (npc.fighting = mob),
       calculateDistance: () => 9, getAttribute: () => null, setAttribute() {}, getMovementQueue: () => ({ reset() {}, setPursuitCheckpoint() {} }),
+      setMovementSteps: (steps) => (npc.steps = steps),
     };
     npcs.push(npc);
     return npc;
   };
   Minion().summon(player);
   assert.deepEqual(spawned, [core.CacheDefinitions.getNpcId("debug_thrall_imp_melee")], "spawned as the melee imp");
+  assert.equal(npcs[0].steps, 2, "it runs");
   const minion = Minion().minions.get(player);
   t.mock.method(core.CombatRange, "overlapsEntities", () => false);
   t.mock.method(core.CombatRange, "rangedDestination", () => new Location(3200, 3200, 0));

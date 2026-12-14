@@ -44,6 +44,8 @@
     }
   },
   "followLeash": 15,
+  "_movementSteps": "Ours, at the owner's request: it runs, two tiles a tick (a walk is one), so it keeps up and closes on a target in melee.",
+  "movementSteps": 2,
   "_demonicBosses": "Ours, at the owner's request: +`hitPerDemonicBoss` to the min and max hit for each of these whose collection log page is complete (every slot filled, the page's green name). The bosses with a log page of their own whose NPC is a demon (monsters-complete attributes: Abyssal Sire, Cerberus, Doom of Mokhaiotl, Duke Sucellus, K'ril Tsutsaroth, Skotizo, Yama), named as their log categories.",
   "demonicBosses": ["Abyssal Sire", "Cerberus", "Doom of Mokhaiotl", "Duke Sucellus", "K'ril Tsutsaroth", "Skotizo", "Yama"],
   "hitPerDemonicBoss": 1,

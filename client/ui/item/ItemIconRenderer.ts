@@ -1,4 +1,5 @@
 import { applyItemIconGlow } from "./itemIconGlow";
+import { itemIconZoom } from "./itemIconZoom";
 import { COSINE, SINE } from "../../rs/MathConstants";
 import { CustomItemRegistry } from "../../custom/items/CustomItemRegistry";
 import { CustomModelRegistry } from "../../custom/items/CustomModelRegistry";
@@ -317,7 +318,7 @@ export class ItemIconRenderer {
         }
 
         // Model is drawn onto the sprite (transparent pixels leave background intact).
-        const zoomMultiplier = var5 ? 1.5 : outline === 2 ? 1.04 : 1;
+        const zoomMultiplier = (var5 ? 1.5 : outline === 2 ? 1.04 : 1) * itemIconZoom(itemId);
         const modelPixels = this.renderModelSoftwareToPixels(model, obj, sw, sh, {
             zoomMultiplier,
             projectionScale: scale,
