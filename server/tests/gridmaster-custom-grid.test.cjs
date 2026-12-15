@@ -75,8 +75,8 @@ test("the task engine takes the custom tile's trigger in place of tile-triggers.
   assert.equal(catalog.tiles.length, shipped.tiles.length);
   assert.deepEqual(catalog.tiles.find((tile) => tile.tile === 3).trigger, { kind: "chop-logs", count: 50 });
   const own = Data.tileTriggers(Data.readCustom()).tiles;
-  const own_ = (tile) => ![9, 26, 28, 29].includes(tile.tile);
-  assert.deepEqual(own.filter(own_), shipped.tiles.filter(own_), "the shipped file changes only tiles 9's, 26's, 28's and 29's tasks");
+  const own_ = (tile) => ![9, 26, 28, 29, 39].includes(tile.tile);
+  assert.deepEqual(own.filter(own_), shipped.tiles.filter(own_), "the shipped file changes only tiles 9's, 26's, 28's, 29's and 39's tasks");
   assert.deepEqual(own.find((tile) => tile.tile === 26), { tile: 26, name: "Kill Brutus", trigger: { kind: "kill", npcs: ["Brutus", "Demonic Brutus"], count: 1 }, any: undefined, parts: undefined });
 });
 

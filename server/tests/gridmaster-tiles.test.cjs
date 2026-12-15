@@ -102,11 +102,13 @@ test("a main character's deeds complete nothing", () => {
   assert.deepEqual(done(player), []);
 });
 
-test("skilling deeds: maple logs, gold ore, a fruit tree, a magic totem, Tempoross", () => {
+test("skilling deeds: maple logs, gold ore, a tree planted, a magic totem, Tempoross", () => {
   const player = makePlayer();
   emit("woodcutting:success", { player, logId: objId("maple_logs") ?? 1517, logAmount: 1 });
   emit("mining:success", { player, itemId: 444 });
   emit("farming:check-health", { player, type: "FRUIT_TREE", cropType: "FRUIT_TREE", crop: "APPLE" });
+  assert.deepEqual(done(player), [17, 31], "checking a grown fruit tree no longer counts");
+  emit("farming:planted", { player, crop: "APPLE", seedId: 0, patch: { type: "FRUIT_TREE" } });
   emit("vale-totems:decorated", { player, wood: "yew" });
   assert.deepEqual(done(player), [17, 31, 39]);
   emit("vale-totems:decorated", { player, wood: "magic" });
@@ -162,6 +164,21 @@ test("Vorkath's and the Hueycoatl's tiles: a kill, not a rare drop", () => {
   assert.deepEqual(done(player), [28]);
   kill("The Hueycoatl");
   assert.deepEqual(done(player), [9, 28]);
+});
+
+test("the tree tile: any tree planted, in any tree patch, not grown or checked", () => {
+  const player = makePlayer();
+  const plant = (type, crop) => emit("farming:planted", { player, crop, seedId: 0, patch: { type } });
+  plant("HERB", "RANARR");
+  plant("ALLOTMENT", "POTATO");
+  assert.ok(!done(player).includes(39), "not a herb or an allotment");
+  plant("HARDWOOD_TREE", "TEAK");
+  assert.ok(done(player).includes(39), "a teak in a hardwood patch");
+  for (const [type, crop] of [["TREE", "OAK"], ["FRUIT_TREE", "APPLE"], ["CALQUAT", "CALQUAT"]]) {
+    const other = makePlayer();
+    emit("farming:planted", { player: other, crop, seedId: 0, patch: { type } });
+    assert.ok(done(other).includes(39), type);
+  }
 });
 
 test("the Doom needs depth 8, and the Inferno 30 minutes or less", () => {

@@ -214,6 +214,15 @@
         }
       ]
     },
+    "39": {
+      "_note": "Was \"Check a grown Fruit Tree\": now any tree planted in any tree patch (fruit, regular, hardwood, and the calquat, celastrus, redwood, spirit and crystal trees), its reward the cache's.",
+      "name": "Plant any kind of tree",
+      "trigger": {
+        "kind": "plant",
+        "patches": ["TREE", "FRUIT_TREE", "HARDWOOD_TREE", "CALQUAT", "CELASTRUS", "REDWOOD", "SPIRIT_TREE", "CRYSTAL_TREE"],
+        "count": 1
+      }
+    },
     "40": {
       "_note": "Equip an Amulet of Fury: Orb Free Awakened Bosses (ours, a grid perk: Perks.GridMaster answers dt2:orb-free, which the four Desert Treasure II bosses' sites ask), in place of the Desert Treasure II auto-complete that allQuests already does.",
       "rewards": [
