@@ -895,6 +895,21 @@ test('::fightcavewave sets the wave the next run starts at', (t) => {
   hooks.leave({ player });
 });
 
+test("the teleport list's Fight TzTok-Jad starts a run at wave 63; not while one is under way", (t) => {
+  let cycle = 0;
+  t.mock.method(core.World, 'getProcessCycle', () => cycle);
+  const player = fakePlayer();
+  const request = { player, handled: false };
+  Plugin.jadOnly(request);
+  assert.equal(request.handled, true);
+  assert.equal(player.attributes['tzhaar:fight-cave-wave'], 63);
+  const again = { player, handled: false };
+  Plugin.jadOnly(again);
+  assert.deepEqual([again.handled, again.started], [true, false]);
+  assert.equal(player.messages.at(-1), "You're already in the Fight Cave.");
+  hooks.leave({ player });
+});
+
 test('a wave monster that lets the player go is sent after them again, and one fighting does not regenerate', (t) => {
   let cycle = 0;
   t.mock.method(core.World, 'getProcessCycle', () => cycle);

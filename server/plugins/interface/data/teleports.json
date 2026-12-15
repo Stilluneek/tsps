@@ -1253,7 +1253,10 @@
       "icon": "dizanas_quiver_charged",
       "description": "The Colosseum lobby.",
       "kc": "Sol Heredit",
-      "terms": "colosseum varlamore"
+      "terms": "colosseum varlamore",
+      "spots": [
+        { "name": "Sol Heredit", "label": "Fight Sol Heredit", "event": "colosseum:sol-only" }
+      ]
     },
     {
       "key": "gnome-ball",
@@ -1437,7 +1440,10 @@
       "icon": "tzhaar_cape_fire",
       "description": "Mor Ul Rek, at the Fight Caves entrance.",
       "kc": "TzTok-Jad",
-      "terms": "jad tzhaar"
+      "terms": "jad tzhaar",
+      "spots": [
+        { "name": "TzTok-Jad", "label": "Fight TzTok-Jad", "event": "fight-caves:jad-only" }
+      ]
     },
     {
       "key": "tzhaar-fight-pits",

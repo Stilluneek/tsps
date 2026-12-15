@@ -618,6 +618,22 @@ function enterCave({ player }) {
   return true;
 }
 
+/**
+ * "fight-caves:jad-only" (the teleport list's Fight TzTok-Jad): a run that starts at wave 63, Jad himself, paid as a
+ * full run if he falls. Not while a run is already under way.
+ */
+function jadOnly(request) {
+  const { player } = request;
+  request.handled = true;
+  if (inRun(player)) {
+    player.sendMessage("You're already in the Fight Cave.");
+    request.started = false;
+    return;
+  }
+  player.setAttribute(ATTR_START_WAVE, FINAL_WAVE);
+  enterCave({ player });
+}
+
 // The entry line, which holds the run's next wave until it is closed (by its continue or any click that closes it).
 function openIntro(player, session) {
   session.intro = {};
@@ -820,6 +836,7 @@ module.exports = {
     pluginApi.onCustomEvent("player:bootstrap-complete", resumeIntro);
     pluginApi.onCustomEvent("welcome-screen:skip", skipWelcomeScreen);
     pluginApi.onCustomEvent("bestiary:encounters", describeEncounters);
+    pluginApi.onCustomEvent("fight-caves:jad-only", jadOnly);
     pluginApi.registerCommand("fightcavewave", setNextWave, core.PlayerRights.DEVELOPER, "Set the next Fight Cave wave");
   },
   waveMonsters,
@@ -827,4 +844,5 @@ module.exports = {
   jadSpawn,
   rotationAt,
   setNextWave,
+  jadOnly,
 };

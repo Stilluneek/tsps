@@ -3,7 +3,8 @@
  * and level requirements). Destinations come from data/teleports.json and are grouped into
  * tabs; the list is searchable, and a player can keep favourites and see their last few
  * teleports. The Wilderness asks first, unless the player chose not to be asked again. A
- * destination's `spots` ([{ name, tile }]) are extra right-click options on its row.
+ * destination's `spots` ([{ name, tile }]) are extra right-click options on its row; a spot with an `event`
+ * instead hands the player to its plugin (the Fight Cave's Jad, the Colosseum's Sol Heredit).
  */
 const Layout = require("./teleportinterface/Layout.TeleportInterface");
 const Destinations = require("./teleportinterface/Destinations.TeleportInterface");
@@ -182,9 +183,25 @@ function confirmWilderness(player, entry, tile, level) {
   ));
 }
 
+/**
+ * A spot with an `event` ({ name, label, event }): the destination's own plugin takes the player there (straight into
+ * a boss's fight), once the usual teleport checks pass for the destination's tile. Unanswered, nothing happens.
+ */
+function startSpotEvent(player, entry, spot) {
+  if (!core.TeleportHandler.checkReqs(player, Destinations.location(entry.tile))) return;
+  const request = { player, handled: false };
+  pluginApi.emitCustomEvent(spot.event, request);
+  if (!request.handled) player.getPacketSender().sendMessage(ADMISSION_UNANSWERED);
+  else if (request.started !== false) rememberTeleport(player, entry);
+}
+
 /** One of a destination's `spots` ({ name, tile }): its own tile, the destination's checks. */
 function teleportToSpot(player, entry, spot) {
   player.getPacketSender().sendInterfaceRemoval();
+  if (spot.event) {
+    startSpotEvent(player, entry, spot);
+    return;
+  }
   const level = Destinations.levelAt(spot.tile);
   if (level > 0 && !player.getAttribute(SKIP_WILDERNESS_WARNING_ATTRIBUTE)) confirmWilderness(player, entry, spot.tile, level);
   else go(player, entry, spot.tile);

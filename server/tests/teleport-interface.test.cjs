@@ -48,6 +48,7 @@ before(async () => {
     emitCustomEvent: (name, request) => {
       if (name === "combat-achievements:count") request.total = request.monster === "Zulrah" ? 12 : 0;
       if (liveTiles.has(name)) request.tile = liveTiles.get(name);
+      if (name === "fight-caves:jad-only" && !request.player.noBossRule) Object.assign(request, { handled: true });
       if (name === "entrana:check-items" && !request.player.noEntranaRule) Object.assign(request, { handled: true, allowed: !request.player.armed });
       events.push(name);
     },
@@ -132,6 +133,22 @@ test("a destination's spots are right-click options of their own: Barrows' broth
   assert.equal(teleports.length, before, "an op past the spots does nothing");
 });
 
+test("Fight Caves and the Colosseum offer their final boss alone, through their own plugins", () => {
+  const p = player();
+  run(p);
+  assert.deepEqual(rowFor(p, "tzhaar-fight-caves").extraActions, ["Fight TzTok-Jad"]);
+  assert.deepEqual(rowFor(p, "fortis-colosseum").extraActions, ["Fight Sol Heredit"]);
+  const before = teleports.length;
+  events.length = 0;
+  clickRow(p, "tzhaar-fight-caves", OP.FIRST_SPOT);
+  assert.deepEqual(events, ["fight-caves:jad-only"], "the cave's plugin starts the fight");
+  assert.equal(teleports.length, before, "no teleport of the list's own");
+  run(p);
+  p.noBossRule = true;
+  clickRow(p, "tzhaar-fight-caves", OP.FIRST_SPOT);
+  assert.equal(p.messages.at(-1), "You can't go there right now.", "nothing answering: nothing happens");
+});
+
 test("Corp live destination falls back when unanswered and respects an explicit refusal", (t) => {
   const p = player(), event = "corporeal:teleport-destination";
   t.after(() => liveTiles.delete(event));
@@ -192,6 +209,7 @@ test("every destination lands on a free tile, with a known icon, type and tab", 
     if (RegionManager.blocked(Destinations.location(entry.tile), null)) blocked.push(`${entry.key} ${entry.tile}`);
     for (const spot of entry.spots ?? []) {
       assert.ok(spot.name, `${entry.key}: a spot has a name`);
+      if (spot.event) continue;
       if (RegionManager.blocked(Destinations.location(spot.tile), null)) blocked.push(`${entry.key} ${spot.name} ${spot.tile}`);
     }
     assert.ok((entry.spots ?? []).length <= 7, `${entry.key}: at most 7 spots (ops 4-10)`);

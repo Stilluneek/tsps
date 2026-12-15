@@ -409,6 +409,25 @@ test('a run: Minimus greets, the screen offers the modifiers, and confirming sta
   assert.equal(player.varbits.get(12393), 1, 'busy on the automatic open tick');
 });
 
+test("the teleport list's Fight Sol Heredit starts a run at wave 12, its loot alone to earn", (t) => {
+  const player = fakePlayer('Skipper');
+  const request = { player, handled: false };
+  Lobby.solOnly(request);
+  assert.equal(request.handled, true);
+  ticks(2);
+  const run = Run.runOf(player);
+  t.after(() => run.end('left'));
+  assert.ok(Shared.inArena(player.location));
+  assert.equal(run.wave, 11, 'wave 12 is next');
+  assert.deepEqual(run.loot.rewards, [], 'nothing earned for the skipped waves');
+  assert.ok(run.loot.future.some(({ id }) => id === 28947), "wave 12's loot, the quiver with it");
+  hooks.npcs.Minimus['Start-wave']({ player, npc: run.minimus });
+  assert.equal(player.scripts.at(-1)[1], 11, 'the screen shows 11 waves done');
+  const again = { player, handled: false };
+  Lobby.solOnly(again);
+  assert.equal(again.started, false);
+});
+
 test('Start-wave before wave 1 keeps prayers on and sets busy one tick after opening', (t) => {
   const player = fakePlayer('First offer');
   const run = Run.start(player);

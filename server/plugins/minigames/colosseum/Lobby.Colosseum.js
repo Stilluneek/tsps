@@ -16,6 +16,7 @@
 
 const Shared = require("./Shared.Colosseum");
 const Run = require("./Run.Colosseum");
+const Rewards = require("./Rewards.Colosseum");
 
 const LOBBY_STAIRS_ID = 50750;
 const TUNNEL_ID = 50751;
@@ -53,6 +54,24 @@ function goUp(event) {
 function enterArena(player) {
   if (Run.runOf(player)) return;
   Shared.fadeMove(player, () => Run.start(player));
+}
+
+/**
+ * "colosseum:sol-only" (the teleport list's Fight Sol Heredit): a run that starts at wave 12, with only that wave's
+ * loot and Glory to earn. Minimus offers the wave's one modifier as usual. Not while a run is under way.
+ */
+function solOnly(request) {
+  const { player } = request;
+  request.handled = true;
+  if (Run.runOf(player)) {
+    player.sendMessage("You're already in the Colosseum.");
+    request.started = false;
+    return;
+  }
+  Shared.fadeMove(player, () => {
+    if (Run.runOf(player)) return;
+    Rewards.skipTo(Run.start(player), Shared.FINAL_WAVE);
+  });
 }
 
 function confirmEntry(player) {
@@ -134,6 +153,7 @@ module.exports = function registerColosseumLobby(api) {
   api.onNpcDialogueVariant(minimusVariant);
   api.onCustomEvent("npc-dialogue:line", fillRank);
   api.onCustomEvent("colosseum:has-rank", answerHasRank);
+  api.onCustomEvent("colosseum:sol-only", solOnly);
   api.onPlayerLogin(syncIntroOnLogin);
   api.onPlayerLogin(syncGloryOnLogin);
 };
@@ -142,3 +162,4 @@ module.exports.tunnel = tunnel;
 module.exports.bankChest = bankChest;
 module.exports.minimusVariant = minimusVariant;
 module.exports.answerHasRank = answerHasRank;
+module.exports.solOnly = solOnly;
