@@ -46,12 +46,12 @@ function claimed(...names) {
 /** Perks with no league relic effect to take (docs/gridmaster.md would list them as not built). */
 const NOT_BUILT = [];
 /** The perks Perks.GridMaster builds itself (the Thorns set is the custom grid's). */
-const OWN = ["bottomless-brew", "exposure", "minimum-potential", "rune-saviour", "spiky-aura", "thorns-set", "orb-free-awakened-bosses", "hunter-rumour-choice"];
+const OWN = ["bottomless-brew", "exposure", "minimum-potential", "rune-saviour", "spiky-aura", "thorns-set", "poison-immunity", "orb-free-awakened-bosses", "hunter-rumour-choice"];
 
 test("every perk reward is a league relic's effect, but those listed as not built", () => {
   const effects = Object.values(Relics.data.effects).flatMap((effect) => [effect?.key, ...(effect?.aliases ?? [])]);
   const perks = [...new Set(grid.slots.flat().filter((reward) => reward.relic).map((reward) => Grid.relicKey(reward.name)))];
-  assert.equal(perks.length, 28);
+  assert.equal(perks.length, 29);
   assert.deepEqual(perks.filter((key) => !effects.includes(key) && !OWN.includes(key)).sort(), NOT_BUILT);
 });
 
@@ -234,6 +234,23 @@ test("the Thorns set: one piece hits an attacking NPC for 3 per hitsplat, 0s too
   } finally {
     Grid.claimedRewards = claimedRewards;
   }
+});
+
+test("Poison Immunity (the custom grid's Zulrah tile) refuses poison, venom, disease and the poison floor hazards", () => {
+  perkApi();
+  const PoisonFloor = require("../plugins/combat/PoisonFloor");
+  const ask = (player, kind) => { const status = { target: player, kind, allow: true }; Perks.poisonImmunity(status); return status.allow; };
+  const immune = claimed("Poison Immunity");
+  for (const kind of ["poison", "venom", "disease", PoisonFloor.KIND]) {
+    assert.equal(ask(immune, kind), false, kind);
+    assert.equal(ask(claimed(), kind), true, `${kind}: not without the reward`);
+  }
+  assert.equal(ask(immune, "dragonfire"), true, "not dragonfire");
+  assert.equal(ask(immune, "gas-cloud"), true, "not every floor hazard");
+  // The hazards ask through the plugin manager.
+  const core = { PluginManager: { emitCustomEvent: (name, status) => name === "combat:status-apply" && Perks.poisonImmunity(status) } };
+  assert.equal(PoisonFloor.immune(core, immune), true);
+  assert.equal(PoisonFloor.immune(core, claimed()), false);
 });
 
 test("Orb Free Awakened Bosses (the custom grid's Equip an Amulet of Fury) answers dt2:orb-free", () => {

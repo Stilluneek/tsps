@@ -62,6 +62,7 @@
  */
 
 const Shared = require("./Shared.TombsOfAmascut");
+const PoisonFloor = require("../../combat/PoisonFloor");
 const Raid = require("./RaidState.TombsOfAmascut");
 
 const SPAWNS = [{ x: 3800, y: 5288 }, { x: 3808, y: 5288 }, { x: 3816, y: 5288 }, { x: 3816, y: 5272 }, { x: 3808, y: 5272 }, { x: 3800, y: 5272 }];
@@ -259,6 +260,7 @@ class ApmekenPuzzleRoom extends Raid.Room {
     for (const pool of this.pools.values()) {
       for (const player of players) {
         if (player.getLocation().getX() !== pool.x || player.getLocation().getY() !== pool.y) continue;
+        if (PoisonFloor.immune(Shared.core(), player)) continue;
         this.hurt(player, Shared.random(VENOM_DAMAGE[0], VENOM_DAMAGE[1]));
         player.setVenomed?.(true);
         this.failPerfect(`${Shared.displayName(player)} stood in venom.`);

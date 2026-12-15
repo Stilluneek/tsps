@@ -19,6 +19,7 @@
  */
 
 const Shared = require("./Shared.Zulrah");
+const PoisonFloor = require("../../combat/PoisonFloor");
 const CombatAchievements = require("./CombatAchievements.Zulrah");
 
 const CLOUD = { ticks: 30, damage: [1, 4] };
@@ -131,6 +132,7 @@ class Hazards {
       }
       if (player.getHitpoints() <= 0) continue;
       if (Math.abs(here.getX() - cloud.centre.x) > 1 || Math.abs(here.getY() - cloud.centre.y) > 1) continue;
+      if (PoisonFloor.immune(Shared.core(), player)) continue;
       const damage = Shared.randomInt(this.fight.random, ...CLOUD.damage);
       player.getCombat().getHitQueue().addPendingDamage([new HitDamage(damage, HitMask.GREEN)]);
       CombatAchievements.avoidableDamage(this.fight, damage);

@@ -31,6 +31,7 @@
  * death's task rules still read it.
  */
 const Common = require("./Common.AlchemicalHydra");
+const PoisonFloor = require("../../combat/PoisonFloor");
 const { launchTiles } = require("./Combat.AlchemicalHydra");
 
 /** Hydra npc -> its fight's record for Combat Achievements (see the header). */
@@ -337,6 +338,7 @@ class Fight {
     if (aimedAt) Common.areaSound(players, "poisonLanding", centre);
     for (const player of players) {
       if (chebyshev(player.getLocation(), centre) > 1) continue;
+      if (PoisonFloor.immune(Common.core, player)) continue;
       hurtBy(this.life, "acid", player, Common.randomInt(0, poison.splashMax), true);
       // Severity, hit x 5: the Wiki's hits are 6 on the target and 4 beside it (Alchemical Hydra/Strategies).
       Common.core.CombatFactory.poisonEntity(player, (player === aimedAt ? poison.poisonTargeted : poison.poisonNear) * 5);
@@ -354,7 +356,7 @@ class Fight {
     if (this.pools.length === 0) return;
     const { poolMax } = Common.data.poison;
     for (const player of players) {
-      if (this.pools.some((pool) => this.tickCount >= pool.from && sameTile(pool.tile, player.getLocation()))) {
+      if (this.pools.some((pool) => this.tickCount >= pool.from && sameTile(pool.tile, player.getLocation())) && !PoisonFloor.immune(Common.core, player)) {
         hurtBy(this.life, "acid", player, Common.randomInt(1, poolMax), true);
       }
     }

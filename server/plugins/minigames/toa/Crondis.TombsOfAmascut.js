@@ -47,6 +47,7 @@
  */
 
 const Shared = require("./Shared.TombsOfAmascut");
+const PoisonFloor = require("../../combat/PoisonFloor");
 const Raid = require("./RaidState.TombsOfAmascut");
 
 const CONTAINER = 27295; // Water container
@@ -404,7 +405,8 @@ class CrondisPuzzleRoom extends Raid.Room {
     if (location.getX() !== trail.x) return;
     const along = trail.north ? location.getY() - trail.y : trail.y - location.getY();
     if (along < 1 || along > ACID_TIMING.TILES) return;
-    if (now - trail.born === ACID_TIMING.HIT_BASE_TICKS + Math.floor(along / ACID_TIMING.TILES_PER_TICK)) this.trapHit(player, "acid");
+    if (now - trail.born !== ACID_TIMING.HIT_BASE_TICKS + Math.floor(along / ACID_TIMING.TILES_PER_TICK)) return;
+    if (!PoisonFloor.immune(Shared.core(), player)) this.trapHit(player, "acid");
   }
 
   tickSpears(phase) {

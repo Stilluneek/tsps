@@ -205,7 +205,7 @@ test("allQuests: every quest the server has completes at login, the start quests
 
 test("the shipped file: the tiles that gave quests give a placeholder reward that does nothing", () => {
   const custom = Data.readCustom();
-  for (const key of ["9", "12"]) {
+  for (const key of ["9"]) {
     const [choice, ...rest] = Data.applyCustom(base(), custom).slots[Data.FIRST_TILE_SLOT + Number(key)];
     assert.equal(rest.length, 0, key);
     assert.equal(choice.name, "Placeholder reward", key);

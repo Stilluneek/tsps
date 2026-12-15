@@ -13,6 +13,8 @@
  *    defence bonuses (stab, slash, crush, magic and ranged added up, rounded down); three - a second
  *    hit of half that (rounded down). As the pact's, it counts as the wearer's damage and gives
  *    melee XP, and a monster immune to recoil or fought off a Slayer task it needs takes none.
+ *  - Poison Immunity (the custom grid's Zulrah tile): poison, venom and disease never take (`combat:status-apply`),
+ *    nor do the poison, acid and venom floor hazards hurt (its "poison-floor" kind, combat/PoisonFloor).
  * Guardian (the guardian horn) is not built: the cache has no horn.
  *
  * `::autobank` flips Demonic Pacts' Endless Harvest banking (its relic toggle, modes/leaguerelics
@@ -109,6 +111,13 @@ function autobank({ player }) {
   return true;
 }
 
+const POISON_KINDS = new Set(["poison", "venom", "disease", "poison-floor"]);
+
+/** `combat:status-apply`: Poison Immunity refuses poison, venom, disease and the poison floor hazards. */
+function poisonImmunity(status) {
+  if (POISON_KINDS.has(status.kind) && status.target?.isPlayer?.() && has(status.target, "poison-immunity")) status.allow = false;
+}
+
 /** Whether the wearer has Thorns' gear on: a shield (or a wielded bulwark), or one of its capes. */
 function wearsThornsGear(player) {
   const { Equipment, ItemDefinition } = Common.core;
@@ -189,6 +198,7 @@ module.exports = function attach(api) {
   api.onCustomEvent("magic:tome-charge", keepCharge);
   api.onCombatHitResolved(reflect);
   api.onCombatHitResolved(thorns);
+  api.onCustomEvent("combat:status-apply", poisonImmunity);
 };
 
-Object.assign(module.exports, { autobank, keepDose, rolled, orbFree, gauntletKit, rumourChoice, noRunes, keepCharge, reflect, thorns, thornsHits, thornsPieces, wearsThornsGear });
+Object.assign(module.exports, { autobank, keepDose, rolled, orbFree, gauntletKit, rumourChoice, noRunes, keepCharge, reflect, thorns, thornsHits, poisonImmunity, thornsPieces, wearsThornsGear });

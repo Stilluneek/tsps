@@ -42,6 +42,11 @@ takes a listed tile's own `trigger`, `any` or `parts` in place of `tile-triggers
   Infernal cape is worn, each hitsplat of an NPC's attack, a 0 too, hits it back for 3, as the
   pacts' Thorns does (the wearer's damage, melee XP, none on a monster immune to recoil). Two:
   plus 1% of the total defence bonuses. Three (a tile not yet chosen): a second hit of half that.
+- Tile 12 (Defeat Zulrah with a blowpipe) gives Poison Immunity (Perks, ours): `combat:status-apply`
+  refuses poison, venom and disease, and its "poison-floor" kind, which the poison, acid and venom
+  floor hazards ask before they hurt (server/plugins/combat/PoisonFloor.js): Vorkath's acid pools,
+  Zulrah's toxic clouds, Zebak's acid, Apmeken's venom pools, Crondis's acid trails, hydra,
+  Alchemical Hydra and Abyssal Sire pools, and Duke Sucellus's bile. Other floor hazards still hurt.
 - `reset` on a tile (a tag) clears its saved progress and claim once per tag, at login, for a
   tile whose task changed: tile 26's Vampyre Slayer, done at login by `allQuests`, doesn't count
   for Kill Brutus.
