@@ -14,7 +14,8 @@
  * Grid Master's Grimoire (https://oldschool.runescape.wiki/w/Grimoire_(Grid_Master)) gives "access
  * to all Prayers and spells", with the Prayer level still needed (`gridPrayers`). Ours: that takes
  * in the Royal Titans' Deadeye and Mystic Vigour (the bypass shows them, PrayerUnlocks) and the
- * Fractured Archive's Zeal in Piety's place (`prayer:zeal-replaces-piety`, varbit prayer_zeal_unlocked).
+ * Fractured Archive's Zeal in Piety's place (`prayer:zeal-replaces-piety`, varbit prayer_zeal_unlocked), only once the
+ * player has Zeal's 84 Prayer: below it Piety stays usable.
  */
 const Common = require("./Common.LeagueRelics");
 
@@ -37,9 +38,28 @@ function prayersUnlocked(request) {
   if (givesPrayers(request.player)) request.bypass = true;
 }
 
-/** Grid Master's Grimoire: Zeal in Piety's place (ours). */
+/** Zeal's own Prayer level (PrayerData.ZEAL). */
+const ZEAL_LEVEL = 84;
+
+/** Whether the player could pray Zeal: below its level the slot stays Piety, so unlocking it never takes Piety away. */
+function canPrayZeal(player) {
+  const { Skill } = Common.api?.core ?? {};
+  const skills = player.getSkillManager?.();
+  if (!Skill || !skills) return true;
+  return skills.getMaxLevel(Skill.PRAYER) >= ZEAL_LEVEL;
+}
+
+/** Grid Master's Grimoire: Zeal in Piety's place (ours), once the player has Zeal's Prayer level. */
 function zealUnlocked(request) {
-  if (effect.gridPrayers === true && Common.leagueOf(request.player) === null && givesPrayers(request.player)) request.replaces = true;
+  if (effect.gridPrayers === true && Common.leagueOf(request.player) === null && givesPrayers(request.player)
+    && canPrayZeal(request.player)) request.replaces = true;
+}
+
+/** Reaching Zeal's level swaps the slot over from Piety. */
+function zealAtLevel({ player, skill, oldLevel, newLevel }) {
+  const { Skill } = Common.api?.core ?? {};
+  if (!Skill || skill !== Skill.PRAYER || oldLevel >= ZEAL_LEVEL || newLevel < ZEAL_LEVEL) return;
+  if (effect.gridPrayers === true && Common.leagueOf(player) === null && givesPrayers(player)) sendZeal(player);
 }
 
 function sendZeal(player) {
@@ -74,9 +94,10 @@ module.exports = function attach(api) {
   api.onCustomEvent("magic:spell-unlocked", unlocked);
   api.onCustomEvent("prayer:unlocks-bypass", prayersUnlocked);
   api.onCustomEvent("prayer:zeal-replaces-piety", zealUnlocked);
+  api.onPlayerLevelUp(zealAtLevel);
   api.onPlayerLogin(syncAtLogin);
   api.onCustomEvent(api.core.SpellbookLocks.ARCEUUS_UNLOCK_QUERY_EVENT, arceuusUnlocked);
   api.onCustomEvent("league:relic-unlocked", syncPrayerBook);
   api.onCustomEvent("league:relics-reset", syncPrayerBook);
 };
-module.exports._test = { givesPrayers, zealUnlocked };
+module.exports._test = { givesPrayers, zealUnlocked, zealAtLevel, ZEAL_LEVEL };

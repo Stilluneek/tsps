@@ -298,7 +298,7 @@ test("Flow State (the custom grid's 1,500 total level tile) paces skilling at 2 
 test("Grimoire gives every prayer, Deadeye, Mystic Vigour and Zeal among them (Wiki: Grimoire (Grid Master))", () => {
   const Grimoire = require("../plugins/modes/leaguerelics/Grimoire.LeagueRelics");
   const own = new Map();
-  Grimoire({ ...api, core: { SpellbookLocks: { ARCEUUS_UNLOCK_QUERY_EVENT: "test:arceuus" } }, onPlayerLogin() {}, onCustomEvent: (name, handler) => own.set(name, handler) });
+  Grimoire({ ...api, core: { SpellbookLocks: { ARCEUUS_UNLOCK_QUERY_EVENT: "test:arceuus" } }, onPlayerLogin() {}, onPlayerLevelUp() {}, onCustomEvent: (name, handler) => own.set(name, handler) });
   const ask = (name, payload) => { own.get(name)(payload); return payload; };
   const holder = claimed("Grimoire");
   assert.equal(ask("prayer:unlocks-bypass", { player: holder, bypass: false }).bypass, true, "every prayer, the Titans' scrolls' too");
@@ -306,4 +306,31 @@ test("Grimoire gives every prayer, Deadeye, Mystic Vigour and Zeal among them (W
   const without = claimed("Golden God");
   assert.equal(ask("prayer:unlocks-bypass", { player: without, bypass: false }).bypass, false);
   assert.equal(ask("prayer:zeal-replaces-piety", { player: without, replaces: false }).replaces, false);
+});
+
+test("Grimoire's Zeal waits for its 84 Prayer: below it Piety keeps its slot, and the level-up swaps it", () => {
+  const Grimoire = require("../plugins/modes/leaguerelics/Grimoire.LeagueRelics");
+  const own = new Map();
+  Grimoire({ ...api, core: { SpellbookLocks: { ARCEUUS_UNLOCK_QUERY_EVENT: "test:arceuus" } }, onPlayerLogin() {}, onPlayerLevelUp() {}, onCustomEvent: (name, handler) => own.set(name, handler) });
+  const PRAYER = "PRAYER";
+  const varbits = [];
+  const core = api.core;
+  api.core = { ...core, Skill: { PRAYER }, PrayerHandler: { zealReplacesPiety: (who) => { const request = { player: who, replaces: false }; own.get("prayer:zeal-replaces-piety")(request); return request.replaces; } } };
+  try {
+    let level = 83;
+    const holder = Object.assign(claimed("Grimoire"), {
+      getSkillManager: () => ({ getMaxLevel: (skill) => (skill === PRAYER ? level : 99) }),
+      getPacketSender: () => ({ sendVarbit: (id, value) => varbits.push([id, value]) }),
+    });
+    const ask = () => { const request = { player: holder, replaces: false }; own.get("prayer:zeal-replaces-piety")(request); return request.replaces; };
+    assert.equal(ask(), false, "83 Prayer: still Piety");
+    level = 84;
+    assert.equal(ask(), true, "84 Prayer: Zeal");
+    Grimoire._test.zealAtLevel({ player: holder, skill: PRAYER, oldLevel: 83, newLevel: 84 });
+    assert.deepEqual(varbits, [[16578, 1]], "the book shows Zeal on the level-up");
+    Grimoire._test.zealAtLevel({ player: holder, skill: PRAYER, oldLevel: 84, newLevel: 85 });
+    assert.equal(varbits.length, 1, "only on reaching it");
+  } finally {
+    api.core = core;
+  }
 });
