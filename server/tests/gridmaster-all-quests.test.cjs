@@ -63,4 +63,19 @@ test("every quest the server has completes at the first login, without a line ea
   assert.deepEqual(loud, [], "no per-quest, music or reward lines");
   const count = require("../plugins/modes/gridmaster/Data.GridMaster").startQuests().length;
   assert.ok(lines.includes(`We've Auto-completed ${count} quests for you! Check your quest log for details`), lines.join(" | "));
+
+  // The shipped `autoComplete`: every diary's and every combat achievement's easy and medium tiers,
+  // without a line each; hard stays to do.
+  const Diaries = require("../plugins/achievements/diaries/Progress.AchievementDiaries");
+  const { DIARIES } = require("../plugins/achievements/diaries/Data.AchievementDiaries");
+  for (const diary of DIARIES) {
+    for (const tier of ["easy", "medium"]) if (diary.tiers[tier]) assert.ok(Diaries.isTierComplete(player, diary, tier), `${diary.name} ${tier}`);
+    if (diary.tiers.hard) assert.equal(Diaries.isTierComplete(player, diary, "hard"), false, `${diary.name} hard`);
+  }
+  const Combat = require("../plugins/achievements/combatachievements/Progress.CombatAchievements");
+  const tasks = [...require("../plugins/achievements/combatachievements/Data.CombatAchievements").tasks().values()];
+  assert.ok(tasks.some((task) => task.tier <= 2));
+  for (const task of tasks) assert.equal(Combat.isComplete(player, task.id), task.tier <= 2, `${task.name} (tier ${task.tier})`);
+  const taskLines = lines.filter((text) => /Achievement Diary has been updated|combat task/i.test(String(text)));
+  assert.deepEqual(taskLines, [], "no line per diary or combat task");
 });

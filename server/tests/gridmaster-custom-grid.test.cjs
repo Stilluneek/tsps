@@ -186,6 +186,14 @@ test("endDate false sends the event row with no end date; the rest of the row is
   assert.equal(Display.contentRows(Data.applyCustom(original, {}), cache).some((row) => row.rowId === 6926), false);
 });
 
+test("autoComplete: diary and combat achievement tiers through the named one", () => {
+  assert.deepEqual(Data.autoComplete({ autoComplete: { diaries: "medium", combatTasks: "Medium" } }), { diaryTiers: ["easy", "medium"], combatTiers: [1, 2] });
+  assert.deepEqual(Data.autoComplete({ autoComplete: { diaries: "elite", combatTasks: "grandmaster" } }).combatTiers, [1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(Data.autoComplete({}), { diaryTiers: [], combatTiers: [] }, "without it: none");
+  assert.deepEqual(Data.autoComplete({ autoComplete: { diaries: "master" } }).diaryTiers, [], "diaries have no master tier");
+  assert.deepEqual(Data.readCustom().autoComplete, { diaries: "medium", combatTasks: "medium" }, "as shipped");
+});
+
 test("allQuests: every quest the server has completes at login, the start quests among them", () => {
   const own = require("../plugins/modes/gridmaster/data/gridmaster.json").startQuests;
   const registered = () => [{ name: "Cook's Assistant" }, { name: own[0] }, { name: "Dragon Slayer II" }];

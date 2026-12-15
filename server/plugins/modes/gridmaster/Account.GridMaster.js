@@ -1,7 +1,8 @@
 /**
  * A Grid Master character (Wiki): a new one starts in Lumbridge with Tutorial Island's items and a
  * Dramen staff; it is an Ironman for good, has the mode's quests completed (no experience, no
- * items; every quest with the custom grid's `allQuests`) at every login, and gains experience at 5x plus whatever its claimed rewards add.
+ * items; every quest with the custom grid's `allQuests`) at every login, with the custom grid's
+ * `autoComplete` diary and combat achievement tiers, and gains experience at 5x plus whatever its claimed rewards add.
  */
 const Common = require("./Common.GridMaster");
 const Grid = require("./Grid.GridMaster");
@@ -56,6 +57,11 @@ function login({ player, isNewAccount }) {
   for (let round = 0; round < rounds; round++) {
     Common.api.emitCustomEvent("league:complete-quests", { player, quests, items: false, announce: false });
   }
+  // The custom grid's `autoComplete`: diary and combat achievement tiers done at every login (silently;
+  // their rewards are claimed as usual). Before the grid's sync, so tiles they meet count.
+  const auto = Data.autoComplete();
+  if (auto.diaryTiers.length) Common.api.emitCustomEvent("diary:complete-tiers", { player, tiers: auto.diaryTiers });
+  if (auto.combatTiers.length) Common.api.emitCustomEvent("combat-achievements:complete-tiers", { player, tiers: auto.combatTiers });
   Grid.sync(player);
   // The task engine's login checks: tiles the character already meets (levels, quests, worn items).
   Common.api.emitCustomEvent("tasks:login", { player, league: TASKS_TYPE });

@@ -29,6 +29,10 @@ takes a listed tile's own `trigger`, `any` or `parts` in place of `tile-triggers
   another (The Enchanted Key after Making History). As shipped, on; the seven tiles whose reward
   was a quest (9, 12, 19, 29, 34, 40) give a "Placeholder reward" that does nothing, to be
   replaced. A placeholder claimed stays claimed when the reward is changed later.
+- `autoComplete: { diaries, combatTasks }` completes every achievement diary task and every combat
+  achievement up to that tier (`easy`, `medium`, `hard`, `elite`; combat tasks also `master` and
+  `grandmaster`) at each login, silently (`diary:complete-tiers`, `combat-achievements:complete-tiers`).
+  The tier rewards are still claimed as usual (the diary NPCs, Ghommal). As shipped, both through `medium`.
 - Swapped rewards, as shipped: tile 26 is "Kill Brutus" (Brutus or Demonic Brutus, the cache's
   own Brutus picture, sprite 6382) for the +1 All Combat Masteries that tile 38 (Bryophyta's chest)
   gave; tile 38 gives the Guardian that tile 13 (the 30-minute Inferno) gave; tile 13 gives

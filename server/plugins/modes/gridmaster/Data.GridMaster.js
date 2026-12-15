@@ -212,6 +212,28 @@ function startQuests(custom = readCustom(), registered = () => require("../../qu
   return [...new Set([...own, ...registered().map((quest) => quest.name)])];
 }
 
+const DIARY_TIERS = ["easy", "medium", "hard", "elite"];
+const COMBAT_TIERS = ["easy", "medium", "hard", "elite", "master", "grandmaster"];
+
+/** The tiers up to and including `through` (case ignored), or none for a name not in `order`. */
+function tiersThrough(order, through) {
+  const last = order.indexOf(String(through ?? "").toLowerCase());
+  return last < 0 ? [] : order.slice(0, last + 1);
+}
+
+/**
+ * The custom grid's `autoComplete`: { diaries, combatTasks }, each the highest tier ("easy",
+ * "medium", ...) completed for a Grid Master character at every login. Returns the diary tier names
+ * and the combat achievement tier numbers (1 Easy .. 6 Grandmaster); none without the setting.
+ */
+function autoComplete(custom = readCustom()) {
+  const own = custom?.autoComplete ?? {};
+  return {
+    diaryTiers: tiersThrough(DIARY_TIERS, own.diaries),
+    combatTiers: tiersThrough(COMBAT_TIERS, own.combatTasks).map((_, index) => index + 1),
+  };
+}
+
 /** The grid, read from the cache once, with the world's custom grid over it. */
 function load(CacheDefinitions, custom = readCustom()) {
   grid ??= applyCustom(build(CacheDefinitions), custom);
@@ -261,4 +283,4 @@ function questTree(CacheDefinitions, name, missing = {}) {
   return order.reverse();
 }
 
-module.exports = { load, questTree, applyCustom, readCustom, tileTriggers, rates, combatXp, startQuests, relicKey, relicKeys, SIZE, TILES, FIRST_TILE_SLOT };
+module.exports = { load, questTree, applyCustom, readCustom, tileTriggers, rates, combatXp, autoComplete, startQuests, relicKey, relicKeys, SIZE, TILES, FIRST_TILE_SLOT };
