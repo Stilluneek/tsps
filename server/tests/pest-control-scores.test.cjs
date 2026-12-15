@@ -162,6 +162,15 @@ test("claimed Easy, Medium and Hard Combat Achievement rewards add 1, 2 and 3 co
     claimed = 3;
     met = false;
     assert.equal(plugin._test.commendationsFor(realPlayer().player, novice.points), novice.points, "under the current threshold: no extra points");
+    met = true;
+    const boost = (award) => { if (award.minigame === "pest-control") award.points *= 4; };
+    (customHandlers["minigame:points"] ??= []).push(boost);
+    try {
+      assert.equal(plugin._test.commendationsFor(realPlayer().player, novice.points), (novice.points + 3) * 4,
+        "a minigame boost multiplies the Combat Achievement extra points too");
+    } finally {
+      customHandlers["minigame:points"] = customHandlers["minigame:points"].filter((fn) => fn !== boost);
+    }
   } finally {
     customHandlers["combat-achievements:tier"] = customHandlers["combat-achievements:tier"].filter((fn) => fn !== answer);
   }

@@ -346,14 +346,13 @@ function combatAchievementBonus(player) {
 }
 
 /**
- * The commendations a game awards, after "minigame:points" (a league's tier passive multiplies
- * them), plus the Combat Achievement extra points, as the Warriors' Guild adds its token bonus
- * after that event.
+ * The commendations a game awards: its points plus the Combat Achievement extra points, all
+ * through "minigame:points" (a league's tier passive or a grid's minigame boost multiplies them).
  */
 function commendationsFor(player, points) {
-  const award = { player, minigame: "pest-control", points };
+  const award = { player, minigame: "pest-control", points: points + combatAchievementBonus(player) };
   pluginApi.emitCustomEvent("minigame:points", award);
-  return award.points + combatAchievementBonus(player);
+  return award.points;
 }
 
 function moveBetweenAreas(player, area, location) {
