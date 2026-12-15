@@ -6,11 +6,13 @@
  *  - Minimum Potential: a melee, ranged or magic hit that lands deals at least 5
  *  - Rune Saviour: spells need no runes; powered staves and tomes keep their charges
  *  - Spiky Aura: a share of the damage taken is reflected, besides any other recoil
- *  - Infernal Thorns (the custom grid's): while an Infernal cape is worn, every hitsplat of an NPC's
- *    attack, a 0 too, hits the attacker back for 3 + 1% of the wearer's total defence bonuses (stab,
- *    slash, crush, magic and ranged added up, rounded down), then a second hit of half that (rounded
- *    down), after Demonic Pacts' Thorns (modes/leaguepacts Melee) with the cape in place of the shield. As there, it counts as the wearer's damage and gives
- *    melee XP, and a monster immune to recoil or fought off a Slayer task it needs takes none.
+ *  - The Thorns set (the custom grid's Inferno tile), after Demonic Pacts' Thorns pacts (modes/leaguepacts
+ *    Melee), each part its own perk key: `thorns` - with a shield (or a two-handed bulwark), a Fire cape
+ *    or an Infernal cape on, every hitsplat of an NPC's attack, a 0 too, hits the attacker back for 3;
+ *    `thorns-defence-scaling` adds 1% of the wearer's total defence bonuses (stab, slash, crush, magic
+ *    and ranged added up, rounded down); `thorns-double-hit` hits again for half that (rounded down).
+ *    As the pact's, it counts as the wearer's damage and gives melee XP, and a monster immune to
+ *    recoil or fought off a Slayer task it needs takes none.
  * Guardian (the guardian horn) is not built: the cache has no horn.
  *
  * `::autobank` flips Demonic Pacts' Endless Harvest banking (its relic toggle, modes/leaguerelics
@@ -107,12 +109,20 @@ function autobank({ player }) {
   return true;
 }
 
-/** Whether the cape slot holds one of the capes Infernal Thorns names. */
-function wearsInfernalCape(player) {
+/** Whether the wearer has Thorns' gear on: a shield (or a wielded bulwark), or one of its capes. */
+function wearsThornsGear(player) {
   const { Equipment, ItemDefinition } = Common.core;
-  const cape = player.getEquipment?.()?.get?.(Equipment.CAPE_SLOT);
-  const name = cape ? ItemDefinition.forId(cape.getId())?.getName?.() : null;
-  return name != null && perks.infernalThorns.capes.includes(name);
+  const nameIn = (slot) => {
+    const item = player.getEquipment?.()?.get?.(slot);
+    return item ? ItemDefinition.forId(item.getId())?.getName?.() ?? null : null;
+  };
+  const { capes, shieldName, bulwarkName } = perks.thorns;
+  const cape = nameIn(Equipment.CAPE_SLOT);
+  if (cape != null && capes.includes(cape)) return true;
+  const shield = nameIn(Equipment.SHIELD_SLOT);
+  if (shield != null && new RegExp(shieldName, "i").test(shield)) return true;
+  const weapon = nameIn(Equipment.WEAPON_SLOT);
+  return weapon != null && new RegExp(bulwarkName, "i").test(weapon);
 }
 
 /** Thorns' XP, as the pact's: 4 a point in the melee style's skills (Attack off a melee style), 4/3 in Hitpoints. */
@@ -126,18 +136,20 @@ function thornsExperience(player, attacker, damage) {
   skills.addExperience(Skill.HITPOINTS, (damage * rate) / 3, true);
 }
 
-/** Infernal Thorns' two hits: 3 + 1% of the total defence bonuses, then half of that. */
+/** The set's hits for a wearer: 3, + 1% of the total defence bonuses with the scaling, then half that with the double hit. */
 function thornsHits(player) {
-  const { damage, defencePercent = 0, secondHitPercent = 0 } = perks.infernalThorns;
-  const defence = (player.getBonusManager?.()?.getDefenceBonus?.() ?? []).reduce((sum, bonus) => sum + (Number(bonus) || 0), 0);
+  const { damage, defencePercent = 0, secondHitPercent = 0 } = perks.thorns;
+  const defence = has(player, "thorns-defence-scaling")
+    ? (player.getBonusManager?.()?.getDefenceBonus?.() ?? []).reduce((sum, bonus) => sum + (Number(bonus) || 0), 0)
+    : 0;
   const first = damage + Math.max(0, Math.floor((defence * defencePercent) / 100));
-  const second = Math.floor((first * secondHitPercent) / 100);
+  const second = has(player, "thorns-double-hit") ? Math.floor((first * secondHitPercent) / 100) : 0;
   return second > 0 ? [first, second] : [first];
 }
 
-/** `combat:hit-resolved`: Infernal Thorns, once for each hitsplat of an NPC's attack on the wearer. */
-function infernalThorns({ attacker, target, hit }) {
-  if (!target?.isPlayer?.() || !attacker?.isNpc?.() || !has(target, "infernal-thorns") || !wearsInfernalCape(target)) return;
+/** `combat:hit-resolved`: Thorns, once for each hitsplat of an NPC's attack on the wearer. */
+function thorns({ attacker, target, hit }) {
+  if (!target?.isPlayer?.() || !attacker?.isNpc?.() || !has(target, "thorns") || !wearsThornsGear(target)) return;
   const { HitDamage, HitMask, CombatFactory } = Common.core;
   if (!CombatFactory.canReceiveRecoil(attacker)) return;
   const request = { player: target, npc: attacker, refused: false };
@@ -169,7 +181,7 @@ module.exports = function attach(api) {
   api.onCustomEvent("combat:consume-charge", keepCharge);
   api.onCustomEvent("magic:tome-charge", keepCharge);
   api.onCombatHitResolved(reflect);
-  api.onCombatHitResolved(infernalThorns);
+  api.onCombatHitResolved(thorns);
 };
 
-Object.assign(module.exports, { autobank, keepDose, rolled, orbFree, gauntletKit, rumourChoice, noRunes, keepCharge, reflect, infernalThorns, thornsHits, wearsInfernalCape });
+Object.assign(module.exports, { autobank, keepDose, rolled, orbFree, gauntletKit, rumourChoice, noRunes, keepCharge, reflect, thorns, thornsHits, wearsThornsGear });

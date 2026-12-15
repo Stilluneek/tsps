@@ -153,14 +153,14 @@ test("a tile's graphic (a sprite) replaces its old picture", () => {
   assert.equal(task.columns["3"], undefined);
 });
 
-test("the shipped file: Kill Brutus takes Bryophyta's mastery tier, Bryophyta Demonic Pacts' Minion, the Inferno Infernal Thorns", () => {
+test("the shipped file: Kill Brutus takes Bryophyta's mastery tier, Bryophyta Demonic Pacts' Minion, the Inferno the Thorns set", () => {
   const grid = Data.applyCustom(base(), Data.readCustom());
   const at = (id) => grid.slots[Data.FIRST_TILE_SLOT + id];
   assert.equal(grid.tiles[26].name, "Kill Brutus");
   assert.deepEqual(grid.tiles[26].display, { title: "Kill Brutus", details: { "Relevant NPCs": ["Brutus"] }, icon: undefined, graphic: 6382 });
   assert.deepEqual(at(26).map((choice) => [choice.name, choice.masteries]), [["+1 All Combat Masteries", [3, 1, 4, 1, 5, 1]]]);
   assert.deepEqual(at(38).map((choice) => [choice.name, choice.relics, choice.objects, choice.icon]), [["Minion", [{ key: "minion", league: 6 }], [28769, 1], 28769]]);
-  assert.deepEqual(at(13).map((choice) => [choice.name, choice.relics, choice.icon]), [["Infernal Thorns", [{ key: "infernal-thorns", league: null }], 21295]]);
+  assert.deepEqual(at(13).map((choice) => [choice.name, choice.relics, choice.icon]), [["Thorns", ["thorns", "thorns-defence-scaling", "thorns-double-hit"].map((key) => ({ key, league: null })), 21295]]);
   assert.match(at(13)[0].description, /Infernal cape equipped you gain the Thorns effect/);
 });
 

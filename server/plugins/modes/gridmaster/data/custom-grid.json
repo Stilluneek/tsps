@@ -51,17 +51,19 @@
       ]
     },
     "13": {
-      "_note": "Complete the Inferno in 30 minutes or less: Infernal Thorns (Perks.GridMaster: 3 + 1% of total defence, then half that), after Demonic Pacts' pact, in place of the Guardian (now Bryophyta's tile's).",
+      "_note": "Complete the Inferno in 30 minutes or less: the Thorns set (Perks.GridMaster), after Demonic Pacts' three Thorns pacts, with a Fire or Infernal cape counting as a shield. Each part is its own perk key, so a later reward can give one alone.",
       "rewards": [
         {
-          "name": "Infernal Thorns",
-          "label": "Infernal Thorns",
+          "name": "Thorns",
+          "label": "Thorns set",
           "icon": 21295,
           "relics": [
-            "infernal-thorns"
+            "thorns",
+            "thorns-defence-scaling",
+            "thorns-double-hit"
           ],
-          "description": "While you have the Infernal cape equipped you gain the Thorns effect.<br><br>Thorns: whenever you're attacked, the enemy is instantly hit for 3 melee damage plus 1% of your total defence bonuses, then hit again for half that. This can only trigger once per hitsplat, and triggers even if you take 0 damage.",
-          "message": "You unlock Infernal Thorns: while you wear an Infernal cape, anything that attacks you takes 3 damage plus 1% of your total defence bonuses per hitsplat, then a second hit of half that."
+          "description": "A set of three Thorns perks:<br><br>1) While you have a shield, a Fire cape or an Infernal cape equipped you gain the Thorns effect.<br>2) Your Thorns scale with +1% of your total defence bonuses, on top of the base 3 damage.<br>3) Your Thorns hit an additional time for 50% of the original Thorns hit.<br><br>Thorns: whenever you're attacked, the enemy is instantly hit for 3 melee damage. This can only trigger once per hitsplat, and triggers even if you take 0 damage.",
+          "message": "You unlock the Thorns set: with a shield, Fire cape or Infernal cape on, anything that attacks you takes 3 damage plus 1% of your total defence bonuses per hitsplat, then a second hit of half that."
         }
       ]
     },

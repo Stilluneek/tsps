@@ -123,7 +123,7 @@ Units are in `plugins/modes/gridmaster/`; numbers and names in its `data/`.
 - **The Sage** (Sage): in the Lumbridge courtyard; hands back the Dramen staff, claimed relics'
   items, the corrupted shark and unread skill scrolls, and item rewards can be claimed beside them.
 - **Perks**: 17 are league relics of the same name (modes/leaguerelics); Perks has Bottomless Brew,
-  Exposure, Minimum Potential, Rune Saviour and Spiky Aura, and the custom grid's Infernal Thorns.
+  Exposure, Minimum Potential, Rune Saviour and Spiky Aura, and the custom grid's Thorns set.
 - **The client's own perk check** (Grid sync): the claimed perks are sent the way scripts
   8284/8285/8291 read them: `event_league_relics` names the event's relic enum (bingo_events
   `reward_league_relics`, relic struct -> bit), `event_rewards_temp_9`/`_10` hold a bit for each claimed

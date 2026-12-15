@@ -45,8 +45,8 @@ function claimed(...names) {
 
 /** Perks with no league relic effect to take (docs/gridmaster.md would list them as not built). */
 const NOT_BUILT = [];
-/** The perks Perks.GridMaster builds itself (Infernal Thorns is the custom grid's). */
-const OWN = ["bottomless-brew", "exposure", "minimum-potential", "rune-saviour", "spiky-aura", "infernal-thorns", "orb-free-awakened-bosses", "hunter-rumour-choice"];
+/** The perks Perks.GridMaster builds itself (the Thorns set is the custom grid's). */
+const OWN = ["bottomless-brew", "exposure", "minimum-potential", "rune-saviour", "spiky-aura", "thorns", "thorns-defence-scaling", "thorns-double-hit", "orb-free-awakened-bosses", "hunter-rumour-choice"];
 
 test("every perk reward is a league relic's effect, but those listed as not built", () => {
   const effects = Object.values(Relics.data.effects).flatMap((effect) => [effect?.key, ...(effect?.aliases ?? [])]);
@@ -158,12 +158,12 @@ test("Spiky Aura reflects a quarter of the damage taken, rounded up, unless the 
   assert.deepEqual(taken(21, false), []);
 });
 
-test("Infernal Thorns hits an attacking NPC for 3 + 1% of total defence, then half that, per hitsplat, 0s too, only with an Infernal cape on", () => {
+test("the Thorns set hits an attacking NPC for 3 + 1% of total defence, then half that, per hitsplat, 0s too, with a shield, Fire cape or Infernal cape on", () => {
   const xp = [];
-  const fight = (cape, { splats = 1, reflectable = true, refused = false, hitpoints = 50, npc = true, defence = [0, 0, 0, 0, 0] } = {}) => {
+  const fight = (cape, { shield = null, weapon = null, splats = 1, reflectable = true, refused = false, hitpoints = 50, npc = true, defence = [0, 0, 0, 0, 0] } = {}) => {
     GridCommon.init({ ...api, emitCustomEvent: (name, payload) => (name === "slayer:task-only" ? (payload.refused = refused) : api.emitCustomEvent(name, payload)), core: {
       CacheDefinitions, ItemDefinition,
-      Equipment: { CAPE_SLOT: 1 },
+      Equipment: { CAPE_SLOT: 1, SHIELD_SLOT: 5, WEAPON_SLOT: 3 },
       Skill: { ATTACK: { getIndex: () => 0 }, HITPOINTS: "HITPOINTS", values: () => ["ATTACK", "DEFENCE", "STRENGTH"] },
       CombatType: { MELEE: "MELEE" },
       HitDamage: class {
@@ -178,8 +178,11 @@ test("Infernal Thorns hits an attacking NPC for 3 + 1% of total defence, then ha
     } });
     const hits = [];
     const target = {
-      ...claimed("Infernal Thorns"),
-      getEquipment: () => ({ get: (slot) => (slot === 1 && cape ? { getId: () => cape } : null) }),
+      ...claimed("Thorns"),
+      getEquipment: () => ({ get: (slot) => {
+        const id = { 1: cape, 5: shield, 3: weapon }[slot];
+        return id ? { getId: () => id } : null;
+      } }),
       getCombat: () => ({ getAutocastSpell: () => null }),
       getFightType: () => ({ getStyle: () => ({ skill: () => [2] }) }),
       getSkillManager: () => ({ addExperience: (skill, amount) => xp.push([skill, amount]) }),
@@ -190,7 +193,7 @@ test("Infernal Thorns hits an attacking NPC for 3 + 1% of total defence, then ha
       getHitpoints: () => hitpoints,
       getCombat: () => ({ getHitQueue: () => ({ addPendingDamage: ([hit]) => hits.push(hit), getQueuedDamage: () => 0 }) }),
     };
-    Perks.infernalThorns({ attacker, target, hit: { getHits: () => Array.from({ length: splats }, () => ({ getDamage: () => 0 })) } });
+    Perks.thorns({ attacker, target, hit: { getHits: () => Array.from({ length: splats }, () => ({ getDamage: () => 0 })) } });
     return hits;
   };
   const one = fight(21295);
@@ -203,8 +206,13 @@ test("Infernal Thorns hits an attacking NPC for 3 + 1% of total defence, then ha
   assert.deepEqual(fight(21295, { defence: [-30, -30, -30, -30, -30] }).map((hit) => hit.damage), [3, 1], "negative bonuses never lower it");
   assert.equal(fight(21295, { splats: 3 }).length, 6, "both hits once per hitsplat");
   assert.equal(fight(21285).length, 2);
-  assert.equal(fight(6570).length, 0);
-  assert.equal(fight(null).length, 0);
+  assert.equal(fight(6570).length, 2, "a Fire cape counts");
+  assert.equal(fight(null).length, 0, "nothing worn: no Thorns");
+  // 1201 Rune kiteshield, 12954 Dragon defender (no shield), 21015 Dinh's bulwark (wielded), 4151 Abyssal whip.
+  assert.equal(fight(null, { shield: 1201 }).length, 2, "a shield counts");
+  assert.equal(fight(null, { shield: 12954 }).length, 0, "a defender is no shield");
+  assert.equal(fight(null, { weapon: 21015 }).length, 2, "a bulwark is a two-handed shield");
+  assert.equal(fight(null, { weapon: 4151 }).length, 0);
   assert.equal(fight(21295, { reflectable: false }).length, 0);
   assert.equal(fight(21295, { refused: true }).length, 0);
   assert.equal(fight(21295, { npc: false }).length, 0, "not against players");
