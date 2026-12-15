@@ -10,6 +10,11 @@
  * or unlock (`prayer:unlocks-bypass`, for the effect's `prayersLeagues`); its Arcane grimoire comes
  * from the cache's relic struct. It also opens the Arceuus spellbook without speaking to Tyss
  * (core SpellbookLocks; the cache proc `arceuus_spellbook_unlocked` names this relic's struct 1132).
+ *
+ * Grid Master's Grimoire (https://oldschool.runescape.wiki/w/Grimoire_(Grid_Master)) gives "access
+ * to all Prayers and spells", with the Prayer level still needed (`gridPrayers`). Ours: that takes
+ * in the Royal Titans' Deadeye and Mystic Vigour (the bypass shows them, PrayerUnlocks) and the
+ * Fractured Archive's Zeal in Piety's place (`prayer:zeal-replaces-piety`, varbit prayer_zeal_unlocked).
  */
 const Common = require("./Common.LeagueRelics");
 
@@ -19,8 +24,28 @@ function unlocked(request) {
   if (Common.effectActive(request.player, effect)) request.unlocked = true;
 }
 
+const ZEAL_UNLOCKED_VARBIT = 16578; // prayer_zeal_unlocked
+
+/** Whether this character's Grimoire hands out the prayers: Demonic Pacts', or Grid Master's. */
+function givesPrayers(player) {
+  const version = effect.prayersLeagues?.includes(Common.effectLeague(player))
+    || (effect.gridPrayers === true && Common.leagueOf(player) === null && Common.gridPerks(player) !== null);
+  return version && Common.effectActive(player, effect);
+}
+
 function prayersUnlocked(request) {
-  if (effect.prayersLeagues?.includes(Common.effectLeague(request.player)) && Common.effectActive(request.player, effect)) request.bypass = true;
+  if (givesPrayers(request.player)) request.bypass = true;
+}
+
+/** Grid Master's Grimoire: Zeal in Piety's place (ours). */
+function zealUnlocked(request) {
+  if (effect.gridPrayers === true && Common.leagueOf(request.player) === null && givesPrayers(request.player)) request.replaces = true;
+}
+
+function sendZeal(player) {
+  const PrayerHandler = Common.api?.core?.PrayerHandler;
+  if (!PrayerHandler?.zealReplacesPiety) return;
+  player.getPacketSender().sendVarbit(ZEAL_UNLOCKED_VARBIT, PrayerHandler.zealReplacesPiety(player) ? 1 : 0);
 }
 
 /**
@@ -33,15 +58,25 @@ function arceuusUnlocked(request) {
 
 function syncPrayerBook({ player, relic }) {
   if (relic !== undefined && ![effect.key, ...(effect.aliases ?? [])].includes(relic)) return;
-  if (!effect.prayersLeagues?.includes(Common.effectLeague(player))) return;
+  const grid = effect.gridPrayers === true && Common.leagueOf(player) === null && Common.gridPerks(player) !== null;
+  if (!grid && !effect.prayersLeagues?.includes(Common.effectLeague(player))) return;
   Common.api.emitCustomEvent("prayer:sync-unlocks", { player });
+  if (grid) sendZeal(player);
+}
+
+/** A Grid Master character's book at login, after its claimed perks are known. */
+function syncAtLogin({ player }) {
+  if (effect.gridPrayers === true && Common.leagueOf(player) === null && givesPrayers(player)) syncPrayerBook({ player });
 }
 
 module.exports = function attach(api) {
   effect = Common.data.effects.grimoire;
   api.onCustomEvent("magic:spell-unlocked", unlocked);
   api.onCustomEvent("prayer:unlocks-bypass", prayersUnlocked);
+  api.onCustomEvent("prayer:zeal-replaces-piety", zealUnlocked);
+  api.onPlayerLogin(syncAtLogin);
   api.onCustomEvent(api.core.SpellbookLocks.ARCEUUS_UNLOCK_QUERY_EVENT, arceuusUnlocked);
   api.onCustomEvent("league:relic-unlocked", syncPrayerBook);
   api.onCustomEvent("league:relics-reset", syncPrayerBook);
 };
+module.exports._test = { givesPrayers, zealUnlocked };

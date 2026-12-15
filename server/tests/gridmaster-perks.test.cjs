@@ -252,3 +252,16 @@ test("Flow State (the custom grid's 1,500 total level tile) paces skilling at 2 
   assert.equal(Relics.effectActive(claimed("Flow State"), effect), true);
   assert.equal(Relics.effectActive(claimed(), effect), false);
 });
+
+test("Grimoire gives every prayer, Deadeye, Mystic Vigour and Zeal among them (Wiki: Grimoire (Grid Master))", () => {
+  const Grimoire = require("../plugins/modes/leaguerelics/Grimoire.LeagueRelics");
+  const own = new Map();
+  Grimoire({ ...api, core: { SpellbookLocks: { ARCEUUS_UNLOCK_QUERY_EVENT: "test:arceuus" } }, onPlayerLogin() {}, onCustomEvent: (name, handler) => own.set(name, handler) });
+  const ask = (name, payload) => { own.get(name)(payload); return payload; };
+  const holder = claimed("Grimoire");
+  assert.equal(ask("prayer:unlocks-bypass", { player: holder, bypass: false }).bypass, true, "every prayer, the Titans' scrolls' too");
+  assert.equal(ask("prayer:zeal-replaces-piety", { player: holder, replaces: false }).replaces, true, "Zeal");
+  const without = claimed("Golden God");
+  assert.equal(ask("prayer:unlocks-bypass", { player: without, bypass: false }).bypass, false);
+  assert.equal(ask("prayer:zeal-replaces-piety", { player: without, replaces: false }).replaces, false);
+});

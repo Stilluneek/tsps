@@ -34,7 +34,9 @@ const plural = (count) => `${count} charge${count === 1 ? "" : "s"}`;
 // ---------------------------------------------------------------- Zeal
 
 function syncZeal({ player }) {
-  player.getPacketSender().sendVarbit(ZEAL_UNLOCKED_VARBIT, player.getAttribute(ZEAL_UNLOCKED_ATTRIBUTE) === true ? 1 : 0);
+  // The horn's unlock, or one a mode hands out (Grid Master's Grimoire): PrayerHandler asks both.
+  const zeal = core?.PrayerHandler?.zealReplacesPiety?.(player) ?? player.getAttribute(ZEAL_UNLOCKED_ATTRIBUTE) === true;
+  player.getPacketSender().sendVarbit(ZEAL_UNLOCKED_VARBIT, zeal ? 1 : 0);
 }
 
 /** Wiki transcript: the horn's Inspect points the player at Camelot. */

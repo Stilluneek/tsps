@@ -29,6 +29,7 @@ takes a listed tile's own `trigger`, `any` or `parts` in place of `tile-triggers
   another (The Enchanted Key after Making History). As shipped, on; the seven tiles whose reward
   was a quest (9, 12, 19, 29, 34, 40) give a "Placeholder reward" that does nothing, to be
   replaced. A placeholder claimed stays claimed when the reward is changed later.
+- **Grimoire** gives every prayer, as the Wiki's Grimoire (Grid Master) says (`gridPrayers` on the grimoire effect): Chivalry, Piety, Rigour, Augury and Preserve, the Royal Titans' Deadeye and Mystic Vigour, and (ours) the Fractured Archive's Zeal in Piety's place. The Prayer level still counts.
 - `autoComplete: { diaries, combatTasks }` completes every achievement diary task and every combat
   achievement up to that tier (`easy`, `medium`, `hard`, `elite`; combat tasks also `master` and
   `grandmaster`) at each login, silently (`diary:complete-tiers`, `combat-achievements:complete-tiers`).
