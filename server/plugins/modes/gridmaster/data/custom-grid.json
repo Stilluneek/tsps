@@ -14,7 +14,15 @@
   "autoComplete": { "diaries": "medium", "combatTasks": "medium" },
   "tiles": {
     "9": {
-      "_note": "Filler: this tile gave While Guthix Sleeps (auto-complete), which allQuests already does. Replace the reward.",
+      "_note": "Filler: this tile gave While Guthix Sleeps (auto-complete), which allQuests already does. Replace the reward. The task is a Hueycoatl kill, not the 2025 tile's rare drop from it.",
+      "name": "Kill the Hueycoatl",
+      "trigger": {
+        "kind": "kill",
+        "npcs": [
+          "The Hueycoatl"
+        ],
+        "count": 1
+      },
       "rewards": [
         {
           "name": "Placeholder reward",
@@ -145,6 +153,17 @@
           "from": "+1 All Combat Masteries"
         }
       ]
+    },
+    "28": {
+      "_note": "Was \"Obtain a rare drop from Vorkath\": now any Vorkath kill, its reward the cache's.",
+      "name": "Kill Vorkath",
+      "trigger": {
+        "kind": "kill",
+        "npcs": [
+          "Vorkath"
+        ],
+        "count": 1
+      }
     },
     "29": {
       "_note": "Catch a Sunlight Moth barehanded: Hunter Rumour Choice (ours, a grid perk: Perks.GridMaster answers hunter:rumour-choice, which skills/hunter/Rumours.Hunter asks before rolling a rumour), in place of the Dragon Slayer II auto-complete that allQuests already does. The task is narrowed to a sunlight moth (the 2025 tile took a moonlight moth too).",

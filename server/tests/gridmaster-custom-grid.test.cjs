@@ -75,8 +75,8 @@ test("the task engine takes the custom tile's trigger in place of tile-triggers.
   assert.equal(catalog.tiles.length, shipped.tiles.length);
   assert.deepEqual(catalog.tiles.find((tile) => tile.tile === 3).trigger, { kind: "chop-logs", count: 50 });
   const own = Data.tileTriggers(Data.readCustom()).tiles;
-  const own_ = (tile) => tile.tile !== 26 && tile.tile !== 29;
-  assert.deepEqual(own.filter(own_), shipped.tiles.filter(own_), "the shipped file changes only tiles 26's and 29's tasks");
+  const own_ = (tile) => ![9, 26, 28, 29].includes(tile.tile);
+  assert.deepEqual(own.filter(own_), shipped.tiles.filter(own_), "the shipped file changes only tiles 9's, 26's, 28's and 29's tasks");
   assert.deepEqual(own.find((tile) => tile.tile === 26), { tile: 26, name: "Kill Brutus", trigger: { kind: "kill", npcs: ["Brutus", "Demonic Brutus"], count: 1 }, any: undefined, parts: undefined });
 });
 
@@ -213,6 +213,18 @@ test("the shipped file: the tiles that gave quests give a placeholder reward tha
     assert.equal(choice.icon, 6199, `${key}: the mystery box's picture`);
     assert.match(choice.message, /hasn't been chosen yet/);
   }
+});
+
+test("the shipped file: the Vorkath and Hueycoatl tiles are a kill, not a rare drop", () => {
+  const tiles = Data.tileTriggers(Data.readCustom()).tiles;
+  for (const [tile, name, npc] of [[28, "Kill Vorkath", "Vorkath"], [9, "Kill the Hueycoatl", "The Hueycoatl"]]) {
+    const entry = tiles.find((each) => each.tile === tile);
+    assert.equal(entry.name, name);
+    assert.deepEqual(entry.trigger, { kind: "kill", npcs: [npc], count: 1 });
+  }
+  const grid = Data.applyCustom(base(), Data.readCustom());
+  assert.equal(grid.tiles[28].name, "Kill Vorkath");
+  assert.equal(grid.tiles[28].bitcount, false, "counted by kills");
 });
 
 test("the shipped file: TzTok-Jad's tile (once a placeholder) gives a piece of the Thorns set, as the Inferno's does", () => {
