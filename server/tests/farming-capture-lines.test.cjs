@@ -436,3 +436,14 @@ test('a can dropped on a well is refused with its message box and stays empty', 
     assert.equal(f.boxes.length, 1, 'the refusal is a message box');
     assert.deepEqual([f.names(), f.anims, f.sounds, f.said], [['Watering can'], [], [], []]);
 });
+
+test('an empty plant pot from a shop is filled from an empty patch with a trowel, as the sapling\'s returned pot is', t => {
+    for (const pot of ['Empty plant pot', 'Plant pot']) {
+        const f = fixture(t, 'HERB', ['Gardening trowel', pot]);
+        f.state.weeds = 0;
+        f.use(pot);
+        ticks(2);
+        assert.equal(f.player.getInventory().contains(Data.itemId(pot)), false, pot);
+        assert.equal(f.player.getInventory().contains(Data.itemId('Filled plant pot')), true, `${pot} filled`);
+    }
+});

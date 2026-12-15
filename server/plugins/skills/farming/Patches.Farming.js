@@ -1170,7 +1170,8 @@ function itemOnObject(event) {
         if (!hasLevel(player, SCARECROW_LEVEL, "scarecrow")) return;
         player.getInventory().deleteNumber(id, 1); state.scarecrow = true;
         core.PluginManager.emitCustomEvent("farming:scarecrow", { player, patch });
-    } else if (id === Data.itemId("Plant pot")) fillPlantPot(player, patch, state, id);
+    // The pot the farming shops sell and pottery makes is the "Empty plant pot"; "Plant pot" is the one a sapling leaves.
+    } else if (id === Data.itemId("Plant pot") || id === Data.itemId("Empty plant pot")) fillPlantPot(player, patch, state, id);
     else player.sendMessage("Nothing interesting happens.");
     syncPatch(player, patch);
 }
