@@ -67,7 +67,7 @@ test("the box, then 'Yeah I'm fearless!' enters the tunnels", async (t) => {
   assert.deepEqual(prompt.options, ["Yeah I'm fearless!", "No way, that looks scary!"]);
   await f.answer(1);
   assert.equal(f.p.getLocation().getZ(), 0, "down in the tunnels");
-  assert.ok(f.p.getLocation().getY() > 9600);
+  assert.deepEqual([f.p.getLocation().getX(), f.p.getLocation().getY()], [3551, 9694], "ours: in front of the chest");
 });
 
 test("'No way, that looks scary!' stays in the crypt", async (t) => {
