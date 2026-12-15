@@ -220,6 +220,10 @@
     "39": {
       "_note": "Was \"Check a grown Fruit Tree\": now any tree planted in any tree patch (fruit, regular, hardwood, and the calquat, celastrus, redwood, spirit and crystal trees), its reward the cache's.",
       "name": "Plant any kind of tree",
+      "details": {
+        "Any tree patch": ["Regular, fruit or hardwood trees, or a calquat, celastrus, redwood, spirit or crystal tree."],
+        "Just plant it": ["It doesn't need to grow or stay healthy."]
+      },
       "trigger": {
         "kind": "plant",
         "patches": ["TREE", "FRUIT_TREE", "HARDWOOD_TREE", "CALQUAT", "CELASTRUS", "REDWOOD", "SPIRIT_TREE", "CRYSTAL_TREE"],
