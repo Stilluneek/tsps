@@ -85,6 +85,8 @@ export class ShopManager {
     private static readonly SCROLL_INTERFACE_ID = 29995;
     private static readonly MAX_SHOP_ITEMS = 1000;
     private static readonly MAX_ACTION_AMOUNT = 5000;
+    /** Buy X / Sell X: an op the client's patched shop scripts add (client/rs/cs2/shopBuySellX.ts). */
+    public static readonly X_OP = 7;
     /** What a shop without the Wiki's rates pays, of the item's price (the legacy core shops). */
     private static readonly SALES_TAX = 0.85;
     private static readonly BLOOD_MONEY_SHOP_IDS = [13, 14, 27];
@@ -388,6 +390,9 @@ export class ShopManager {
         const amount = this.actionAmount(packet.buttonNum, option) ??
             (packet.groupId === this.MAIN_INTERFACE_ID && packet.buttonNum === 1 && !option && selected > 0 ? selected : null);
         const examine = packet.buttonNum === 10 || option === "examine";
+        // Ours: op 7 is Buy X / Sell X (the client's shop scripts add it), which asks how many.
+        const askAmount = packet.buttonNum === this.X_OP || /^(?:buy|sell)[ -]x$/.test(option);
+        const kind = askAmount ? "x" : amount != null ? "buy_sell" : "value";
 
         if (packet.groupId === this.MAIN_INTERFACE_ID && packet.childId === 16) {
             const slot = packet.slot - 1;
@@ -400,7 +405,7 @@ export class ShopManager {
                 examineItem(player, item.itemId, item.amount);
             } else {
                 this.handleItemContainerAction(player, {
-                    kind: amount != null ? "buy_sell" : "value",
+                    kind,
                     containerId: this.ITEMS_INTERFACE_ID,
                     slot,
                     itemId: item.itemId,
@@ -417,7 +422,7 @@ export class ShopManager {
                 examineItem(player, item.getId(), item.getAmount());
             } else {
                 this.handleItemContainerAction(player, {
-                    kind: amount != null ? "buy_sell" : "value",
+                    kind,
                     containerId: this.INVENTORY_INTERFACE_ID,
                     slot: packet.slot,
                     itemId: item.getId(),
@@ -572,9 +577,11 @@ export class ShopManager {
             // int 0 (no highlighted item, no extra "Buy N"); the boolean adds "Buy 50", which
             // only the infinite-stock shops leave out (Farming Supplies, The Pandemonium).
             .sendInterfaceScript(1074, [inventoryId, this.title(shop.definition.getName()), -1, 0, this.offersBuyFifty(shop.definition.getId()) ? 1 : 0])
-            .sendInterfaceFlagsRange((this.MAIN_INTERFACE_ID << 16) | 16, 0, 299, 1662)
+            // Ops 1-6, 9 and 10, and ours, 7 (Buy X).
+            .sendInterfaceFlagsRange((this.MAIN_INTERFACE_ID << 16) | 16, 0, 299, 1662 | (1 << this.X_OP))
             .sendInterfaceScript(149, [this.SIDE_INTERFACE_ID << 16, 93, 4, 7, 0, -1, "Value", "Sell 1", "Sell 5", "Sell 10", "Sell 50"])
-            .sendInterfaceFlagsRange(this.SIDE_INTERFACE_ID << 16, 0, 27, 1086)
+            // Ops 1-5 and 10, and ours, 7 (Sell X).
+            .sendInterfaceFlagsRange(this.SIDE_INTERFACE_ID << 16, 0, 27, 1086 | (1 << this.X_OP))
             .sendItemContainer(player.getInventory(), this.INVENTORY_INTERFACE_ID);
         player.getSession().sendClientPacket(encodeShopOpen(
             String(shop.definition.getId()), this.title(shop.definition.getName()),

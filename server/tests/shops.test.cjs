@@ -761,3 +761,25 @@ test("the rotten tomato crates' Buy opens Pelters' Veg Stall", () => {
   hooks.get("Crate").Buy({ player });
   assert.deepEqual(opened, [[player, PELTERS]]);
 });
+
+test("Buy X and Sell X (op 7) ask how many, then buy or sell that many", () => {
+  const player = openShop();
+  let pending = null;
+  player.setEnteredAmountAction = (action) => { pending = action; };
+  ShopManager.handleWidgetAction(player, {
+    groupId: ShopManager.MAIN_INTERFACE_ID, childId: 16, buttonNum: ShopManager.X_OP, slot: 1, itemId: BRONZE_AXE,
+  });
+  assert.equal(player.getInventory().getAmount(BRONZE_AXE), 0, "nothing bought before the amount");
+  assert.ok(pending, "Buy X asks how many");
+  pending.execute(2);
+  assert.equal(player.getInventory().getAmount(BRONZE_AXE), 2);
+
+  pending = null;
+  const slot = player.getInventory().getItems().findIndex((item) => item?.getId() === BRONZE_AXE);
+  ShopManager.handleWidgetAction(player, {
+    groupId: ShopManager.SIDE_INTERFACE_ID, childId: 0, buttonNum: 0, option: "Sell X", slot,
+  });
+  assert.ok(pending, "Sell X (by its name too) asks how many");
+  pending.execute(1);
+  assert.equal(player.getInventory().getAmount(BRONZE_AXE), 1);
+});
