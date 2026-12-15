@@ -132,7 +132,7 @@ A spent node turns into its depleted version (the next id). Rooms are stocked as
 
 XP and shards are the Wiki's, from each node's page, and match the captures. XP is 10 Mining, Woodcutting or Fishing per yield and 1 Farming per linum or grym leaf (the stat deltas in 1001295, and 16 times that on Leagues worlds in 1000629). Each yield has a 1/3 chance of 10-30 shards; the captures found shards on 212 of 571 yields, all between 10 and 30.
 
-Endless Harvest (ours; Demonic Pacts' version, or a Grid Master perk) works on the deposits, phren roots and fishing spots: each yield gives two, with the second's XP, into the inventory (the Gauntlet's resources are never banked), and the node never runs out (`gathering:carried-catch`, `gathering:deplete-node`). Linum and grym leaves are Farming, which the relic doesn't cover. Gauntlet crystal armour, weapons and tools need no levels to wear (Wiki).
+Endless Harvest (ours; Demonic Pacts' version, or a Grid Master perk) works on the deposits, phren roots and fishing spots: each yield gives two, with the second's XP, into the inventory (the Gauntlet's resources are never banked), and the node never runs out (`gathering:carried-catch`, `gathering:deplete-node`). Linum is Farming but counts too, so the run is consistent; grym leaves (one a root) don't. Gauntlet crystal armour, weapons and tools need no levels to wear (Wiki).
 
 Not covered: the `tracking_fish_caught` / `tracking_logs_chopped` varps the captures bump per yield. The response to clicking with a full inventory isn't captured, so it uses the same channel as the mid-gathering stop.
 

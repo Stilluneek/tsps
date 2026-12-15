@@ -46,7 +46,8 @@ const RESOURCES = {
   },
   linum: {
     ids: { regular: 36072, corrupted: 35975 }, size: 1, harvests: 3, item: "linum", tool: null,
-    skill: "FARMING", animation: { regular: 2282, corrupted: 2282 },
+    // Ours: Endless Harvest covers linum too, though it is Farming, like the run's other nodes.
+    skill: "FARMING", harvest: true, animation: { regular: 2282, corrupted: 2282 },
     xp: 1, sound: { yield: 2581 },
     start: null, gained: "You pick some fibre from the plant.",
     full: "Your inventory is too full to hold any more fibre.", spent: null,
@@ -279,11 +280,12 @@ function playYieldSounds(player, resource) {
 }
 
 /**
- * Whether the node stays for this gatherer: `gathering:deplete-node` { player, skill, handled },
- * which Demonic Pacts' Endless Harvest answers for its skills (Mining, Woodcutting, Fishing).
+ * Whether the node stays for this gatherer: `gathering:deplete-node` { player, skill, harvest, handled },
+ * which Demonic Pacts' Endless Harvest answers for its skills (Mining, Woodcutting, Fishing), or
+ * for any skill with `harvest` (the Gauntlet's linum).
  */
-function endlessNode(player, skill) {
-  const request = { player, skill, handled: false };
+function endlessNode(player, skill, harvest = false) {
+  const request = { player, skill, harvest, handled: false };
   Shared.api()?.emitCustomEvent?.("gathering:deplete-node", request);
   return request.handled === true;
 }
@@ -329,14 +331,15 @@ function gather(run, player, object, random = run.random) {
     if (--player.__gauntletCooldown > 0) return true;
     player.__gauntletCooldown = YIELD_TICKS;
     const skill = Skill[resource.skill];
-    if (!endlessNode(player, skill)) node.__gauntletLeft--;
+    const harvest = resource.harvest === true;
+    if (!endlessNode(player, skill, harvest)) node.__gauntletLeft--;
     const last = node.__gauntletLeft <= 0;
     if (!last) player.performAnimation(animation);
     player.getInventory().adds(item, 1);
     player.sendMessage(resource.gained);
     player.getSkillManager().addExperiences(skill, resource.xp);
     // Endless Harvest doubles it (with the extra's XP), into the inventory: never banked.
-    Shared.api()?.emitCustomEvent?.("gathering:carried-catch", { player, skill, itemId: item, amount: 1, xp: resource.xp });
+    Shared.api()?.emitCustomEvent?.("gathering:carried-catch", { player, skill, itemId: item, amount: 1, xp: resource.xp, harvest });
     player.getInventory().refreshItems();
     rollShards(player, items, random);
     playYieldSounds(player, resource);

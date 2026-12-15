@@ -202,3 +202,18 @@ test("starting combat without stepping cancels Endless Harvest before a relocate
   await ticks(f, 8);
   assert.equal(catches(f, item), before);
 });
+
+test("other gatherers' nodes (the Gauntlet's): the relic's skills, and any skill marked harvest (linum)", (t) => {
+  const f = pactsCharacter(t, { 0: 1 });
+  const { Skill, ItemIdentifiers: I } = core;
+  const emit = (name, payload) => { PM.emitCustomEvent(name, payload); return payload; };
+  assert.equal(emit("gathering:deplete-node", { player: f.player, skill: Skill.MINING, handled: false }).handled, true, "ore");
+  assert.equal(emit("gathering:deplete-node", { player: f.player, skill: Skill.FARMING, handled: false }).handled, false, "grym");
+  assert.equal(emit("gathering:deplete-node", { player: f.player, skill: Skill.FARMING, harvest: true, handled: false }).handled, true, "linum");
+  emit("gathering:carried-catch", { player: f.player, skill: Skill.FARMING, itemId: I.LINUM_TIRINUM, amount: 1, xp: 1 });
+  assert.equal(f.player.getInventory().getAmount(I.LINUM_TIRINUM), 0, "Farming isn't doubled");
+  emit("gathering:carried-catch", { player: f.player, skill: Skill.FARMING, itemId: I.LINUM_TIRINUM, amount: 1, xp: 1, harvest: true });
+  assert.equal(f.player.getInventory().getAmount(I.LINUM_TIRINUM), 1, "the extra linum, in the inventory");
+  const none = pactsCharacter(t, {});
+  assert.equal(emit("gathering:deplete-node", { player: none.player, skill: Skill.FARMING, harvest: true, handled: false }).handled, false, "no relic");
+});

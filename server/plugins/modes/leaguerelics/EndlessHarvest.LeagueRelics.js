@@ -68,11 +68,12 @@ function gather(request) {
 }
 
 /**
- * `gathering:carried-catch` (Tempoross's harpoonfish, the Gauntlet's ore, bark and fish): the doubled catch, kept in the inventory where it
+ * `gathering:carried-catch` (Tempoross's harpoonfish, the Gauntlet's ore, bark, fish and linum; `harvest`
+ * covers a skill the relic otherwise doesn't): the doubled catch, kept in the inventory where it
  * fits, never banked, with the extra's XP.
  */
-function carriedCatch({ player, skill, itemId, amount, xp }) {
-  if (!harvested(skill) || !active(player)) return;
+function carriedCatch({ player, skill, itemId, amount, xp, harvest }) {
+  if (!(harvest || harvested(skill)) || !active(player)) return;
   const extra = amount * (effect.multiplier - 1);
   const placed = Math.max(0, Math.min(extra, player.getInventory().getAddableAmount(new core.Item(itemId, extra))));
   if (placed <= 0) return;
@@ -94,9 +95,12 @@ function endless(request) {
   if (effect.endlessLeagues.includes(Common.relicLeague(request.player, effect.key))) request.handled = true;
 }
 
-/** `gathering:deplete-node` { player, skill }: a node of another gatherer (the Gauntlet's) stands, for the relic's skills. */
+/**
+ * `gathering:deplete-node` { player, skill, harvest }: a node of another gatherer (the Gauntlet's) stands,
+ * for the relic's skills, or any skill when `harvest` says the relic covers it (the Gauntlet's linum).
+ */
 function endlessNode(request) {
-  if (harvested(request.skill)) endless(request);
+  if (request.harvest || harvested(request.skill)) endless(request);
 }
 
 module.exports = function attach(api) {
