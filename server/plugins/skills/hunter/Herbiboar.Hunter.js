@@ -71,6 +71,7 @@ function search(player, object, start) {
     hunts.set(player, state); H.players.add(player);
     player.sendMessage("Closer inspection reveals tracks leading away from you.");
     next(player, state);
+    state.auto = H.tick + 1;
   } else if (hunt && !hunt.end && hunt.next && near(hunt.next.slice(1), loc)) {
     player.getPacketSender().sendVarbit(hunt.used.at(-1), hunt.direction);
     player.getPacketSender().sendVarbit(5767, hunt.used.length);
@@ -78,6 +79,7 @@ function search(player, object, start) {
     if (hunt.node.startsWith("end") || hunt.node.startsWith("start")) {
       hunt.end = data.ends[hunt.node.startsWith("end") ? Number(hunt.node.slice(3)) : [7, 2, 1, 0, 6][Number(hunt.node.slice(5))]];
       player.getPacketSender().sendVarbit(5766, data.ends.indexOf(hunt.end) + 1);
+      hunt.auto = H.tick + 1;
     } else {
       if (C.roll(1, 100) === 1) { clear({ player }); player.sendMessage("The creature has confused you with its tracks. Start again."); }
       else {
@@ -87,9 +89,29 @@ function search(player, object, start) {
         const fossil = trailFind(player);
         if (fossil && !C.exchange(player, [], [fossil])) C.drop(player, [fossil], player.getLocation());
         next(player, hunt);
+        hunt.auto = H.tick + 1;
       }
     }
   } else player.sendMessage("Nothing seems to be out of place here.");
+}
+
+/**
+ * Ours: the trail follows itself. After each step the player walks to the next track and inspects
+ * it, and at the trail's end walks to the tunnel and kicks it; harvesting stays a click. Walking
+ * away (any other route) or the creature's confusing tracks stop it, as a click would.
+ */
+function trailObject(player, point, wanted) {
+  const location = new H.core.Location(point[0], point[1], 0);
+  return H.core.MapObjects.getObjectsAt(location, player.getPrivateArea())
+    .find((object) => (H.core.CacheDefinitions.getObject(object.getId())?.actions ?? []).includes(wanted)) ?? null;
+}
+
+function autoFollow(player, hunt) {
+  if (hunts.get(player) !== hunt || hunt.npc || !C.active(player) || player.busy() || H.actions.has(player)) return;
+  const object = hunt.end ? trailObject(player, hunt.end, "Attack") : hunt.next ? trailObject(player, hunt.next.slice(1), "Inspect") : null;
+  if (!object) return;
+  const act = hunt.end ? attack : inspect;
+  player.getMovementQueue().walkToObject(object, { execute: () => act({ player, object }) }, 0);
 }
 
 /** A trail step's side find: the drift-net fossil table at 7x, numulite up to 24 (Wiki). */
@@ -163,10 +185,13 @@ function harvest({ player, npc }) {
 function process() {
   for (const [player, hunt] of hunts) {
     if (H.tick >= hunt.due || hunt.area !== player.getPrivateArea() || !C.active(player)) clear({ player });
-    else if (hunt.npc && !hunt.leaving && H.tick >= hunt.stun) {
+    else if (hunt.auto != null && H.tick >= hunt.auto) {
+      hunt.auto = null;
+      autoFollow(player, hunt);
+    } else if (hunt.npc && !hunt.leaving && H.tick >= hunt.stun) {
       hunt.npc.performAnimation(new H.core.Animation(C.ANIM.HERBI_STUN));
       hunt.stun = H.tick + 4;
     }
   }
 }
-module.exports = { inspect, attack, harvest, clear, process, experience, herb, data, trailFind };
+module.exports = { inspect, attack, harvest, clear, process, experience, herb, data, trailFind, autoFollow, trailObject };
