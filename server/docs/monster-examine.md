@@ -600,3 +600,14 @@ while browsing, preserving the existing lazy preview pool.
 The generic custom-list options `groupActions` and `rowActions.groupLabel` let
 collapsed groups declare their own server operations and button captions.
 Expansion stays local; Find variants transmits the server-owned group row ID.
+
+## Normal and boosted rates
+
+The switch at the right of the status line shows the drops at **Boosted rates** (the default)
+or **Normal rates**. Boosted rates are the roller's own multipliers for the viewer, asked without
+rolling (`npc-drops:boosts` { player, npc, npcId, multiplier(entry, tertiary) } in NpcDrops): the
+boss rare multiplier and `npc-drops:chance` rules on every row (a league's or Grid Master's boosted
+drops) and the `npc-drops:tertiary-chance` rules on tertiary rows (ring of wealth clues, on-task
+mossy keys). A boosted rate is green, its Drop info gives the base rate, and the caption shows the
+player's drop boost (`drops:boost-profile`, Grid Master's x8). This world loads the plugin from the
+checkout (`MonsterExamine.plugin.js`) and the client plugin is on by default.

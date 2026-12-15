@@ -231,3 +231,20 @@ test('clues form a semantic folder without hiding unrelated tertiary rewards', (
   assert.equal(rows.find(row => row.icon === 13501).parentId, undefined);
   assert.equal(clues.panel.rate, '');
 });
+
+test('boosted rates: each row takes the viewer\'s multiplier (tertiary rules on tertiary rows), capped at 1/1', () => {
+  const source = { table: { entries: [{ item_id: 1, name: 'Rare', weight: 1, out_of: 512 }, { item_id: 2, name: 'Bones', always: true, quantity: [1] }],
+    tertiary: [{ item_id: 3, name: 'Mossy key', weight: 1, out_of: 150 }, { item_id: 4, name: 'Common', weight: 1, out_of: 2 }] } };
+  const seen = [];
+  const boost = (entry, tertiary) => { seen.push([entry.name, tertiary]); return entry.name === 'Rare' ? 8 : tertiary ? 2 : 1; };
+  const rate = (rows, name) => rows.find(row => row.name === name)._rate;
+  const base = buildDrops(source, names).rows;
+  const boosted = buildDrops(source, names, boost);
+  assert.equal(rate(boosted.rows, 'Rare'), 8 / 512);
+  assert.equal(rate(boosted.rows, 'Mossy key'), 1 / 75);
+  assert.equal(rate(boosted.rows, 'Common'), 1, 'capped at 1/1');
+  assert.equal(rate(base, 'Rare'), 1 / 512, 'no boost: the base rate');
+  assert.ok(!seen.some(([name]) => name === 'Bones'), 'an always drop is not boosted');
+  assert.match(boosted.rows.find(row => row.name === 'Rare').panel.rate, /9fe870/, 'a boosted rate is green');
+  assert.match(boosted.note, /Your chances/);
+});

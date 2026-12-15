@@ -4,6 +4,9 @@ const { combatFacts, summary } = require('./monsterexamine/Facts.MonsterExamine'
 const { canOpen, BESTIARY_GROUP_ID } = require('./monsterexamine/Access.MonsterExamine');
 const lastRequest = new WeakMap();
 const viewed = new WeakMap();
+// The window's last subject, to redraw it when the rates switch; and who chose normal rates.
+const views = new WeakMap();
+const normalRates = new WeakSet();
 const REQUEST_INTERVAL_MS = 500;
 // Cache toplevel_mainmodal_background: -3 makes the native mount fill its
 // available area in Resizable, while Fixed retains the cache's 512x334 pane.
@@ -33,7 +36,10 @@ function show(api, player, npc, definition, dropNpc = npc) {
   const npcId = definition.getId();
   const query = { player, npc: dropNpc, npcId, source: null };
   api.emitCustomEvent('npc-drops:describe', query);
-  const display = buildDrops(query.source, id => api.core.ItemDefinition.forId(id).getName());
+  const boosted = !normalRates.has(player);
+  const boosts = { player, npc: dropNpc, npcId, multiplier: null };
+  if (boosted) api.emitCustomEvent('npc-drops:boosts', boosts);
+  const display = buildDrops(query.source, id => api.core.ItemDefinition.forId(id).getName(), boosts.multiplier);
   const rows = groupRows(display.rows);
   const parts = splitRows(rows);
   const lines = combatFacts(api.core, player, npc, definition);
@@ -59,7 +65,9 @@ function show(api, player, npc, definition, dropNpc = npc) {
   player.getFrameUpdater().clear(Layout.uid(Layout.C.INPUT));
   sender.sendString('', Layout.uid(Layout.C.INPUT));
   Layout.DATA_COMPONENTS.forEach((component, index) => sender.sendString(JSON.stringify(parts[index] ?? []), Layout.uid(component)));
+  sender.sendString(ratesLabel(api, player, boosted), Layout.uid(Layout.C.RATES_TEXT));
   viewed.set(player, npcId);
+  views.set(player, { npc, definition, dropNpc });
   if (bestiaryAvailable) api.emitCustomEvent('bestiary:view', { player, npcId });
 }
 function openDefinition(api, event) {
@@ -91,7 +99,24 @@ function navigation(api, event) {
   }
   event.handled = true;
 }
-function forget({ player }) { lastRequest.delete(player); viewed.delete(player); }
+/** The switch's caption: the rates shown, and with boosts the player's drop boost (Grid Master's x8). */
+function ratesLabel(api, player, boosted) {
+  if (!boosted) return 'Normal rates';
+  const profile = { player, rows: null, multiplier: 1 };
+  api.emitCustomEvent('drops:boost-profile', profile);
+  return profile.rows && profile.multiplier > 1 ? `<col=9fe870>Boosted rates</col> x${profile.multiplier}` : '<col=9fe870>Boosted rates</col>';
+}
+/** Switch rates: the same window redrawn with normal or boosted chances. */
+function switchRates(api, event) {
+  const { player } = event;
+  if (event.handled || player.getInterfaceId() !== Layout.GROUP_ID) return;
+  const view = views.get(player);
+  if (!view) return;
+  if (normalRates.has(player)) normalRates.delete(player); else normalRates.add(player);
+  show(api, player, view.npc, view.definition, view.dropNpc);
+  event.handled = true;
+}
+function forget({ player }) { lastRequest.delete(player); viewed.delete(player); views.delete(player); }
 module.exports = {
   name: 'MonsterExamine',
   category: '@ Ghost Plugins @',
@@ -101,8 +126,9 @@ module.exports = {
     api.onCustomEvent('world:npc-examine', examine.bind(null, api));
     api.onCustomEvent('monster-examine:open-definition', openDefinition.bind(null, api));
     api.onInterfaceActionButton(Layout.BESTIARY_COMPONENTS.map(Layout.uid), navigation.bind(null, api));
+    api.onInterfaceActionButton(Layout.RATE_COMPONENTS.map(Layout.uid), switchRates.bind(null, api));
     api.onPlayerLogout(forget);
     api.onPlayerDisconnect(forget);
   },
-  _test: { examine, combatFacts, openDefinition, navigation, Layout, MAINMODAL_BACKGROUND_SCRIPT, EXPANDED_MODAL_SIZE },
+  _test: { examine, combatFacts, openDefinition, navigation, switchRates, ratesLabel, Layout, MAINMODAL_BACKGROUND_SCRIPT, EXPANDED_MODAL_SIZE },
 };

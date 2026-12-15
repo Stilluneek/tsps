@@ -1259,6 +1259,24 @@ function describeDrops(event) {
   });
 }
 
+/**
+ * "npc-drops:boosts" { player, npc, npcId, multiplier }: how much likelier each row of this NPC's
+ * table is for this player right now, asked without rolling (Monster Examine's boosted rates).
+ * `multiplier(entry, tertiary)` is the roller's own: the boss rare multiplier and the
+ * npc-drops:chance rules on every row, and the npc-drops:tertiary-chance rules on tertiary rows.
+ */
+function describeBoosts(event) {
+  ensureDropsLoaded?.();
+  if (!event?.player) return;
+  const table = tableForNpc(event.npcId, event.player, event.npc);
+  const chance = chanceRules(event.player, event.npc, sourceName(event.npc, event.npcId));
+  const tertiary = tertiaryRules(event.player, event.npc);
+  event.multiplier = (entry, isTertiary = false) => {
+    const multiplier = entryMultiplier(table, entry, chance) * (isTertiary ? rulesMultiplier(entry, tertiary) : 1);
+    return Number.isFinite(multiplier) && multiplier > 0 ? multiplier : 1;
+  };
+}
+
 function dropFor(player, npc, npcId, location, damagers = []) {
   const table = tableForNpc(npcId, player, npc);
   if (!itemOnGroundManager) {
@@ -1421,6 +1439,7 @@ module.exports = {
     };
     ensureDropsLoaded = ensureDrops;
     api.onCustomEvent("npc-drops:describe", describeDrops);
+    api.onCustomEvent("npc-drops:boosts", describeBoosts);
     api.onCustomEvent("npc-drops:extra-rolls", extraRolls);
     api.onCustomEvent("npc-drops:table-rolls", tableRolls);
     api.onCustomEvent("npc-drops:roll-shared", rollSharedRequest);

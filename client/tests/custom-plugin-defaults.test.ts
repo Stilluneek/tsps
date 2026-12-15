@@ -6,7 +6,9 @@ import { TouchControlsPlugin } from "../game/plugins/touchcontrols/TouchControls
 import { VoiceChatPlugin } from "../game/plugins/voice/VoiceChatPlugin";
 
 // Plugins RuneLite does not have are a choice: listed under Plugins and off until turned on.
-const stillOn = [ExitGuardPlugin, MonsterExaminePlugin, TouchControlsPlugin, VoiceChatPlugin]
+// This world turns Monster Examine on (its drops at normal or boosted rates).
+assert.equal(MonsterExaminePlugin.descriptor.enabledByDefault, true);
+const stillOn = [ExitGuardPlugin, TouchControlsPlugin, VoiceChatPlugin]
     .filter((plugin) => plugin.descriptor.enabledByDefault !== false || plugin.descriptor.hidden === true)
     .map((plugin) => plugin.descriptor.name);
 assert.deepEqual(stillOn, []);
