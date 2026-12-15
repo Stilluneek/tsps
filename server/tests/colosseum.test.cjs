@@ -78,6 +78,7 @@ function fakeApi() {
     core: PluginManager.getCoreApi(),
     persistAttribute() {},
     onObjectInteraction: (name, actions) => { hooks.objects[name] = { ...(hooks.objects[name] ?? {}), ...actions }; },
+    onObjectSecondClick: () => {},
     onBeforeObjectInteraction: (handler) => (hooks.beforeObject ??= []).push(handler),
     onNpcInteraction: (name, actions) => { hooks.npcs[name] = actions; },
     onNpcRoute: (handler) => (hooks.npcRoute ??= []).push(handler),
@@ -426,6 +427,9 @@ test("the teleport list's Fight Sol Heredit starts a run at wave 12, its loot al
   const again = { player, handled: false };
   Lobby.solOnly(again);
   assert.equal(again.started, false);
+  const rows = [];
+  Lobby.tunnelActions({ rows });
+  assert.deepEqual(rows, [{ id: 50751, op: 2, from: [1810, 9506, 0], actionLabel: 'Fight Sol Heredit' }], "the tunnel's own option");
 });
 
 test('Start-wave before wave 1 keeps prayers on and sets busy one tick after opening', (t) => {

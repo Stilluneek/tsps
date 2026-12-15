@@ -635,9 +635,20 @@ function useLoc(event) {
   if (play(event.player, event.object, event.clickType)) event.handled = true;
 }
 
+/**
+ * "map-warps:extra-actions" { rows }: other plugins' own right-click options on a world loc placement
+ * ({ id, op, from: [x, y, z], actionLabel }), sent with the warps' (the Fight Cave's Fight TzTok-Jad). Their
+ * plugin answers the click and its "object:menu-options".
+ */
+function extraMenuActions() {
+  const request = { rows: [] };
+  pluginApi.emitCustomEvent("map-warps:extra-actions", request);
+  return request.rows;
+}
+
 function sendWarpMenuActions({ player }) {
   if (!player.getSession?.() || !player.getPacketSender()?.sendContentData) return;
-  const rows = warpMenuActions();
+  const rows = [...warpMenuActions(), ...extraMenuActions()];
   // Content packets have a 65,535-byte frame. Publish the list in bounded batches.
   for (let start = 0; start < Math.max(rows.length, 1); start += 250) {
     player.getPacketSender().sendContentData("server", [{

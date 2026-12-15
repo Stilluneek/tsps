@@ -30,7 +30,7 @@ before(async () => {
     },
     spawnNpc: (definition) => spawnNpc(definition),
     onObjectFirstClick: (id, handler) => { hooks.enter = hooks.enter ?? handler; },
-    onObjectSecondClick: (id, handler) => { hooks.leave = handler; },
+    onObjectSecondClick: (id, handler) => { if (id === core.ObjectIdentifiers.CAVE_ENTRANCE_45) hooks.leave = handler; },
     onPlayerBeforeDeath: (handler) => {
       const earlier = hooks.beforeDeath;
       hooks.beforeDeath = (event) => { earlier?.(event); handler(event); };
@@ -907,6 +907,10 @@ test("the teleport list's Fight TzTok-Jad starts a run at wave 63; not while one
   Plugin.jadOnly(again);
   assert.deepEqual([again.handled, again.started], [true, false]);
   assert.equal(player.messages.at(-1), "You're already in the Fight Cave.");
+  hooks.leave({ player });
+  // The entrance's own second option does the same.
+  Plugin.enterForJad({ player });
+  assert.equal(player.attributes['tzhaar:fight-cave-wave'], 63);
   hooks.leave({ player });
 });
 

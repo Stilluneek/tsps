@@ -74,6 +74,24 @@ function solOnly(request) {
   });
 }
 
+/** The lobby's tunnel, and its own second option: Sol Heredit alone. */
+const TUNNEL_PLACEMENT = [1810, 9506, 0];
+const SOL_ONLY_OP = 2;
+const SOL_ONLY_LABEL = "Fight Sol Heredit";
+
+function tunnelActions({ rows }) {
+  rows.push({ id: TUNNEL_ID, op: SOL_ONLY_OP, from: TUNNEL_PLACEMENT, actionLabel: SOL_ONLY_LABEL });
+}
+
+function labelTunnel({ object, options }) {
+  if (object.getId() === TUNNEL_ID) options[SOL_ONLY_OP - 1] = SOL_ONLY_LABEL;
+}
+
+function tunnelToSol({ player }) {
+  solOnly({ player, handled: false });
+  return true;
+}
+
 function confirmEntry(player) {
   Shared.options(player, "Are you sure you wish to enter the Fortis Colosseum?",
     "Yes, I understand the risks.", () => enterArena(player),
@@ -154,6 +172,9 @@ module.exports = function registerColosseumLobby(api) {
   api.onCustomEvent("npc-dialogue:line", fillRank);
   api.onCustomEvent("colosseum:has-rank", answerHasRank);
   api.onCustomEvent("colosseum:sol-only", solOnly);
+  api.onCustomEvent("map-warps:extra-actions", tunnelActions);
+  api.onCustomEvent("object:menu-options", labelTunnel);
+  api.onObjectSecondClick(TUNNEL_ID, tunnelToSol);
   api.onPlayerLogin(syncIntroOnLogin);
   api.onPlayerLogin(syncGloryOnLogin);
 };
@@ -163,3 +184,5 @@ module.exports.bankChest = bankChest;
 module.exports.minimusVariant = minimusVariant;
 module.exports.answerHasRank = answerHasRank;
 module.exports.solOnly = solOnly;
+module.exports.tunnelToSol = tunnelToSol;
+module.exports.tunnelActions = tunnelActions;

@@ -634,6 +634,24 @@ function jadOnly(request) {
   enterCave({ player });
 }
 
+/** The Fight Cave's entrance at Mor Ul Rek, and its own second option: Jad alone. */
+const ENTRANCE_PLACEMENT = [2437, 5166, 0];
+const JAD_ONLY_OP = 2;
+const JAD_ONLY_LABEL = "Fight TzTok-Jad";
+
+function entranceActions({ rows }) {
+  rows.push({ id: core.ObjectIdentifiers.CAVE_ENTRANCE_44, op: JAD_ONLY_OP, from: ENTRANCE_PLACEMENT, actionLabel: JAD_ONLY_LABEL });
+}
+
+function labelEntrance({ object, options }) {
+  if (object.getId() === core.ObjectIdentifiers.CAVE_ENTRANCE_44) options[JAD_ONLY_OP - 1] = JAD_ONLY_LABEL;
+}
+
+function enterForJad({ player }) {
+  jadOnly({ player, handled: false });
+  return true;
+}
+
 // The entry line, which holds the run's next wave until it is closed (by its continue or any click that closes it).
 function openIntro(player, session) {
   session.intro = {};
@@ -837,6 +855,9 @@ module.exports = {
     pluginApi.onCustomEvent("welcome-screen:skip", skipWelcomeScreen);
     pluginApi.onCustomEvent("bestiary:encounters", describeEncounters);
     pluginApi.onCustomEvent("fight-caves:jad-only", jadOnly);
+    pluginApi.onCustomEvent("map-warps:extra-actions", entranceActions);
+    pluginApi.onCustomEvent("object:menu-options", labelEntrance);
+    pluginApi.onObjectSecondClick(core.ObjectIdentifiers.CAVE_ENTRANCE_44, enterForJad);
     pluginApi.registerCommand("fightcavewave", setNextWave, core.PlayerRights.DEVELOPER, "Set the next Fight Cave wave");
   },
   waveMonsters,
@@ -845,4 +866,5 @@ module.exports = {
   rotationAt,
   setNextWave,
   jadOnly,
+  enterForJad,
 };
