@@ -46,7 +46,8 @@ takes a listed tile's own `trigger`, `any` or `parts` in place of `tile-triggers
   refuses poison, venom and disease, and its "poison-floor" kind, which the poison, acid and venom
   floor hazards ask before they hurt (server/plugins/combat/PoisonFloor.js): Vorkath's acid pools,
   Zulrah's toxic clouds, Zebak's acid, Apmeken's venom pools, Crondis's acid trails, hydra,
-  Alchemical Hydra and Abyssal Sire pools, and Duke Sucellus's bile. Other floor hazards still hurt.
+  Alchemical Hydra and Abyssal Sire pools, Duke Sucellus's bile, the Sulphur mine's poison gas
+  clouds and Shilo Village's green mist. Other floor hazards still hurt.
 - `reset` on a tile (a tag) clears its saved progress and claim once per tag, at login, for a
   tile whose task changed: tile 26's Vampyre Slayer, done at login by `allQuests`, doesn't count
   for Kill Brutus.

@@ -56,7 +56,7 @@
           "relics": [
             "poison-immunity"
           ],
-          "description": "You are immune to poison, venom and disease.<br><br>Poison, acid and venom on the floor can't hurt you either: Vorkath's acid, Zulrah's toxic clouds, the venom and acid in the Tombs of Amascut, hydra, Alchemical Hydra and Abyssal Sire pools, and Duke Sucellus's bile.",
+          "description": "You are immune to poison, venom and disease.<br><br>Poison, acid and venom on the floor can't hurt you either: Vorkath's acid, Zulrah's toxic clouds, the venom and acid in the Tombs of Amascut, hydra, Alchemical Hydra and Abyssal Sire pools, Duke Sucellus's bile, the Sulphur mine's poison gas clouds and Shilo Village's green mist.",
           "message": "You unlock Poison Immunity: poison, venom, disease and poisonous floors can no longer hurt you."
         }
       ]
