@@ -444,6 +444,11 @@ test("Lumberjack: with the axe, a second chance, logs burnt, fletched or banked 
   assert.equal(gather(who.relic, I.TEAK_LOGS, 1, Skill.WOODCUTTING, 85).stored, 1);
   assert.equal(banked(who.relic, I.TEAK_LOGS), 1, "no shafts from teak: the log is banked");
   toggle({ player: who.relic });
+  const [burnt, fletched] = [xp(who.relic, Skill.FIREMAKING), xp(who.relic, Skill.FLETCHING)];
+  assert.equal(gather(who.relic, I.LOGS, 1, Skill.WOODCUTTING, 25).stored, 1);
+  assert.deepEqual([banked(who.relic, I.ARROW_SHAFT), banked(who.relic, I.LOGS)], [30, 0], "both: burnt and fletched, only the shafts banked");
+  assert.ok(xp(who.relic, Skill.FIREMAKING) > burnt && xp(who.relic, Skill.FLETCHING) > fletched, "both: Firemaking and Fletching XP");
+  toggle({ player: who.relic });
   assert.equal(gather(who.relic, I.LOGS, 1, Skill.WOODCUTTING, 25).stored, 1);
   assert.equal(banked(who.relic, I.LOGS), 1, "off: the log itself is banked");
   assert.equal(gather(who.relic, I.IRON_ORE, 1, Skill.MINING, 35).stored, 0, "not another skill's take");
@@ -729,6 +734,11 @@ test("The Echo tools with Endless Harvest (a Grid Master's centre tile): the too
     itemActions.get("Echo axe").Toggle({ player });
     gather(player, I.LOGS, 1, Skill.WOODCUTTING, 25);
     assert.deepEqual([banked(player, I.ARROW_SHAFT), banked(player, I.LOGS)], [30, 0], "both logs fletched: 15 shafts each");
+    itemActions.get("Echo axe").Toggle({ player });
+    const beforeBoth = xp(player, Skill.FIREMAKING);
+    gather(player, I.LOGS, 1, Skill.WOODCUTTING, 25);
+    assert.deepEqual([banked(player, I.ARROW_SHAFT), banked(player, I.LOGS)], [60, 0], "burn and fletch: both logs' shafts banked");
+    assert.equal(xp(player, Skill.FIREMAKING) - beforeBoth, 2 * fire.xp, "burn and fletch: Firemaking XP for both logs");
 
     Math.random = () => 0.2;
     gather(player, I.RAW_SHRIMPS, 1, Skill.FISHING, 10, 0, HARPOON_SPOT);

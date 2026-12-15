@@ -192,7 +192,8 @@
     },
     "lumberjack": {
       "league": 5, "key": "lumberjack", "tool": "ECHO_AXE", "toolName": "Echo axe", "secondChance": 0.5,
-      "modes": ["burn", "fletch", "off"], "modeText": { "burn": "burn the logs you chop", "fletch": "fletch the logs you chop into arrow shafts", "off": "leave the logs as they are" }
+      "modes": ["burn", "fletch", "both", "off"], "modeText": { "burn": "burn the logs you chop", "fletch": "fletch the logs you chop into arrow shafts", "both": "burn and fletch the logs you chop, banking the arrow shafts", "off": "leave the logs as they are" },
+      "_both": "Ours (Grid Master request): each log is both burnt and fletched, for both skills' XP, with only the shafts banked."
     },
     "animalWrangler": {
       "league": 5, "key": "animal-wrangler", "tool": "ECHO_HARPOON", "toolName": "Echo harpoon", "harpoonBonus": 135, "secondChance": 0.5, "cookChance": 0.5, "ticksFaster": 1,

@@ -12,7 +12,7 @@
  *
  * A relic heard before this one may have processed the gather (Infernal Gathering, the Echo tools):
  * `request.itemId` is then the product, `request.product` { skill, xp, amount } its XP and how many
- * of it one resource makes, and `request.consumed` a burnt log. The extra is the same product.
+ * of it one resource makes (its `also` { skill, xp } a second skill's XP), and `request.consumed` a burnt log. The extra is the same product.
  */
 const Common = require("./Common.LeagueRelics");
 const Toggles = require("./Toggles.LeagueRelics");
@@ -65,6 +65,9 @@ function gather(request) {
   if (placed > 0 && xp > 0) player.getSkillManager().addExperiences(skill, (xp * placed) / amount);
   // What Infernal Gathering made of it (the bar, the cooked fish) pays its own XP for the extra too.
   if (placed > 0 && request.product?.xp > 0) player.getSkillManager().addExperiences(request.product.skill, request.product.xp * placed);
+  // A second skill the same resource paid (an Echo axe burning and fletching: the Firemaking XP).
+  const also = request.product?.also;
+  if (placed > 0 && also?.xp > 0) player.getSkillManager().addExperiences(also.skill, also.xp * placed);
 }
 
 /**
