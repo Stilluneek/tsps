@@ -385,11 +385,12 @@ function combatClass() {
       for (const line of breath.messages ?? []) sendBreathLine(target, line);
       // Wiki (Dragonfire shield): each adult dragon's dragonfire attack charges a worn shield.
       sendDragonfireMessages(target, emitDragonfireBreath(hit.getAttacker(), target, []));
-      if (breath.variant === Shared.Attack.VENOM && Math.random() < 0.5) {
+      const immune = isDragonfireImmune(target);
+      if (breath.variant === Shared.Attack.VENOM && !immune && Math.random() < 0.5) {
         CombatFactory.poisonEntity(target, 6, 2);
       }
-      // Dragonfire Immunity (a Grid Master perk): the breath does nothing at all, its prayer-disabling too.
-      if (breath.variant === Shared.Attack.PRAYER && !isDragonfireImmune(target)) {
+      // Dragonfire Immunity (a Grid Master perk): the breath does nothing at all, its venom and prayer-disabling too.
+      if (breath.variant === Shared.Attack.PRAYER && !immune) {
         // Live: silent (six of six); the prayer sound after it is the player turning one back on.
         PrayerHandler.deactivatePrayers(target, false);
         target.sendMessage(PRAYERS_DISABLED_MESSAGE);
