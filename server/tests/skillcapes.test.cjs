@@ -217,6 +217,10 @@ test("masters sell the cape and hood for 99,000, trimmed with a second 99", () =
   assert.equal(ask(one, "If the player has 99 Mining:"), true);
   assert.equal(ask(one, "If the player has at least 99,000 coins and enough inventory space:"), true);
   assert.equal(ask(one, "If the player does not have at least 99,000 coins:"), false);
+  // The coins alone, with or without "in their inventory", answer yes too.
+  assert.equal(ask(one, "If the player has at least 99,000 coins:"), true);
+  assert.equal(ask(one, "If the player has at least 99,000 coins in their inventory:"), true);
+  assert.equal(ask(player({ ninetyNines: ["MINING"], coins: 98999 }), "If the player has at least 99,000 coins:"), false);
   sellerAction({ player: one, definition, text: "a Mining cape and hood", kind: undefined });
   assert.equal(one.getInventory().contains(obj("skillcape_mining")), true);
   assert.equal(one.getInventory().contains(obj("skillcape_mining_hood")), true);

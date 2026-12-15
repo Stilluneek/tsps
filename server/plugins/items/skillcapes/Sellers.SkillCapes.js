@@ -107,6 +107,9 @@ const CONDITIONS = [
     ({ player }) => coins(player) >= Capes.DATA.price && hasRoom(player)],
   [/does not have at least 99,000 coins|doesn't have 99,000 coins|does not have enough money|doesn't have enough (?:coins|gold)/i,
     ({ player }) => coins(player) < Capes.DATA.price],
+  // The coins alone ("If the player has at least 99,000 coins[ in their inventory]:"), after the forms with space and
+  // the negative ones: unanswered, it read as no, and a player with the coins was told they couldn't afford it.
+  [/has at least 99,000 coins/i, ({ player }) => coins(player) >= Capes.DATA.price],
   [/does not have two free inventory spaces|does not have enough inventory space/i, ({ player }) => !hasRoom(player)],
   [/has no (?:free )?inventory spaces?|does not have a free inventory space/i, ({ player }) => player.getInventory().getFreeSlots() === 0],
   [/has at least (?:one|1) free inventory space/i, ({ player }) => player.getInventory().getFreeSlots() > 0],
