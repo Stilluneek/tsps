@@ -14,22 +14,17 @@
   "autoComplete": { "diaries": "medium", "combatTasks": "medium" },
   "tiles": {
     "9": {
-      "_note": "Filler: this tile gave While Guthix Sleeps (auto-complete), which allQuests already does. Replace the reward. The task is a Hueycoatl kill, not the 2025 tile's rare drop from it.",
-      "name": "Kill the Hueycoatl",
-      "trigger": {
-        "kind": "kill",
-        "npcs": [
-          "The Hueycoatl"
-        ],
-        "count": 1
-      },
+      "_note": "Kill the King Black Dragon: Dragonfire Immunity (ours, Perks.GridMaster). Was the 2025 tile's Hueycoatl rare drop, then a Hueycoatl kill, its reward a placeholder for While Guthix Sleeps (allQuests already completes it).",
+      "name": "Kill the King Black Dragon",
+      "trigger": { "kind": "kill", "npcs": ["King Black Dragon"], "count": 1 },
       "rewards": [
         {
-          "name": "Placeholder reward",
-          "label": "Placeholder reward",
-          "icon": 6199,
-          "description": "A placeholder: this tile used to auto-complete While Guthix Sleeps, and every quest is now completed for you. Its real reward hasn't been chosen yet.",
-          "message": "This tile's reward hasn't been chosen yet, so it gives nothing for now."
+          "name": "Dragonfire Immunity",
+          "label": "Dragonfire Immunity",
+          "icon": 11283,
+          "relics": ["dragonfire-immunity"],
+          "description": "You are protected from dragonfire as if a super antifire potion were always active.",
+          "message": "You unlock Dragonfire Immunity: dragonfire can no longer hurt you."
         }
       ]
     },

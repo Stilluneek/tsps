@@ -151,18 +151,18 @@ test("a boss's rare drop or reward completes its tile", () => {
   assert.ok(!done(player).includes(28));
 });
 
-test("Vorkath's and the Hueycoatl's tiles: a kill, not a rare drop", () => {
+test("Vorkath's and the King Black Dragon's tiles: a kill, not a rare drop", () => {
   const player = makePlayer();
   const kill = (name) => {
     for (const death of hooks.get("onNpcDeath") ?? []) death({ killer: player, npcId: 0, npc: { getDefinition: () => ({ getName: () => name }) }, damagers: [player] });
   };
   emit("npc-drops:roll", { player, npcId: 8061, drops: [{ itemId: 11286, amount: 1 }] });
   assert.deepEqual(done(player), [], "a draconic visage alone no longer does it");
-  kill("King Black Dragon");
+  kill("The Hueycoatl");
   assert.deepEqual(done(player), []);
   kill("Vorkath");
   assert.deepEqual(done(player), [28]);
-  kill("The Hueycoatl");
+  kill("King Black Dragon");
   assert.deepEqual(done(player), [9, 28]);
 });
 

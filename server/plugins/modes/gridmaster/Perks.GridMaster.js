@@ -118,6 +118,14 @@ function poisonImmunity(status) {
   if (POISON_KINDS.has(status.kind) && status.target?.isPlayer?.() && has(status.target, "poison-immunity")) status.allow = false;
 }
 
+/**
+ * `combat:status-apply`: Dragonfire Immunity refuses dragonfire, which DragonfireProtection then treats as a super
+ * antifire's full protection.
+ */
+function dragonfireImmunity(status) {
+  if (status.kind === "dragonfire" && status.target?.isPlayer?.() && has(status.target, "dragonfire-immunity")) status.allow = false;
+}
+
 /** Whether the wearer has Thorns' gear on: a shield (or a wielded bulwark), or one of its capes. */
 function wearsThornsGear(player) {
   const { Equipment, ItemDefinition } = Common.core;
@@ -199,6 +207,7 @@ module.exports = function attach(api) {
   api.onCombatHitResolved(reflect);
   api.onCombatHitResolved(thorns);
   api.onCustomEvent("combat:status-apply", poisonImmunity);
+  api.onCustomEvent("combat:status-apply", dragonfireImmunity);
 };
 
-Object.assign(module.exports, { autobank, keepDose, rolled, orbFree, gauntletKit, rumourChoice, noRunes, keepCharge, reflect, thorns, thornsHits, poisonImmunity, thornsPieces, wearsThornsGear });
+Object.assign(module.exports, { autobank, keepDose, rolled, orbFree, gauntletKit, rumourChoice, noRunes, keepCharge, reflect, thorns, thornsHits, poisonImmunity, dragonfireImmunity, thornsPieces, wearsThornsGear });

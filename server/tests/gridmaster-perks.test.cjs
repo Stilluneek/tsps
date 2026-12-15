@@ -46,12 +46,12 @@ function claimed(...names) {
 /** Perks with no league relic effect to take (docs/gridmaster.md would list them as not built). */
 const NOT_BUILT = [];
 /** The perks Perks.GridMaster builds itself (the Thorns set is the custom grid's). */
-const OWN = ["bottomless-brew", "exposure", "minimum-potential", "rune-saviour", "spiky-aura", "thorns-set", "poison-immunity", "orb-free-awakened-bosses", "hunter-rumour-choice"];
+const OWN = ["bottomless-brew", "exposure", "minimum-potential", "rune-saviour", "spiky-aura", "thorns-set", "poison-immunity", "dragonfire-immunity", "orb-free-awakened-bosses", "hunter-rumour-choice"];
 
 test("every perk reward is a league relic's effect, but those listed as not built", () => {
   const effects = Object.values(Relics.data.effects).flatMap((effect) => [effect?.key, ...(effect?.aliases ?? [])]);
   const perks = [...new Set(grid.slots.flat().filter((reward) => reward.relic).map((reward) => Grid.relicKey(reward.name)))];
-  assert.equal(perks.length, 29);
+  assert.equal(perks.length, 30);
   assert.deepEqual(perks.filter((key) => !effects.includes(key) && !OWN.includes(key)).sort(), NOT_BUILT);
 });
 
@@ -251,6 +251,20 @@ test("Poison Immunity (the custom grid's Zulrah tile) refuses poison, venom, dis
   const core = { PluginManager: { emitCustomEvent: (name, status) => name === "combat:status-apply" && Perks.poisonImmunity(status) } };
   assert.equal(PoisonFloor.immune(core, immune), true);
   assert.equal(PoisonFloor.immune(core, claimed()), false);
+});
+
+test("Dragonfire Immunity (the custom grid's King Black Dragon tile) refuses dragonfire: a super antifire's protection", () => {
+  perkApi();
+  const ask = (player, kind) => { const status = { target: player, kind, allow: true }; Perks.dragonfireImmunity(status); return status.allow; };
+  const immune = claimed("Dragonfire Immunity");
+  assert.equal(ask(immune, "dragonfire"), false);
+  assert.equal(ask(claimed(), "dragonfire"), true, "not without the reward");
+  assert.equal(ask(immune, "poison"), true, "not poison");
+  // Dragonfire's protection asks the same event: full protection, with no potion.
+  const Dragonfire = require("../plugins/combat/DragonfireProtection");
+  Dragonfire.initDragonfireProtectionCoreAccess({ core: {}, emitCustomEvent: (name, status) => name === "combat:status-apply" && Perks.dragonfireImmunity(status) });
+  assert.equal(Dragonfire.getDragonfireProtectionTier(immune), Dragonfire.DragonfireProtectionTier.SUPER_ANTIFIRE);
+  assert.equal(Dragonfire.getDragonfireProtectionTier(claimed()), Dragonfire.DragonfireProtectionTier.NONE);
 });
 
 test("Orb Free Awakened Bosses (the custom grid's Equip an Amulet of Fury) answers dt2:orb-free", () => {

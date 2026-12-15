@@ -48,6 +48,9 @@ takes a listed tile's own `trigger`, `any` or `parts` in place of `tile-triggers
   Zulrah's toxic clouds, Zebak's acid, Apmeken's venom pools, Crondis's acid trails, hydra,
   Alchemical Hydra and Abyssal Sire pools, Duke Sucellus's bile, the Sulphur mine's poison gas
   clouds and Shilo Village's green mist. Other floor hazards still hurt.
+- Tile 9 is "Kill the King Black Dragon" (it was a Hueycoatl kill with a placeholder reward) and gives
+  Dragonfire Immunity (Perks, ours): `combat:status-apply` refuses "dragonfire", which
+  DragonfireProtection reads as a super antifire's full protection, with no potion.
 - `reset` on a tile (a tag) clears its saved progress and claim once per tag, at login, for a
   tile whose task changed: tile 26's Vampyre Slayer, done at login by `allQuests`, doesn't count
   for Kill Brutus.
