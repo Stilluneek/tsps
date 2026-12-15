@@ -16,6 +16,8 @@
     "9": {
       "_note": "Kill the King Black Dragon: Dragonfire Immunity (ours, Perks.GridMaster). Was the 2025 tile's Hueycoatl rare drop, then a Hueycoatl kill, its reward a placeholder for While Guthix Sleeps (allQuests already completes it).",
       "name": "Kill the King Black Dragon",
+      "icon": 7980,
+      "details": { "Relevant NPCs": ["King Black Dragon"] },
       "trigger": { "kind": "kill", "npcs": ["King Black Dragon"], "count": 1 },
       "rewards": [
         {

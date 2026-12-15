@@ -226,6 +226,8 @@ test("the shipped file: the Vorkath and King Black Dragon tiles are a kill, not 
   const grid = Data.applyCustom(base(), Data.readCustom());
   assert.equal(grid.tiles[28].name, "Kill Vorkath");
   assert.equal(grid.tiles[28].bitcount, false, "counted by kills");
+  assert.deepEqual(grid.tiles[9].display, { title: "Kill the King Black Dragon", details: { "Relevant NPCs": ["King Black Dragon"] }, icon: 7980, graphic: undefined },
+    "the KBD heads' picture and the KBD as its NPC, not the Hueycoatl's");
 });
 
 test("the shipped file: TzTok-Jad's tile (once a placeholder) gives a piece of the Thorns set, as the Inferno's does", () => {
