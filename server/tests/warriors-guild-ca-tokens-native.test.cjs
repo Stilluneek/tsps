@@ -453,6 +453,18 @@ test('registered drop hook leaves an unowned armour and an unrelated NPC unchang
     assert.deepEqual(drops,prior);
   }
 });
+test("an owned armour's tokens take the minigame points boost (Grid Master's), with or without a CA tier", async t => {
+  const f=actor(t);
+  const probe={count:0}; injectedAwards.set(f.player,probe);
+  t.after(()=>injectedAwards.delete(f.player));
+  const id=core.NpcIdentifiers.ANIMATED_BRONZE_ARMOUR;
+  const npc=core.NPC.create(id,new core.Location(2860,3542,0));
+  npc.setOwner(f.player);
+  const drops=[{itemId:core.ItemIdentifiers.WARRIOR_GUILD_TOKEN,amount:5},{itemId:core.ItemIdentifiers.BRONZE_FULL_HELM,amount:1}];
+  PM.emitCustomEvent('npc-drops:roll',{player:f.player,npc,npcId:id,drops});
+  assert.equal(probe.count,1,'asked once, for the tokens');
+  assert.deepEqual(drops.map(d=>d.amount),[6,1],'the boost (+1 here), no CA tier');
+});
 test('previously claimed tier below the current threshold does not boost the ledger', async t => {
   const f=actor(t); seedCompleted(f); await claimNext(t,f,'Easy');
   f.player.setAttribute('combat-achievements:completed',Data.TASK_VARPS.map(()=>0));

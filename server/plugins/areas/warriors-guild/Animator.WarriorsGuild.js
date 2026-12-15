@@ -182,13 +182,19 @@ function armourKilled({ npc }) {
   owner.getPacketSender().sendEntityHintRemoval(false);
 }
 
-/** Only tokens from the owner's own animated armour receive the achievement bonus. */
+/**
+ * Only tokens from the owner's own animated armour receive the achievement bonus. They are the
+ * guild's minigame points like the rooms' ledger, so a mode's `minigame:points` boost (Grid
+ * Master's) applies first, as Guild.credit does.
+ */
 function bonusArmourTokens({ player, npc, npcId, drops }) {
   if (!player || npc?.getOwner?.() !== player || !SETS.some((set) => set[3] === npcId) || !Array.isArray(drops)) return;
   const multiplier = Guild.tokenMultiplier(player);
-  if (multiplier === 1) return;
   for (const drop of drops) {
-    if (drop.itemId === Guild.ITEMS.TOKEN) drop.amount *= multiplier;
+    if (drop.itemId !== Guild.ITEMS.TOKEN) continue;
+    const award = { player, minigame: "warriors-guild", points: drop.amount };
+    api.emitCustomEvent("minigame:points", award);
+    drop.amount = award.points * multiplier;
   }
 }
 
