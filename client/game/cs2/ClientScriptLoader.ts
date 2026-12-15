@@ -6,6 +6,7 @@ import { Opcodes } from "../../rs/cs2/Opcodes";
 import { GRID_BONUS_SCRIPT_ID, patchGridBonusScript } from "../../rs/cs2/gridBonusScript";
 import { GRID_ORB_SCRIPT_ID, patchGridTeleportsButton } from "../../rs/cs2/gridTeleportsButton";
 import { INVENTORY_DRAW_SCRIPT_ID, patchShopBuyX, patchShopSellX, SHOP_MAIN_INIT_SCRIPT_ID } from "../../rs/cs2/shopBuySellX";
+import { patchSummaryBestiaryRow, SUMMARY_ROWS_SCRIPT_ID } from "../../rs/cs2/summaryBestiaryRow";
 import { loadRuneliteScript } from "../../rs/cs2/runeliteScripts";
 import { applyMinimapZoomToggleFix } from "../../rs/cs2/minimapZoomToggle";
 import { type Script as Cs2Script, parseScriptFromBytes } from "../../rs/cs2/Script";
@@ -132,6 +133,7 @@ export class ClientScriptLoader {
         // Buy X and Sell X in shops (the server asks how many for op 6).
         if (scriptId === SHOP_MAIN_INIT_SCRIPT_ID) patchShopBuyX(script);
         if (scriptId === INVENTORY_DRAW_SCRIPT_ID) patchShopSellX(script);
+        if (scriptId === SUMMARY_ROWS_SCRIPT_ID) patchSummaryBestiaryRow(script);
         return loadRuneliteScript(scriptId, data, script) ?? script;
     }
 
