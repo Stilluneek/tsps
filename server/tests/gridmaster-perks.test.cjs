@@ -265,6 +265,9 @@ test("Dragonfire Immunity (the custom grid's King Black Dragon tile) refuses dra
   Dragonfire.initDragonfireProtectionCoreAccess({ core: {}, emitCustomEvent: (name, status) => name === "combat:status-apply" && Perks.dragonfireImmunity(status) });
   assert.equal(Dragonfire.getDragonfireProtectionTier(immune), Dragonfire.DragonfireProtectionTier.SUPER_ANTIFIRE);
   assert.equal(Dragonfire.getDragonfireProtectionTier(claimed()), Dragonfire.DragonfireProtectionTier.NONE);
+  // Outright immunity, which the King Black Dragon's and Vorkath's breaths check beyond a super antifire's.
+  assert.equal(Dragonfire.isDragonfireImmune(immune), true);
+  assert.equal(Dragonfire.isDragonfireImmune(claimed()), false);
 });
 
 test("Orb Free Awakened Bosses (the custom grid's Equip an Amulet of Fury) answers dt2:orb-free", () => {

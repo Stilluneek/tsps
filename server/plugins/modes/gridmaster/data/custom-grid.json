@@ -23,7 +23,7 @@
           "label": "Dragonfire Immunity",
           "icon": 11283,
           "relics": ["dragonfire-immunity"],
-          "description": "You are protected from dragonfire as if a super antifire potion were always active.",
+          "description": "Dragonfire can't hurt you: no dragon's fire breath deals damage, the King Black Dragon's and Vorkath's special breaths included.",
           "message": "You unlock Dragonfire Immunity: dragonfire can no longer hurt you."
         }
       ]

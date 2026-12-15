@@ -10,7 +10,7 @@
  */
 const Shared = require("./Shared.Vorkath");
 const Specials = require("./Specials.Vorkath");
-const { getDragonfireProtectionTier, DragonfireProtectionTier, emitDragonfireBreath, sendDragonfireMessages } = require("../../combat/DragonfireProtection");
+const { getDragonfireProtectionTier, DragonfireProtectionTier, emitDragonfireBreath, isDragonfireImmune, sendDragonfireMessages } = require("../../combat/DragonfireProtection");
 
 const MELEE_ANIMATION = 7951;
 const RANGED_ANIMATION = 7952;
@@ -118,7 +118,7 @@ function breathOutcome(npc, player, variant) {
   const caps = Shared.dragonfireCaps({ ...protection, variant });
   const accurate = core.AccuracyFormulasDpsCalc.rollAccuracy(npc, player, core.CombatType.MAGIC);
   const max = accurate ? caps.cap : caps.resistedCap;
-  const damage = Math.max(0, core.Misc.getRandom(max) - caps.reduction - caps.variantPenalty);
+  const damage = isDragonfireImmune(player) ? 0 : Math.max(0, core.Misc.getRandom(max) - caps.reduction - caps.variantPenalty);
   return { damage, accurate, messages: breathMessages(protection, variant) };
 }
 
@@ -388,7 +388,8 @@ function combatClass() {
       if (breath.variant === Shared.Attack.VENOM && Math.random() < 0.5) {
         CombatFactory.poisonEntity(target, 6, 2);
       }
-      if (breath.variant === Shared.Attack.PRAYER) {
+      // Dragonfire Immunity (a Grid Master perk): the breath does nothing at all, its prayer-disabling too.
+      if (breath.variant === Shared.Attack.PRAYER && !isDragonfireImmune(target)) {
         // Live: silent (six of six); the prayer sound after it is the player turning one back on.
         PrayerHandler.deactivatePrayers(target, false);
         target.sendMessage(PRAYERS_DISABLED_MESSAGE);

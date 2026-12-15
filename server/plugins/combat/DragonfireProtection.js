@@ -189,6 +189,16 @@ function getDragonfireProtectionTier(player) {
 }
 
 /**
+ * Immune to dragonfire outright (a perk answering `combat:status-apply`): no breath hurts, the bosses' special
+ * breaths included, where a super antifire alone only lowers them.
+ */
+function isDragonfireImmune(player) {
+  const status = { target: player, kind: "dragonfire", allow: true };
+  emit("combat:status-apply", status);
+  return status.allow === false;
+}
+
+/**
  * The tier of the antifire potion the player has active, ignoring anything else that protects
  * them from dragonfire (a league relic's combat:status-apply answer): for tasks about the potion.
  */
@@ -267,6 +277,7 @@ module.exports = {
   processDragonfireProtection,
   getDragonfireProtectionTier,
   getDragonfirePotionTier,
+  isDragonfireImmune,
   resolveChromaticDragonfireDamage,
   sendDragonfireMessages,
 };
