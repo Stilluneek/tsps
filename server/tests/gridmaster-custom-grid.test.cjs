@@ -153,14 +153,14 @@ test("a tile's graphic (a sprite) replaces its old picture", () => {
   assert.equal(task.columns["3"], undefined);
 });
 
-test("the shipped file: Kill Brutus takes Bryophyta's mastery tier, Bryophyta Demonic Pacts' Minion, the Inferno the Thorns set", () => {
+test("the shipped file: Kill Brutus takes Bryophyta's mastery tier, Bryophyta Demonic Pacts' Minion, the Inferno a piece of the Thorns set", () => {
   const grid = Data.applyCustom(base(), Data.readCustom());
   const at = (id) => grid.slots[Data.FIRST_TILE_SLOT + id];
   assert.equal(grid.tiles[26].name, "Kill Brutus");
   assert.deepEqual(grid.tiles[26].display, { title: "Kill Brutus", details: { "Relevant NPCs": ["Brutus"] }, icon: undefined, graphic: 6382 });
   assert.deepEqual(at(26).map((choice) => [choice.name, choice.masteries]), [["+1 All Combat Masteries", [3, 1, 4, 1, 5, 1]]]);
   assert.deepEqual(at(38).map((choice) => [choice.name, choice.relics, choice.objects, choice.icon]), [["Minion", [{ key: "minion", league: 6 }], [28769, 1], 28769]]);
-  assert.deepEqual(at(13).map((choice) => [choice.name, choice.relics, choice.icon]), [["Thorns", ["thorns", "thorns-defence-scaling", "thorns-double-hit"].map((key) => ({ key, league: null })), 21295]]);
+  assert.deepEqual(at(13).map((choice) => [choice.name, choice.relics, choice.icon]), [["Thorns set", [{ key: "thorns-set", league: null }], 21295]]);
   assert.match(at(13)[0].description, /Infernal cape equipped you gain the Thorns effect/);
 });
 
@@ -205,13 +205,22 @@ test("allQuests: every quest the server has completes at login, the start quests
 
 test("the shipped file: the tiles that gave quests give a placeholder reward that does nothing", () => {
   const custom = Data.readCustom();
-  for (const key of ["9", "12", "34"]) {
+  for (const key of ["9", "12"]) {
     const [choice, ...rest] = Data.applyCustom(base(), custom).slots[Data.FIRST_TILE_SLOT + Number(key)];
     assert.equal(rest.length, 0, key);
     assert.equal(choice.name, "Placeholder reward", key);
     assert.deepEqual([choice.quests, choice.objects, choice.relics, choice.xpAllStats], [[], [], [], 0], key);
     assert.equal(choice.icon, 6199, `${key}: the mystery box's picture`);
     assert.match(choice.message, /hasn't been chosen yet/);
+  }
+});
+
+test("the shipped file: TzTok-Jad's tile (once a placeholder) gives a piece of the Thorns set, as the Inferno's does", () => {
+  const slots = Data.applyCustom(base(), Data.readCustom()).slots;
+  for (const [key, icon] of [["34", 6570], ["13", 21295]]) {
+    const [choice, ...rest] = slots[Data.FIRST_TILE_SLOT + Number(key)];
+    assert.equal(rest.length, 0, key);
+    assert.deepEqual([choice.name, choice.relics, choice.icon], ["Thorns set", [{ key: "thorns-set", league: null }], icon], key);
   }
 });
 

@@ -6,13 +6,13 @@
  *  - Minimum Potential: a melee, ranged or magic hit that lands deals at least 5
  *  - Rune Saviour: spells need no runes; powered staves and tomes keep their charges
  *  - Spiky Aura: a share of the damage taken is reflected, besides any other recoil
- *  - The Thorns set (the custom grid's Inferno tile), after Demonic Pacts' Thorns pacts (modes/leaguepacts
- *    Melee), each part its own perk key: `thorns` - with a shield (or a two-handed bulwark), a Fire cape
- *    or an Infernal cape on, every hitsplat of an NPC's attack, a 0 too, hits the attacker back for 3;
- *    `thorns-defence-scaling` adds 1% of the wearer's total defence bonuses (stab, slash, crush, magic
- *    and ranged added up, rounded down); `thorns-double-hit` hits again for half that (rounded down).
- *    As the pact's, it counts as the wearer's damage and gives melee XP, and a monster immune to
- *    recoil or fought off a Slayer task it needs takes none.
+ *  - The Thorns set (the custom grid's Inferno and TzTok-Jad tiles), after Demonic Pacts' Thorns pacts
+ *    (modes/leaguepacts Melee), its bonuses by the pieces owned, whichever tiles gave them: one -
+ *    with a shield (or a wielded bulwark), a Fire cape or an Infernal cape on, every hitsplat of an
+ *    NPC's attack, a 0 too, hits the attacker back for 3; two - plus 1% of the wearer's total
+ *    defence bonuses (stab, slash, crush, magic and ranged added up, rounded down); three - a second
+ *    hit of half that (rounded down). As the pact's, it counts as the wearer's damage and gives
+ *    melee XP, and a monster immune to recoil or fought off a Slayer task it needs takes none.
  * Guardian (the guardian horn) is not built: the cache has no horn.
  *
  * `::autobank` flips Demonic Pacts' Endless Harvest banking (its relic toggle, modes/leaguerelics
@@ -136,20 +136,27 @@ function thornsExperience(player, attacker, damage) {
   skills.addExperience(Skill.HITPOINTS, (damage * rate) / 3, true);
 }
 
-/** The set's hits for a wearer: 3, + 1% of the total defence bonuses with the scaling, then half that with the double hit. */
+/** The Thorns set's pieces owned: one claimed reward's each, in any order. */
+function thornsPieces(player) {
+  if (!Common.isPlaying(player)) return 0;
+  return Grid.claimedRewards(player).filter((reward) => (reward.relics ?? []).some((relic) => relic.key === "thorns-set")).length;
+}
+
+/** The set's hits for a wearer: 3, + 1% of the total defence bonuses with two pieces, then half that with three. */
 function thornsHits(player) {
   const { damage, defencePercent = 0, secondHitPercent = 0 } = perks.thorns;
-  const defence = has(player, "thorns-defence-scaling")
+  const pieces = thornsPieces(player);
+  const defence = pieces >= 2
     ? (player.getBonusManager?.()?.getDefenceBonus?.() ?? []).reduce((sum, bonus) => sum + (Number(bonus) || 0), 0)
     : 0;
   const first = damage + Math.max(0, Math.floor((defence * defencePercent) / 100));
-  const second = has(player, "thorns-double-hit") ? Math.floor((first * secondHitPercent) / 100) : 0;
+  const second = pieces >= 3 ? Math.floor((first * secondHitPercent) / 100) : 0;
   return second > 0 ? [first, second] : [first];
 }
 
 /** `combat:hit-resolved`: Thorns, once for each hitsplat of an NPC's attack on the wearer. */
 function thorns({ attacker, target, hit }) {
-  if (!target?.isPlayer?.() || !attacker?.isNpc?.() || !has(target, "thorns") || !wearsThornsGear(target)) return;
+  if (!target?.isPlayer?.() || !attacker?.isNpc?.() || thornsPieces(target) < 1 || !wearsThornsGear(target)) return;
   const { HitDamage, HitMask, CombatFactory } = Common.core;
   if (!CombatFactory.canReceiveRecoil(attacker)) return;
   const request = { player: target, npc: attacker, refused: false };
@@ -184,4 +191,4 @@ module.exports = function attach(api) {
   api.onCombatHitResolved(thorns);
 };
 
-Object.assign(module.exports, { autobank, keepDose, rolled, orbFree, gauntletKit, rumourChoice, noRunes, keepCharge, reflect, thorns, thornsHits, wearsThornsGear });
+Object.assign(module.exports, { autobank, keepDose, rolled, orbFree, gauntletKit, rumourChoice, noRunes, keepCharge, reflect, thorns, thornsHits, thornsPieces, wearsThornsGear });

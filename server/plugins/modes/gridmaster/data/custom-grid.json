@@ -51,19 +51,17 @@
       ]
     },
     "13": {
-      "_note": "Complete the Inferno in 30 minutes or less: the Thorns set (Perks.GridMaster), after Demonic Pacts' three Thorns pacts, with a Fire or Infernal cape counting as a shield. Each part is its own perk key, so a later reward can give one alone.",
+      "_note": "Complete the Inferno in 30 minutes or less: a piece of the Thorns set (Perks.GridMaster: one piece Thorns, two its defence scaling, three its second hit, whichever tiles gave them).",
       "rewards": [
         {
-          "name": "Thorns",
+          "name": "Thorns set",
           "label": "Thorns set",
           "icon": 21295,
           "relics": [
-            "thorns",
-            "thorns-defence-scaling",
-            "thorns-double-hit"
+            "thorns-set"
           ],
-          "description": "A set of three Thorns perks:<br><br>1) While you have a shield, a Fire cape or an Infernal cape equipped you gain the Thorns effect.<br>2) Your Thorns scale with +1% of your total defence bonuses, on top of the base 3 damage.<br>3) Your Thorns hit an additional time for 50% of the original Thorns hit.<br><br>Thorns: whenever you're attacked, the enemy is instantly hit for 3 melee damage. This can only trigger once per hitsplat, and triggers even if you take 0 damage.",
-          "message": "You unlock the Thorns set: with a shield, Fire cape or Infernal cape on, anything that attacks you takes 3 damage plus 1% of your total defence bonuses per hitsplat, then a second hit of half that."
+          "description": "A piece of the Thorns set. Each piece you own adds the next bonus, whichever tiles they came from:<br><br>1 piece: while you have a shield, a Fire cape or an Infernal cape equipped you gain the Thorns effect.<br>2 pieces: your Thorns scale with +1% of your total defence bonuses, on top of the base 3 damage.<br>3 pieces: your Thorns hit an additional time for 50% of the original Thorns hit.<br><br>Thorns: whenever you're attacked, the enemy is instantly hit for 3 melee damage. This can only trigger once per hitsplat, and triggers even if you take 0 damage.",
+          "message": "You unlock a piece of the Thorns set."
         }
       ]
     },
@@ -169,14 +167,17 @@
       ]
     },
     "34": {
-      "_note": "Filler: this tile gave The Final Dawn (auto-complete), which allQuests already does. Replace the reward.",
+      "_note": "Defeat TzTok-Jad: a piece of the Thorns set (Perks.GridMaster), in place of The Final Dawn's auto-complete, which allQuests already does.",
       "rewards": [
         {
-          "name": "Placeholder reward",
-          "label": "Placeholder reward",
-          "icon": 6199,
-          "description": "A placeholder: this tile used to auto-complete The Final Dawn, and every quest is now completed for you. Its real reward hasn't been chosen yet.",
-          "message": "This tile's reward hasn't been chosen yet, so it gives nothing for now."
+          "name": "Thorns set",
+          "label": "Thorns set",
+          "icon": 6570,
+          "relics": [
+            "thorns-set"
+          ],
+          "description": "A piece of the Thorns set. Each piece you own adds the next bonus, whichever tiles they came from:<br><br>1 piece: while you have a shield, a Fire cape or an Infernal cape equipped you gain the Thorns effect.<br>2 pieces: your Thorns scale with +1% of your total defence bonuses, on top of the base 3 damage.<br>3 pieces: your Thorns hit an additional time for 50% of the original Thorns hit.<br><br>Thorns: whenever you're attacked, the enemy is instantly hit for 3 melee damage. This can only trigger once per hitsplat, and triggers even if you take 0 damage.",
+          "message": "You unlock a piece of the Thorns set."
         }
       ]
     },

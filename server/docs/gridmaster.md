@@ -36,10 +36,12 @@ takes a listed tile's own `trigger`, `any` or `parts` in place of `tile-triggers
   The tier rewards are still claimed as usual (the diary NPCs, Ghommal). As shipped, both through `medium`.
 - Swapped rewards, as shipped: tile 26 is "Kill Brutus" (Brutus or Demonic Brutus, the cache's
   own Brutus picture, sprite 6382) for the +1 All Combat Masteries that tile 38 (Bryophyta's chest)
-  gave; tile 38 gives the Guardian that tile 13 (the 30-minute Inferno) gave; tile 13 gives
-  Infernal Thorns (Perks), after Demonic Pacts' pact: while an Infernal cape (or Infernal max
-  cape) is worn, each hitsplat of an NPC's attack, a 0 too, hits it back for 3, as the pacts'
-  Thorns does (the wearer's damage, melee XP, none on a monster immune to recoil).
+  gave; tile 38 gives the Guardian that tile 13 (the 30-minute Inferno) gave; tile 13 and tile 34 (TzTok-Jad) each give a
+  piece of the Thorns set (Perks), after Demonic Pacts' Thorns pacts; its bonuses go by the pieces
+  owned, whichever tiles gave them. One: while a shield (or a wielded bulwark), Fire cape or
+  Infernal cape is worn, each hitsplat of an NPC's attack, a 0 too, hits it back for 3, as the
+  pacts' Thorns does (the wearer's damage, melee XP, none on a monster immune to recoil). Two:
+  plus 1% of the total defence bonuses. Three (a tile not yet chosen): a second hit of half that.
 - `reset` on a tile (a tag) clears its saved progress and claim once per tag, at login, for a
   tile whose task changed: tile 26's Vampyre Slayer, done at login by `allQuests`, doesn't count
   for Kill Brutus.
