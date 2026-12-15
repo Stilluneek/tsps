@@ -10,6 +10,7 @@
 const Equipment = require("../../src/main/typescript/elvarg/game/model/container/impl/Equipment").Equipment;
 const { Item } = require("../../src/main/typescript/elvarg/game/model/Item");
 const { restricted, PRESET_TEXT } = require("./PoweredStaff");
+const { answerCharges } = require("./ItemCharges");
 
 const MAX_CHARGES = 11000;
 const COMBAT_CHARGE = 10;
@@ -221,6 +222,7 @@ module.exports = {
   register(api) {
     core = api.core;
     zulrahScalesId = core.ItemIdentifiers.ZULRAHS_SCALES;
+    answerCharges(api, (item) => chargedIds.has(item.getId()) || chargedByUncharged.has(item.getId()), charges);
     unchargedByCharged = new Map([
       [core.ItemIdentifiers.TOXIC_STAFF_OF_THE_DEAD, core.ItemIdentifiers.TOXIC_STAFF_UNCHARGED_],
       [core.ItemIdentifiers.TOXIC_STAFF_OF_THE_DEAD_2, core.ItemIdentifiers.TOXIC_STAFF_UNCHARGED_],

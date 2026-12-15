@@ -20,6 +20,7 @@
  * Ultimate Ironman death rule.
  */
 const { restricted, plainAmount, takePlain, PRESET_TEXT } = require("./PoweredStaff");
+const { answerCharges } = require("./ItemCharges");
 
 const MAX_CHARGES = 1000;
 const CHARGE_META_KEY = "bryophytas-staff:charges";
@@ -188,6 +189,7 @@ module.exports = {
     core = api.core;
     chargedId = core.ItemIdentifiers.BRYOPHYTAS_STAFF;
     unchargedId = core.ItemIdentifiers.BRYOPHYTAS_STAFF_UNCHARGED_;
+    answerCharges(api, (item) => isStaff(item.getId()), charges);
     natureRuneId = core.ItemIdentifiers.NATURE_RUNE;
     api.persistAttribute(WITHDRAWAL_CHARGES_ATTRIBUTE, 0);
     api.onItemAction("Bryophyta's staff", { Check: check });

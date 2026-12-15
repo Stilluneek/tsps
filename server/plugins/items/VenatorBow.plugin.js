@@ -12,6 +12,7 @@
  * plays with one bounce, 6672 and 6735 with two.
  */
 const { withHitVictim } = require("../../src/main/typescript/elvarg/game/content/combat/EquipmentEffects");
+const { answerCharges } = require("./ItemCharges");
 
 const MAX_CHARGES = 50000;
 const CHARGE_META_KEY = "venator-bow:charges";
@@ -416,6 +417,7 @@ module.exports = {
   register(api) {
     core = api.core;
     pluginApi = api;
+    answerCharges(api, (item) => isBow(item.getId()), charges);
     bowId = core.ItemIdentifiers.VENATOR_BOW;
     unchargedId = core.ItemIdentifiers.VENATOR_BOW_UNCHARGED_;
     echoBowId = core.ItemIdentifiers.ECHO_VENATOR_BOW;

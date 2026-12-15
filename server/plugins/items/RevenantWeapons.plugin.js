@@ -17,6 +17,7 @@
  * powering it.") with the weapon's own word.
  */
 const { restricted, plainAmount, takePlain, PRESET_TEXT, ETHER_PROMPT, UNCHARGE_SOUND, askFirst, dismantleForEther } = require("./PoweredStaff");
+const { answerCharges } = require("./ItemCharges");
 
 const CHARGES_META = "revenant-weapon:charges";
 // Set only when addEther takes the activation ether: a weapon from a shop, spawn or older save has no
@@ -303,6 +304,7 @@ module.exports = {
     api = pluginApi;
     core = pluginApi.core;
     defineWeapons();
+    answerCharges(pluginApi, (item) => !!weaponFor(item), chargesOf);
     pluginApi.onItemOnItem(chargeWithEther, { noted: false });
     pluginApi.onCustomEvent("combat:attack-started", attackStarted);
     pluginApi.onCustomEvent("slayer:imbued-ranged-bonus", addToSlayerBonus);

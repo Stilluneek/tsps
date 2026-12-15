@@ -22,6 +22,7 @@
  * animations belongs to which style is an estimate: the Thrust one runs as long as its vfx seq.
  */
 const { restricted, plainAmount, takePlain, PRESET_TEXT } = require("./PoweredStaff");
+const { answerCharges } = require("./ItemCharges");
 
 const MAX_CHARGES = 20000;
 // Wiki (Obligator): 1 ascension shard, 60 nature runes and 60 death runes give 30 charges, since the
@@ -304,6 +305,7 @@ module.exports = {
   register(api) {
     core = api.core;
     api.onServerStartup(initializeIds);
+    answerCharges(api, (item) => isObligatorId(item.getId()), charges);
     api.onItemAction("Obligator", { Check: checkCharges, Charge: chargeOption, Uncharge: uncharge });
     api.onItemAction("Obligator (uncharged)", { Charge: chargeOption });
     api.onItemOnItem(chargeObligator, { noted: false });

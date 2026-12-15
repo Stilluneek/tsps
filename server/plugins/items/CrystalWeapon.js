@@ -14,6 +14,7 @@
  */
 
 const { MAX_CHARGES, CHARGES_PER_SHARD, SHARD_NAME, shardRoom, chargesWith, promptShards } = require("./CrystalShards");
+const { answerCharges } = require("./ItemCharges");
 
 const NEW_CHARGES = 10000;
 const WARNING_STEP = 500;
@@ -128,6 +129,7 @@ function defineCrystalWeapon(api, config) {
   }
 
   function attach() {
+    answerCharges(api, (item) => isWeapon(item.getId()), chargesOf);
     api.onCustomEvent("combat:attack-finished", onAttackFinished);
     api.onItemAction(config.chargedName, { Check: check });
     api.onItemOnItem(SHARD_NAME, config.chargedName, addShards, { noted: false });

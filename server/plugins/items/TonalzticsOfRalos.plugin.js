@@ -1,4 +1,5 @@
 "use strict";
+const { answerCharges } = require("./ItemCharges");
 
 /**
  * Tonalztics of Ralos (https://oldschool.runescape.wiki/w/Tonalztics_of_Ralos).
@@ -319,6 +320,7 @@ module.exports = {
   description: "Adds Tonalztics of Ralos, a thrown weapon charged with Sunfire splinters, one charge per throw, with Check, Charge and Uncharge.",
   members: true,
   register(api) {
+    answerCharges(api, (item) => isTonalzticsId(api, item.getId()), charges);
     api.onItemAction("Tonalztics of Ralos", {
       Check: checkCharges.bind(null, api), Charge: chargeOption.bind(null, api), Uncharge: confirmUncharge.bind(null, api),
     });

@@ -3,6 +3,7 @@
  * player; the staff holds 120 charges, the upgraded staff 2,500. Other spells cost nothing.
  * https://oldschool.runescape.wiki/w/Iban%27s_staff, https://oldschool.runescape.wiki/w/Iban_Blast
  */
+const { answerCharges } = require("./ItemCharges");
 const CHARGES_META_KEY = "ibans-staff:charges";
 const STAFF_CAPACITY = 120;
 const UPGRADED_CAPACITY = 2500;
@@ -137,6 +138,7 @@ module.exports = {
     // Set now, not only at startup: a test that loads plugins without emitting startup still runs the hooks below.
     core = api.core;
     api.onServerStartup(initialize.bind(null, api.core));
+    answerCharges(api, (item) => isStaffId(item.getId()), chargesOf);
     api.onSpellDisabled(refuseEmptyStaff);
     api.onCustomEvent("magic:cast-committed", spendCharges);
     api.onItemAction("Iban's staff", { Check: checkCharges });

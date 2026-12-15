@@ -4,10 +4,13 @@ import { ExitGuardPlugin } from "../game/plugins/exitguard/ExitGuardPlugin";
 import { MonsterExaminePlugin } from "../game/plugins/monsterexamine/MonsterExaminePlugin";
 import { TouchControlsPlugin } from "../game/plugins/touchcontrols/TouchControlsPlugin";
 import { VoiceChatPlugin } from "../game/plugins/voice/VoiceChatPlugin";
+import { WeaponChargesPlugin } from "../game/plugins/weaponcharges/WeaponChargesPlugin";
 
 // Plugins RuneLite does not have are a choice: listed under Plugins and off until turned on.
-// This world turns Monster Examine on (its drops at normal or boosted rates).
+// This world turns Monster Examine on (its drops at normal or boosted rates), and Weapon Charges
+// (the worn weapon's charges on its slot).
 assert.equal(MonsterExaminePlugin.descriptor.enabledByDefault, true);
+assert.equal(WeaponChargesPlugin.descriptor.enabledByDefault, true);
 const stillOn = [ExitGuardPlugin, TouchControlsPlugin, VoiceChatPlugin]
     .filter((plugin) => plugin.descriptor.enabledByDefault !== false || plugin.descriptor.hidden === true)
     .map((plugin) => plugin.descriptor.name);

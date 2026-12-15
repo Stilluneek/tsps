@@ -7,6 +7,7 @@
  * one hit for degradation however many targets it strikes (Wiki: Crystal
  * halberd (historical), Degrading).
  */
+const { answerCharges } = require("./ItemCharges");
 const START_CHARGES = 2500;
 const MAX_CHARGES = 20000;
 const SHARD_CHARGES = 100;
@@ -140,6 +141,7 @@ function attach(pluginApi) {
   core = pluginApi.core;
   api = pluginApi;
   inactiveByActive = buildIdMaps(core.ItemIdentifiers);
+  answerCharges(pluginApi, (item) => inactiveByActive.has(item.getId()) || [...inactiveByActive.values()].includes(item.getId()), charges);
   activeByInactive = new Map();
   for (const [active, inactive] of inactiveByActive) {
     if (!activeByInactive.has(inactive)) {

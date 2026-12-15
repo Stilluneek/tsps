@@ -23,6 +23,7 @@ import { CameraPlugin } from "../../../game/plugins/camera/CameraPlugin";
 import { ImmersiveRoofsPlugin } from "../../../game/plugins/immersiveroofs/ImmersiveRoofsPlugin";
 import { IsometricCameraPlugin } from "../../../game/plugins/isometric/IsometricCameraPlugin";
 import { WasdCameraPlugin } from "../../../game/plugins/wasdcamera/WasdCameraPlugin";
+import { WeaponChargesPlugin } from "../../../game/plugins/weaponcharges/WeaponChargesPlugin";
 import { KeyRemappingPlugin } from "../../../game/plugins/keyremapping/KeyRemappingPlugin";
 import { QuestHelperPlugin } from "../../../game/plugins/questhelper/QuestHelperPlugin";
 import { FirstPersonPlugin } from "../../../game/plugins/firstperson/FirstPersonPlugin";
@@ -152,6 +153,7 @@ export const CORE_PLUGINS: ReadonlyArray<PluginClass> = [
     CameraPlugin,
     IsometricCameraPlugin,
     ImmersiveRoofsPlugin,
+    WeaponChargesPlugin,
     WasdCameraPlugin,
     // After WASD Camera, which it switches off while it is on.
     KeyRemappingPlugin,

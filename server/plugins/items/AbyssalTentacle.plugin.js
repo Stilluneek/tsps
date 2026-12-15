@@ -9,6 +9,7 @@
  * tentacle in the same slot, and an (or) tentacle gives its kit back (Wiki). Check message
  * from rsprox captures (docs/dragonfire-shield.md).
  */
+const { answerCharges } = require("./ItemCharges");
 const POISON_CHANCE = 0.25;
 /** Severity, which poisonEntity takes: hit x 5 (the first hit is 4). */
 const POISON_SEVERITY = 20;
@@ -191,6 +192,7 @@ module.exports = {
   members: true,
   register(api) {
     api.onServerStartup(attach.bind(null, api));
+    answerCharges(api, (item) => tentacleIds.has(item.getId()), charges);
     api.onItemOnItem("Kraken tentacle", "Abyssal whip", combine, { noted: false });
     api.onItemAction("Abyssal tentacle", { Check: check, Dissolve: dissolve });
     api.onCustomEvent("combat:attack-started", onAttackStarted);

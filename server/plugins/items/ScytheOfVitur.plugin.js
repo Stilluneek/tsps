@@ -17,6 +17,7 @@
  */
 const { plainAmount, takePlain, PRESET_TEXT } = require("./PoweredStaff");
 const { withHitVictim } = require("../../src/main/typescript/elvarg/game/content/combat/EquipmentEffects");
+const { answerCharges } = require("./ItemCharges");
 
 const MAX_CHARGES = 20000;
 const CHARGES_PER_VIAL = 100;
@@ -592,6 +593,7 @@ module.exports = {
     pluginApi = api;
     areas = api.getAreaManager();
     api.onServerStartup(initializeIds);
+    answerCharges(api, (item) => isScytheId(item.getId()), charges);
     api.persistAttribute(WELL_ATTRIBUTE, 0);
     api.onItemAction("Scythe of Vitur", { Check: checkCharges, Uncharge: uncharge });
     api.onItemAction("Holy Scythe of Vitur", { Check: checkCharges, Uncharge: uncharge });

@@ -920,6 +920,7 @@ This table lists bundled plugins that have a description. The world config page 
 | `VsHelm` | VsHelm | items | yes | V's helm in Leagues VI: counts as an imbued slayer helmet and can block a hit for a free special attack. (members only) |
 | `WarpedSceptre` | WarpedSceptre | items | yes | Adds the warped sceptre as a chargeable powered weapon fed with chaos and earth runes, including its cast animation and Magic level check. (members only) |
 | `Waterskins` | Waterskins | items | yes | Lets players fill waterskins from a Kharidian cactus or by pouring in a bucket, bowl, jug or vial of water, for desert heat. (members only) |
+| `WeaponCharges` | WeaponCharges | items | yes | Shows the worn weapon's charges (blowpipe scales, powered staves, scythe, crystal weapons, Obligator and more) as a small number on the Equipment tab's weapon slot in the web client. Inventory items show no number. (members only) |
 | `WeaponPoison` | WeaponPoison | items | yes | Lets weapon poison coat melee weapons, darts and arrows, and a cleaning cloth strip the poison off again. (members only) |
 | `WebweaverBow` | WebweaverBow | items | yes | Adds the webweaver bow: activation and charging with revenant ether, Uncharge and Dismantle, and its damage bonus including an imbued Slayer helmet on task. (members only) |
 | `WildernessChests` | WildernessChests | items | yes | Adds the Wilderness diary chests: the Muddy chest in the Lava Maze (muddy key) and the Rogues' chest in Rogues' Castle, with their loot. |
