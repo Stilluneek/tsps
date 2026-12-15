@@ -68,7 +68,7 @@ function gather(request) {
 }
 
 /**
- * `gathering:carried-catch` (Tempoross's harpoonfish): the doubled catch, kept in the inventory where it
+ * `gathering:carried-catch` (Tempoross's harpoonfish, the Gauntlet's ore, bark and fish): the doubled catch, kept in the inventory where it
  * fits, never banked, with the extra's XP.
  */
 function carriedCatch({ player, skill, itemId, amount, xp }) {
@@ -94,6 +94,11 @@ function endless(request) {
   if (effect.endlessLeagues.includes(Common.relicLeague(request.player, effect.key))) request.handled = true;
 }
 
+/** `gathering:deplete-node` { player, skill }: a node of another gatherer (the Gauntlet's) stands, for the relic's skills. */
+function endlessNode(request) {
+  if (harvested(request.skill)) endless(request);
+}
+
 module.exports = function attach(api) {
   core = api.core;
   effect = Common.data.effects.endlessHarvest;
@@ -103,4 +108,5 @@ module.exports = function attach(api) {
   api.onCustomEvent("mining:deplete-rock", endless);
   api.onCustomEvent("woodcutting:deplete-tree", endless);
   api.onCustomEvent("fishing:continue", endless);
+  api.onCustomEvent("gathering:deplete-node", endlessNode);
 };

@@ -279,6 +279,16 @@ function playYieldSounds(player, resource) {
 }
 
 /**
+ * Whether the node stays for this gatherer: `gathering:deplete-node` { player, skill, handled },
+ * which Demonic Pacts' Endless Harvest answers for its skills (Mining, Woodcutting, Fishing).
+ */
+function endlessNode(player, skill) {
+  const request = { player, skill, handled: false };
+  Shared.api()?.emitCustomEvent?.("gathering:deplete-node", request);
+  return request.handled === true;
+}
+
+/**
  * Starts gathering from a node: the first yield a tick after the start, then one every 3 ticks
  * until it is spent, the inventory fills or the player moves away. `run` supplies the mode and
  * randomness.
@@ -318,13 +328,16 @@ function gather(run, player, object, random = run.random) {
     }
     if (--player.__gauntletCooldown > 0) return true;
     player.__gauntletCooldown = YIELD_TICKS;
-    node.__gauntletLeft--;
+    const skill = Skill[resource.skill];
+    if (!endlessNode(player, skill)) node.__gauntletLeft--;
     const last = node.__gauntletLeft <= 0;
     if (!last) player.performAnimation(animation);
     player.getInventory().adds(item, 1);
-    player.getInventory().refreshItems();
     player.sendMessage(resource.gained);
-    player.getSkillManager().addExperiences(Skill[resource.skill], resource.xp);
+    player.getSkillManager().addExperiences(skill, resource.xp);
+    // Endless Harvest doubles it (with the extra's XP), into the inventory: never banked.
+    Shared.api()?.emitCustomEvent?.("gathering:carried-catch", { player, skill, itemId: item, amount: 1, xp: resource.xp });
+    player.getInventory().refreshItems();
     rollShards(player, items, random);
     playYieldSounds(player, resource);
     if (!last) return true;
