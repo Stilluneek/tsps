@@ -99,7 +99,8 @@ const rows = (p, tab = p.getAttribute("teleports:tab")) => {
 };
 const click = (p, buttonId, extra = {}) => buttons.get(buttonId)({ player: p, buttonId, ...extra });
 const rowFor = (p, key) => catalog(p).find((row) => row.id === Destinations.byKey(key).id);
-const clickRow = (p, key, opId) => click(p, ROW_UIDS[0], { slot: Destinations.byKey(key).id, opId });
+// The game client's IF_BUTTON packets carry the op as `action`, with no opId.
+const clickRow = (p, key, action) => click(p, ROW_UIDS[0], { slot: Destinations.byKey(key).id, action });
 
 test('Grand Exchange teleport list agrees with the ring of wealth landing on the southern approach', () => {
   const p = player();
@@ -107,6 +108,28 @@ test('Grand Exchange teleport list agrees with the ring of wealth landing on the
   clickRow(p, 'wealth-grand-exchange', OP.TELEPORT);
   const tile = teleports.at(-1).location;
   assert.deepEqual([tile.getX(), tile.getY(), tile.getZ()], [3163, 3478, 0]);
+});
+
+test("a destination's spots are right-click options of their own: Barrows' brothers and chest, the Moons", () => {
+  const p = player();
+  run(p);
+  assert.deepEqual(rowFor(p, "barrows").extraActions,
+    ["Teleport to Ahrim", "Teleport to Dharok", "Teleport to Guthan", "Teleport to Karil", "Teleport to Torag", "Teleport to Verac", "Teleport to Chest"]);
+  assert.deepEqual(rowFor(p, "moons-of-peril").extraActions,
+    ["Teleport to Blood Moon", "Teleport to Blue Moon", "Teleport to Eclipse Moon", "Teleport to Lunar Chest"]);
+  assert.equal(rowFor(p, "zulrah").extraActions, undefined, "most rows have none");
+  run(p);
+  clickRow(p, "barrows", OP.FIRST_SPOT + 1);
+  let tile = teleports.at(-1).location;
+  assert.deepEqual([tile.getX(), tile.getY(), tile.getZ()], [3574, 3297, 0], "Dharok's mound");
+  run(p);
+  clickRow(p, "moons-of-peril", OP.FIRST_SPOT + 3);
+  tile = teleports.at(-1).location;
+  assert.deepEqual([tile.getX(), tile.getY(), tile.getZ()], [1513, 9577, 0], "the Lunar Chest");
+  const before = teleports.length;
+  run(p);
+  clickRow(p, "moons-of-peril", OP.FIRST_SPOT + 4);
+  assert.equal(teleports.length, before, "an op past the spots does nothing");
 });
 
 test("Corp live destination falls back when unanswered and respects an explicit refusal", (t) => {
@@ -167,6 +190,11 @@ test("every destination lands on a free tile, with a known icon, type and tab", 
       continue;
     }
     if (RegionManager.blocked(Destinations.location(entry.tile), null)) blocked.push(`${entry.key} ${entry.tile}`);
+    for (const spot of entry.spots ?? []) {
+      assert.ok(spot.name, `${entry.key}: a spot has a name`);
+      if (RegionManager.blocked(Destinations.location(spot.tile), null)) blocked.push(`${entry.key} ${spot.name} ${spot.tile}`);
+    }
+    assert.ok((entry.spots ?? []).length <= 7, `${entry.key}: at most 7 spots (ops 4-10)`);
   }
   assert.deepEqual(blocked, [], "landing tiles must be walkable");
   for (const entry of DESTINATIONS.filter((row) => row.tabs.includes(TAB.WILDERNESS))) {

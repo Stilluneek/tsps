@@ -2,7 +2,8 @@
  * ::teleports, a free server teleport list (clicking a spell itself still enforces its rune
  * and level requirements). Destinations come from data/teleports.json and are grouped into
  * tabs; the list is searchable, and a player can keep favourites and see their last few
- * teleports. The Wilderness asks first, unless the player chose not to be asked again.
+ * teleports. The Wilderness asks first, unless the player chose not to be asked again. A
+ * destination's `spots` ([{ name, tile }]) are extra right-click options on its row.
  */
 const Layout = require("./teleportinterface/Layout.TeleportInterface");
 const Destinations = require("./teleportinterface/Destinations.TeleportInterface");
@@ -16,7 +17,7 @@ const RECENT_ATTRIBUTE = "teleports:recent";
 const SKIP_WILDERNESS_WARNING_ATTRIBUTE = "teleports:skip-wilderness-warning";
 const RECENT_LIMIT = 5;
 const DATA_PART_BYTES = 40000;
-const OP = { SELECT: 1, TELEPORT: 2, FAVOURITE: 3 };
+const OP = { SELECT: 1, TELEPORT: 2, FAVOURITE: 3, FIRST_SPOT: 4 };
 const SEARCH_MAX_LENGTH = 40;
 const TAB_UIDS = TAB_ORDER.map((_, index) => uid(COMPONENT.TAB_START + index));
 const ROW_UIDS = Array.from({ length: Layout.ROW_SLOTS }, (_, slot) => uid(COMPONENT.ROW_LABEL_START + slot));
@@ -181,6 +182,14 @@ function confirmWilderness(player, entry, tile, level) {
   ));
 }
 
+/** One of a destination's `spots` ({ name, tile }): its own tile, the destination's checks. */
+function teleportToSpot(player, entry, spot) {
+  player.getPacketSender().sendInterfaceRemoval();
+  const level = Destinations.levelAt(spot.tile);
+  if (level > 0 && !player.getAttribute(SKIP_WILDERNESS_WARNING_ATTRIBUTE)) confirmWilderness(player, entry, spot.tile, level);
+  else go(player, entry, spot.tile);
+}
+
 function teleport(player, entry) {
   player.getPacketSender().sendInterfaceRemoval();
   const tile = tileOf(player, entry);
@@ -226,11 +235,16 @@ function clickTab({ player, buttonId }) {
 }
 
 /** A list row: its slot carries the row id the client showed there. */
-function clickRow({ player, slot, opId }) {
+function clickRow({ player, slot, opId: sentOp, action }) {
+  // The game client's IF_BUTTON packets carry the op as `action`; only the old JSON route sends opId.
+  const opId = sentOp ?? action;
   if (!isOpen(player)) return false;
   const entry = Destinations.byId(slot);
   if (!entry) return true;
-  if (opId === OP.TELEPORT) teleport(player, entry);
+  const spot = opId >= OP.FIRST_SPOT ? entry.spots?.[opId - OP.FIRST_SPOT] : undefined;
+  if (spot) teleportToSpot(player, entry, spot);
+  else if (opId >= OP.FIRST_SPOT) return true;
+  else if (opId === OP.TELEPORT) teleport(player, entry);
   else if (opId === OP.FAVOURITE) toggleFavourite(player, entry);
   else select(player, entry);
   return true;

@@ -783,7 +783,13 @@
       "icon": "blood_moon_chestplate",
       "description": "The antechamber by the monolith. Facing a Moon needs Perilous Moons.",
       "kc": "Blood Moon",
-      "terms": "moons perilous blue eclipse blood"
+      "terms": "moons perilous blue eclipse blood",
+      "spots": [
+        { "name": "Blood Moon", "tile": [1414, 9632, 0] },
+        { "name": "Blue Moon", "tile": [1440, 9657, 0] },
+        { "name": "Eclipse Moon", "tile": [1465, 9632, 0] },
+        { "name": "Lunar Chest", "tile": [1513, 9577, 0] }
+      ]
     },
     {
       "key": "nightmare",
@@ -1168,7 +1174,16 @@
       "icon": "spade",
       "description": "The barrows mounds.",
       "kc": "Barrows",
-      "terms": "brothers"
+      "terms": "brothers",
+      "spots": [
+        { "name": "Ahrim", "tile": [3565, 3288, 0] },
+        { "name": "Dharok", "tile": [3574, 3297, 0] },
+        { "name": "Guthan", "tile": [3577, 3282, 0] },
+        { "name": "Karil", "tile": [3566, 3275, 0] },
+        { "name": "Torag", "tile": [3554, 3282, 0] },
+        { "name": "Verac", "tile": [3557, 3297, 0] },
+        { "name": "Chest", "tile": [3551, 9694, 0] }
+      ]
     },
     {
       "key": "brimhaven-agility-arena",

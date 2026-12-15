@@ -26,6 +26,8 @@ const ROW_HEIGHT = 26;
 const LIST = { x: 18, y: 96, width: 258, height: 204 };
 const PANEL = { x: 298, y: 56, width: 178, height: 244 };
 const ROW_ACTIONS = ["Select", "Teleport", "Favourite"];
+/** Ops 4-10 enabled on a row label, for up to seven spots of a destination. */
+const SPOT_FLAGS = [4, 5, 6, 7, 8, 9, 10].reduce((flags, op) => flags | (1 << op), 0);
 const uid = (component) => (GROUP_ID << 16) | component;
 
 const text = (x, y, width, height, overrides = {}) => ({
@@ -66,7 +68,8 @@ function addList(add, root) {
       type: TYPE_GRAPHIC, rawX: 3, rawY: 0, rawWidth: 24, rawHeight: 22, width: 24, height: 22, itemQuantityMode: 0,
     });
     add(COMPONENT.ROW_LABEL_START + slot, list, text(32, 0, LIST.width - 38, ROW_HEIGHT - 2, {
-      yTextAlignment: 1, actions: ROW_ACTIONS, flags: FLAG_OP1 | FLAG_OP2 | FLAG_OP3,
+      // Ops 4-10 are a destination's own spots (its row's extraActions: Barrows' brothers).
+      yTextAlignment: 1, actions: ROW_ACTIONS, flags: FLAG_OP1 | FLAG_OP2 | FLAG_OP3 | SPOT_FLAGS,
     }));
   }
 }

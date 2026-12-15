@@ -269,6 +269,8 @@ export type CustomInterfaceRow = {
     collapsed?: boolean;
     /** Text for the declared select panel, by name; server markup is kept. */
     panel?: Record<string, string>;
+    /** A clickable list's own ops for this row, after the label's declared ones (op 4 on). */
+    extraActions?: string[];
 };
 
 function toRow(row: any): CustomInterfaceRow {
@@ -290,6 +292,9 @@ function toRow(row: any): CustomInterfaceRow {
             ? Object.fromEntries(
                   Object.entries(row.panel).filter(([, value]) => typeof value === "string"),
               ) as Record<string, string>
+            : undefined,
+        extraActions: Array.isArray(row.extraActions)
+            ? row.extraActions.filter((action: unknown) => typeof action === "string").slice(0, 7)
             : undefined,
     };
 }
@@ -1871,7 +1876,10 @@ export class CustomInterfaceRuntime {
             }
             if (list.clickable && !list.collapsible && !list.select?.local) {
                 // A header is a title, not a destination: it offers no ops.
-                text.actions = row?.header ? [] : this.labelActions.get(slot);
+                const declared = this.labelActions.get(slot);
+                text.actions = row?.header ? [] : row?.extraActions?.length && Array.isArray(declared)
+                    ? [...declared, ...row.extraActions]
+                    : declared;
             }
 
             markWidgetInteractionDirty(background);
