@@ -306,7 +306,7 @@ test("Equilibrium (the custom grid's Lizard Shaman tile) is on, with Raging Echo
   assert.equal(Relics.effectActive(claimed(), effect), false);
 });
 
-test("Flow State (the custom grid's 1,500 total level tile) paces skilling at 2 ticks", () => {
+test("Flow State (the custom grid's 1,250 total level tile) paces skilling at 2 ticks", () => {
   const effect = Relics.data.effects.flowState;
   assert.equal(Relics.effectActive(claimed("Flow State"), effect), true);
   assert.equal(Relics.effectActive(claimed(), effect), false);

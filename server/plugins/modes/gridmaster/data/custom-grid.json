@@ -239,7 +239,10 @@
       ]
     },
     "46": {
-      "_note": "Reach 1,500 total level: Demonic Pacts' Flow State relic (league 6, leaguerelics/FlowState.LeagueRelics.js), in place of the 50k XP Lamp and +200% XP this tile gave.",
+      "_note": "Reach 1,250 total level (was 1,500): Demonic Pacts' Flow State relic (league 6, leaguerelics/FlowState.LeagueRelics.js), in place of the 50k XP Lamp and +200% XP this tile gave.",
+      "name": "Reach 1,250 total level",
+      "details": { "Total level": ["Reach a total level of 1,250."] },
+      "trigger": { "kind": "total-level", "level": 1250 },
       "rewards": [
         {
           "name": "Flow State",

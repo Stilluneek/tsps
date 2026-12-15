@@ -75,8 +75,9 @@ test("the task engine takes the custom tile's trigger in place of tile-triggers.
   assert.equal(catalog.tiles.length, shipped.tiles.length);
   assert.deepEqual(catalog.tiles.find((tile) => tile.tile === 3).trigger, { kind: "chop-logs", count: 50 });
   const own = Data.tileTriggers(Data.readCustom()).tiles;
-  const own_ = (tile) => ![9, 26, 28, 29, 39].includes(tile.tile);
-  assert.deepEqual(own.filter(own_), shipped.tiles.filter(own_), "the shipped file changes only tiles 9's, 26's, 28's, 29's and 39's tasks");
+  const own_ = (tile) => ![9, 26, 28, 29, 39, 46].includes(tile.tile);
+  assert.deepEqual(own.filter(own_), shipped.tiles.filter(own_), "the shipped file changes only tiles 9's, 26's, 28's, 29's, 39's and 46's tasks");
+  assert.deepEqual(own.find((tile) => tile.tile === 46).trigger, { kind: "total-level", level: 1250 }, "1,250 total level, not 1,500");
   assert.deepEqual(own.find((tile) => tile.tile === 26), { tile: 26, name: "Kill Brutus", trigger: { kind: "kill", npcs: ["Brutus", "Demonic Brutus"], count: 1 }, any: undefined, parts: undefined });
 });
 
@@ -275,7 +276,7 @@ test("GRIDMASTER_CUSTOM_GRID=off plays the cache's grid", () => {
   }
 });
 
-test("the shipped file: 500 total level gives a 50k XP Lamp and +200% XP in every skill; 1,500 gives Flow State", () => {
+test("the shipped file: 500 total level gives a 50k XP Lamp and +200% XP in every skill; 1,250 gives Flow State", () => {
   const grid = Data.applyCustom(base(), Data.readCustom());
   const [lamp] = grid.slots[grid.tiles[10].slot];
   assert.equal(lamp.name, "50k XP Lamp");

@@ -241,6 +241,10 @@ test("the login checks complete what the character already meets", () => {
   player.getSkillManager = () => manager;
   emit("tasks:login", { player, league: Common.GRID_TYPE });
   assert.ok(done(player).includes(10), "500 total level");
-  assert.ok(!done(player).includes(46), "not 1,500");
+  assert.ok(!done(player).includes(46), "not 1,250");
   assert.ok(done(player).includes(40), "the fury worn");
+  const high = makePlayer();
+  high.getSkillManager = () => ({ ...manager, getMaxLevel: () => 55 }); // 23 skills: 1,265
+  emit("tasks:login", { player: high, league: Common.GRID_TYPE });
+  assert.ok(done(high).includes(46), "1,250 total level");
 });
