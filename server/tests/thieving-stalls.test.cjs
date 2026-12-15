@@ -174,7 +174,7 @@ test('visible guards catch and attack thieves, preventing loot, XP, pets and dep
     assert.equal(who.items.length, 0);
     assert.equal(who.xp.length, 0);
     // A quest's access check (thieving:stall-access), then the watch; nothing past the catch.
-    assert.deepEqual(events.map(([name]) => name), ['thieving:stall-access', 'thieving:stall-watch'], 'only the checks asked');
+    assert.deepEqual(events.map(([name]) => name), ['thieving:stall-access', 'skills:action-interval', 'thieving:stall-watch'], 'only the checks asked');
     assert.ok(!depleted.has(stall));
 });
 
@@ -345,6 +345,27 @@ test('Port Roberts stalls allow one theft every five ticks, mainland stalls ever
         advance();
         assert.equal(who.items.length, 2, name);
     }
+});
+
+test('a faster stall pace (Flow State) lets Port Roberts stalls go every two ticks', () => {
+    const emit = testApi.emitCustomEvent;
+    testApi.emitCustomEvent = (name, request) => {
+        if (name === 'skills:action-interval' && request.kind === 'stall') request.ticks = Math.min(request.ticks, 2);
+        emit(name, request);
+    };
+    try {
+        const who = player();
+        let last = -Infinity;
+        who.getClickDelay = () => ({ elapsedTime: (ms) => tick * 600 - last >= ms, reset: () => { last = tick * 600; } });
+        click(who, object(O.ORE_STALL_2), 'Ore stall');
+        advance();
+        click(who, object(O.ORE_STALL_2), 'Ore stall');
+        advance();
+        assert.equal(who.items.length, 1, 'blocked a tick after the theft');
+        click(who, object(O.ORE_STALL_2), 'Ore stall');
+        advance();
+        assert.equal(who.items.length, 2, 'stolen again two ticks after');
+    } finally { testApi.emitCustomEvent = emit; }
 });
 
 test('standing under the baker remains a safe spot', () => {
