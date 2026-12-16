@@ -334,6 +334,7 @@ class ColosseumRun {
 
   tick() {
     if (this.stage === "ended") return false;
+    if (this.stage === "sol") Sol.greetingClosed(this);
     if (this.stage !== "wave") return true;
     this.waveTicks++;
     for (const npc of [...this.npcs]) {

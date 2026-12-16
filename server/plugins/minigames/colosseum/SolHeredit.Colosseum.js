@@ -153,6 +153,14 @@ function begin(run) {
   player.getDialogueManager().startDialogues(chain);
 }
 
+/**
+ * While his greeting is up: a walk, Esc or another window closes the chatbox and drops the chain's
+ * last step, so he jumps down anyway instead of leaving the wave waiting for good.
+ */
+function greetingClosed(run) {
+  if (run.stage === "sol" && run.player.getDialogueManager?.()?.isActive?.() === false) jump(run);
+}
+
 /** He leaps from his seat, the gladiators close the middle off, and he lands. */
 function jump(run) {
   if (run.stage !== "sol") return;
@@ -160,7 +168,12 @@ function jump(run) {
   run.stage = "sol-landing";
   run.sol?.performAnimation(new Animation(ANIM.jump));
   run.player.sendMessage("Sol Heredit jumps down from his seat...");
-  Shared.fadeMove(run.player, () => land(run));
+  // Keyed to the run, not the player: another system's TaskManager.cancelTasks(player) must not strand him mid-jump.
+  Shared.fade(run.player, true);
+  Shared.later(run, 2, () => {
+    land(run);
+    Shared.fade(run.player, false);
+  });
 }
 
 function land(run) {
@@ -521,6 +534,7 @@ module.exports.ATTR = ATTR;
 module.exports.PHASES = PHASES;
 module.exports.begin = begin;
 module.exports.land = land;
+module.exports.greetingClosed = greetingClosed;
 module.exports.tick = tick;
 module.exports.attack = attack;
 module.exports.defend = defend;

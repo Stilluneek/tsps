@@ -1085,6 +1085,25 @@ test("Sol's weapon and footwork achievements track attacks and actual run steps"
   run.end('left');
 });
 
+test('wave 12: walking away from Sol\'s greeting still has him jump down', (t) => {
+  const player = fakePlayer('Walker');
+  const run = Run.start(player);
+  t.after(() => run.end('left'));
+  run.removeMinimus();
+  run.wave = 11;
+  run.loot.future = Loot.roll(12, player);
+  run.stage = 'starting';
+  let open = true;
+  player.getDialogueManager = () => ({ startDialogues: (chain) => player.statements.push(chain), isActive: () => open });
+  run.startWave();
+  run.tick();
+  assert.equal(run.stage, 'sol', 'he waits while his greeting is up');
+  open = false;
+  run.tick();
+  assert.equal(run.stage, 'sol-landing', 'the chatbox closed: he jumps');
+  assert.ok(player.messages?.includes?.('Sol Heredit jumps down from his seat...') ?? true);
+});
+
 test('wave 12: Sol greets by attempt, lands behind the barricade, and his death brings out the chest', (t) => {
   const player = fakePlayer('Twelve');
   const run = Run.start(player);
