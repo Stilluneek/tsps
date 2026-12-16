@@ -1521,18 +1521,31 @@ function hasSaw(player) {
   return Saws.holdsSaw(ConstructionCore, player);
 }
 
-/** What a carried container (the plank sack) holds of a material ("storage:amount"). */
+/** A material's note, if it has one (ours: noted planks, bricks and the rest build too). */
+function notedMaterial(itemId) {
+  const definition = ItemDefinition.forId(itemId);
+  if (definition?.isNoted?.()) return -1;
+  const note = definition?.getNoteId?.() ?? -1;
+  return note > 0 && note !== itemId ? note : -1;
+}
+
+/** What else the player has of a material beyond the inventory's own: its notes, and a carried container's (the plank sack, "storage:amount"). */
 function storedAmount(player, itemId) {
   const request = { player, itemId, amount: 0 };
   api.emitCustomEvent("storage:amount", request);
-  return request.amount;
+  const note = notedMaterial(itemId);
+  return request.amount + (note > 0 ? player.getInventory().getAmount(note) : 0);
 }
 
-/** Wiki (Plank sack): the inventory's planks go first, then the sack's ("storage:take"). */
+/** Wiki (Plank sack): the inventory's planks go first, then (ours) its noted ones, then the sack's ("storage:take"). */
 function useMaterial(player, itemId, amount) {
-  const held = Math.min(amount, player.getInventory().getAmount(itemId));
-  if (held > 0) player.getInventory().delete(itemId, held);
-  if (amount > held) api.emitCustomEvent("storage:take", { player, itemId, amount: amount - held, taken: 0 });
+  const inventory = player.getInventory();
+  const held = Math.min(amount, inventory.getAmount(itemId));
+  if (held > 0) inventory.delete(itemId, held);
+  const note = notedMaterial(itemId);
+  const noted = note > 0 ? Math.min(amount - held, inventory.getAmount(note)) : 0;
+  if (noted > 0) inventory.delete(note, noted);
+  if (amount > held + noted) api.emitCustomEvent("storage:take", { player, itemId, amount: amount - held - noted, taken: 0 });
 }
 
 /**
