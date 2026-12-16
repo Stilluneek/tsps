@@ -471,6 +471,9 @@ test("a home teleport refuses on a yes once combat has begun while the warning w
   await cast(f, "Lumbridge Home Teleport");
   assert.equal(pending(f)?.title, TeleportWarning.QUESTION);
   t.mock.method(core.CombatFactory, "inCombat", (player) => player === f.p);
+  // OSRS refuses this in combat; the world's HomeTeleports:inCombat switch would allow it.
+  const config = PM.getPluginConfig.bind(PM);
+  t.mock.method(PM, "getPluginConfig", (key, fallback) => (key === "HomeTeleports:inCombat" ? false : config(key, fallback)));
   choose(f, 1);
   settle(40);
   assert.equal(f.p.getLocation().getX(), START[0], "stays");
