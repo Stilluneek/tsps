@@ -366,14 +366,13 @@ test('the interpolation rounds as the Wiki module does, at a level where the sum
 test('a success announces the pickpocket before adding loot so RuneLite can snapshot the old inventory', (t) => {
     const { click, ticks } = attempt(t);
     assert.deepEqual(click, ["spam: You attempt to pick the man's pocket."]);
-    assert.deepEqual(ticks, [['anim 881', "spam: You pick the man's pocket.", 'add Coin pouch x1', 'xp 8', 'thieving:success'], [], []]);
+    assert.deepEqual(ticks, [['anim 881', "spam: You pick the man's pocket.", 'add Coins x3', 'xp 8', 'thieving:success'], [], []]);
 });
 
 test('a success reports its loot to the client loot tracker after the loot lands, before the xp', (t) => {
     const { ticks } = attempt(t, { npcId: N.MAN });
-    assert.deepEqual(ticks[0], ['anim 881', "spam: You pick the man's pocket.", 'add Coin pouch x1', 'xp 8', 'thieving:success']);
-    const pouch = DATA.targets.find((target) => target.key === 'man').coinPouch.id;
-    assert.deepEqual(tracked, [{ npcId: N.MAN, items: [[pouch, 1]], at: 3 }], 'the coin pouch, as it landed');
+    assert.deepEqual(ticks[0], ['anim 881', "spam: You pick the man's pocket.", 'add Coins x3', 'xp 8', 'thieving:success']);
+    assert.deepEqual(tracked, [{ npcId: N.MAN, items: [[I.COINS, 3]], at: 3 }], 'the coins, as they landed (ours: no pouches)');
 });
 
 test('a Master Farmer success reports each seed it gave; a failure reports nothing', (t) => {
@@ -548,7 +547,7 @@ test('an Open-all on a full pack opens (its own slot is the one the coins go in)
     assert.equal(who.inv.getAmount(I.COINS), 84);
 });
 
-test('the rogue outfit: the full set doubles loot; a doubled coin pouch adds its coins', () => {
+test('the rogue outfit: the full set doubles loot; doubled coins are two pouches\' worth (ours: no pouches)', () => {
     const { giveLoot } = Pickpocket._test;
     const rogueSet = { [Equipment.HEAD_SLOT]: I.ROGUE_MASK, [Equipment.BODY_SLOT]: I.ROGUE_TOP, [Equipment.LEG_SLOT]: I.ROGUE_TROUSERS,
         [Equipment.HANDS_SLOT]: I.ROGUE_GLOVES, [Equipment.FEET_SLOT]: I.ROGUE_BOOTS };
@@ -557,12 +556,12 @@ test('the rogue outfit: the full set doubles loot; a doubled coin pouch adds its
     giveLoot(who, rogue, [{ id: I.AIR_RUNE, amount: 8 }], () => 0.999);
     assert.equal(who.inv.getAmount(I.AIR_RUNE), 16);
     giveLoot(who, rogue, [{ id: I.COINS, amount: 30 }], () => 0.999);
-    assert.equal(who.inv.getAmount(rogue.coinPouch.id), 1);
-    // Wiki (Coin pouch): the other half is the pouch's normal amount, rolled over its 25-40 range like an opened pouch.
-    assert.equal(who.inv.getAmount(I.COINS), 40, "one pouch, plus a pouch's coins (the top of the range at roll 0.999)");
+    assert.equal(who.inv.getAmount(rogue.coinPouch.id), 0, 'no pouch');
+    // Each pouch's coins rolled over its 25-40 range, as opening it would.
+    assert.equal(who.inv.getAmount(I.COINS), 80, "two pouches' coins (the top of the range at roll 0.999)");
     const low = player({ worn: rogueSet });
     giveLoot(low, rogue, [{ id: I.COINS, amount: 30 }], () => 0);
-    assert.equal(low.inv.getAmount(I.COINS), 25, "the bottom of the range at roll 0");
+    assert.equal(low.inv.getAmount(I.COINS), 50, "the bottom of the range at roll 0");
     const noSet = player();
     giveLoot(noSet, rogue, [{ id: I.AIR_RUNE, amount: 8 }], () => 0);
     assert.equal(noSet.inv.getAmount(I.AIR_RUNE), 8);
@@ -737,7 +736,7 @@ test('Varlamore citizens, tourists and salvagers: pickpocketed as a man, named t
     for (const [npcName, gameval] of [['Tourist', 'varlamore_tourist_f_2'], ['Salvager', 'varlamore_salvager_m_3']]) {
         const { ticks } = attempt(t, { name: npcName, npcId: id(gameval) });
         assert.deepEqual(ticks[0], ['anim 881', "spam: You pick the " + (gameval.includes('_f_') ? 'woman' : 'man') + "'s pocket.",
-            'add Coin pouch x1', 'xp 8', 'thieving:success'], npcName);
+            'add Coins x3', 'xp 8', 'thieving:success'], npcName);
     }
 });
 
@@ -763,7 +762,7 @@ test('Hengel, Anja, the Drunken man, Cuffs, Narf, Rusty and Jeff: pickpocketed a
         assert.equal(Pickpocket._test.targetFor(npcName, npcId).key, 'man', npcName);
         const { click, ticks } = attempt(t, { name: npcName, npcId });
         assert.equal(click.at(-1), `spam: You attempt to pick the ${who}'s pocket.`, npcName);
-        assert.deepEqual(ticks[0], ['anim 881', `spam: You pick the ${who}'s pocket.`, 'add Coin pouch x1', 'xp 8', 'thieving:success'], npcName);
+        assert.deepEqual(ticks[0], ['anim 881', `spam: You pick the ${who}'s pocket.`, 'add Coins x3', 'xp 8', 'thieving:success'], npcName);
     }
 });
 

@@ -142,11 +142,11 @@ test("the full rogue outfit never doubles a builder's sandwich", (t) => {
   wear(builder);
   pickpocket(t, builder, "tol_npc_builder01");
   assert.equal(builder.p.getInventory().getAmount(SANDWICH), 1);
-  // Control: the same outfit doubles a man's loot (a doubled coin pouch adds its 3 coins directly).
+  // Control: the same outfit doubles a man's loot (ours: two pouches' coins, 3 each, straight to the inventory).
   const man = actor(t);
   wear(man);
   pickpocket(t, man, "man");
-  assert.equal(man.p.getInventory().getAmount(core.ItemIdentifiers.COINS), 3);
+  assert.equal(man.p.getInventory().getAmount(core.ItemIdentifiers.COINS), 6);
 });
 
 // Bandit-HaxUnit's local rsprox recording 1002189 (revision 242), 'No fingers' during the quest, ticks 7423-7426: the

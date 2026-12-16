@@ -26,7 +26,7 @@ before(async () => {
 });
 after(() => PM.emitServerShutdown({}));
 
-test("a coin pouch with no slot to go to lands under the player", (t) => {
+test("coins with no slot to go to land under the player (ours: no coin pouches)", (t) => {
   const channel = { kind: "test", remoteAddress: "127.0.0.1", isOpen: () => true, send: () => true, close() {}, onData() {}, onError() {}, onClose() {} };
   const p = new Player(new PlayerSession(channel));
   p.setIndex(9020); p.setUsername("thief9020"); p.setRegistered(true); p.setAttribute("bot-skip-persistence", true);
@@ -38,5 +38,5 @@ test("a coin pouch with no slot to go to lands under the player", (t) => {
   const target = Pickpocket._test.targetFor("Man");
   assert.ok(target?.coinPouch, "the man's loot is a coin pouch");
   Pickpocket._test.giveLoot(p, target, [{ id: I.COINS, amount: 3 }], () => 0.99);
-  assert.deepEqual(dropped, [target.coinPouch.id], "the pouch, not nothing");
+  assert.deepEqual(dropped, [I.COINS], "the coins, not nothing");
 });

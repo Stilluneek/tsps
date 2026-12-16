@@ -287,7 +287,7 @@ function storedGems(player, id, amount) {
 }
 
 /**
- * Hands the loot over: coins as the target's coin pouch; the rogue outfit may double it, and
+ * Hands the loot over: coins as the coins the target's pouch holds (ours: no pouches); the rogue outfit may double it, and
  * content's `multiplier` (a league fragment's double loot) multiplies it again. Clues are never more.
  * What the inventory has no room for (a doubled pouch's coins, a doubled item) falls to the floor.
  * Returns the loot as given (amounts doubled), for its lines.
@@ -300,16 +300,12 @@ function giveLoot(player, target, loot, random = Math.random, multiplier = 1) {
   for (const item of loot) {
     const { id, amount, clue } = item;
     if (id === core.ItemIdentifiers.COINS && target.coinPouch) {
-      // The full-inventory check ran at the click; worn gear taken off before this resolves can fill the last slot.
-      inventory.forceAdd(player, new core.Item(target.coinPouch.id, 1));
-      // Wiki (Coin pouch): a doubled pouch gives one pouch plus its coins directly - "the normal amount", so a ranged
-      // pouch's extra coins are rolled like an opened pouch's, not its minimum.
+      // Ours: no coin pouches; the coins a pouch would hold come straight to the inventory, each doubling rolled as
+      // another pouch's (a ranged pouch rolls per pouch, as opening them does).
       let coins = 0;
-      for (let extra = 1; extra < times; extra++) coins += roll(target.coinPouch.coins, random);
-      if (coins > 0) inventory.forceAdd(player, new core.Item(core.ItemIdentifiers.COINS, coins));
-      const tracked = [[target.coinPouch.id, 1]];
-      if (coins > 0) tracked.push([core.ItemIdentifiers.COINS, coins]);
-      given.push({ ...item, amount: 1, tracked });
+      for (let pouch = 0; pouch < times; pouch++) coins += roll(target.coinPouch.coins, random);
+      inventory.forceAdd(player, new core.Item(core.ItemIdentifiers.COINS, coins));
+      given.push({ ...item, amount: coins, tracked: [[core.ItemIdentifiers.COINS, coins]] });
       continue;
     }
     const total = clue ? amount : amount * times;
@@ -719,7 +715,7 @@ function pickpocket(event) {
   }
   // An `owned.box` or `owned.later` target decides on the outcome tick, full inventory or not.
   const refusedLater = refusesLater(target) && ownsAny(player, target.owned.ids);
-  if (player.getInventory().isFull() && !refusedLater && !(pouches > 0 && onlyPouchLoot(target)) && !(request.unconscious && player.getInventory().getAmount(core.ItemIdentifiers.COINS) > 0)) {
+  if (player.getInventory().isFull() && !refusedLater && !((pouches > 0 || player.getInventory().getAmount(core.ItemIdentifiers.COINS) > 0) && onlyPouchLoot(target)) && !(request.unconscious && player.getInventory().getAmount(core.ItemIdentifiers.COINS) > 0)) {
     player.getInventory().full();
     return;
   }
