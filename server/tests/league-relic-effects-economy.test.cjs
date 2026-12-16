@@ -542,6 +542,13 @@ function mockScenery(t) {
   t.mock.method(require("../plugins/skills/farming/Services.Farming"), "cropRewards", () => {});
 }
 
+test("Farmer's Fortune (ours): Tithe Farm plants are grown the moment they're planted", () => {
+  const who = cases(FARMERS_FORTUNE);
+  const rules = (player) => emit("tithe-farm:plant-rules", { player, crop: "Golovanova", grown: false });
+  assert.equal(rules(who.relic).grown, true);
+  for (const player of others(who)) assert.equal(rules(player).grown, false);
+});
+
 test("Farmer's Fortune: a 20% chance to keep the seed, grown at once and free of disease; 25 picks an action, triple and noted", (t) => {
   mockScenery(t);
   const patch = HERB_PATCH();

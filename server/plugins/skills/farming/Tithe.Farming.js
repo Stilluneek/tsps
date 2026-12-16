@@ -194,6 +194,10 @@ function titheItem(event) {
         if (player.getSkillManager().getCurrentLevel(core.Skill.FARMING) < CROPS[crop].level || !Patches.requireTool(player, "Seed dibber")) return;
         player.getInventory().deleteNumber(id, 1);
         plot.plant = { crop, stage: 0, watered: false, dead: false, fertilized: false, nextAt: Date.now() + 60000 };
+        // Content may grow it at once ("tithe-farm:plant-rules" { player, crop, grown }, ours: Farmer's Fortune).
+        const rules = { player, crop: CROPS[crop].name, grown: false };
+        core.PluginManager.emitCustomEvent("tithe-farm:plant-rules", rules);
+        if (rules.grown) plot.plant.stage = 3;
         // `tithe-farm:planted` { player, crop }: "Golovanova", "Bologano" or "Logavano" (a league's "Plant 100 ... seeds").
         core.PluginManager.emitCustomEvent("tithe-farm:planted", { player, crop: CROPS[crop].name });
         player.getPacketSender().sendVarbit(4901, crop + 1);
