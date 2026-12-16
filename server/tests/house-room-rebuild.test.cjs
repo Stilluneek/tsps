@@ -269,6 +269,31 @@ test("removing the portal nexus room warns that its teleports are paid for again
   House.releaseHouse(player, true);
 });
 
+test("the nexus warning's prompt offers \"Yes, and don't warn me again\", and after it the warning is skipped", () => {
+  const { player, house } = owner("nexusskipper");
+  const position = { plane: 1, x: 3, y: 4 };
+  house.placeRoom(position, Data.ROOM_BY_KEY.get("PORTAL_NEXUS"), 0);
+  house.getRoom(position).furnitureByLocation = { nexus: { buildableKey: "MARBLE_PORTAL_NEXUS", localX: 3, localY: 3, type: 10 } };
+  withPrompts(({ prompts, warnings }) => {
+    House.removeRoomPrompt(player, house, position);
+    warnings[0].then();
+    const options = prompts.at(-1).options;
+    assert.deepEqual(options.filter((entry) => typeof entry === "string"), ["Yes", "Yes, and don't warn me again", "No"]);
+    // "Yes, and don't warn me again" (its callback is the fourth entry) removes the room; build it again.
+    options[3]();
+    assert.equal(house.getRoom(position), null, "the room is removed");
+    for (let i = 0; i < 10; i++) tick(player);
+    house.placeRoom(position, Data.ROOM_BY_KEY.get("PORTAL_NEXUS"), 0);
+    house.getRoom(position).furnitureByLocation = { nexus: { buildableKey: "MARBLE_PORTAL_NEXUS", localX: 3, localY: 3, type: 10 } };
+    const asked = prompts.length;
+    House.removeRoomPrompt(player, house, position);
+    assert.equal(prompts.length, asked + 1, "asked straight away");
+    assert.equal(warnings.length, 1, "no second warning");
+    assert.deepEqual(prompts.at(-1).options.filter((entry) => typeof entry === "string"), ["Yes", "No"]);
+  });
+  House.releaseHouse(player, true);
+});
+
 /**
  * Remove-room (op4) on the stair furniture `key` in the room at `position`, through the plugin's
  * object hooks. The click's tile is resolved to that room and piece of furniture.
