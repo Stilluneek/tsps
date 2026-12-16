@@ -1047,7 +1047,6 @@ test("Flow State: every listed skill's loop paces at 2 ticks (skills:action-inte
     [Skill.MAGIC, "alchemy"], [Skill.MAGIC, "superheat"], [Skill.MAGIC, "enchant"],
     [Skill.SMITHING, "smith"], [Skill.SMITHING, "cannonballs"], [Skill.MAGIC, "transmute"],
     [Skill.WOODCUTTING, "roots"], [Skill.FLETCHING, "roots"], [Skill.FIREMAKING, "brazier"], [Skill.FISHING, "tempoross"],
-    [Skill.THIEVING, "stall"],
   ];
   for (const [skill, kind] of loops) {
     assert.equal(pace(who.relic, skill, kind, 5), 2, `${kind} with the relic`);
@@ -1057,15 +1056,6 @@ test("Flow State: every listed skill's loop paces at 2 ticks (skills:action-inte
   assert.equal(pace(who.relic, Skill.FISHING, "spot", 5), 5, "a Fishing spot asks fishing:interval instead");
   assert.equal(pace(who.relic, Skill.HERBLORE, "mix", 5), 5, "a skill the Wiki leaves out");
   assert.equal(pace(who.relic, Skill.AGILITY, "lap", 5), 5);
-});
-
-test("Flow State (custom): stall loot comes noted, and an item with no note as it is", () => {
-  const who = cases(FLOW_STATE);
-  const reward = (player, itemId) => emit("thieving:stall-reward", { player, stall: "Silk stall", itemId, amount: 1, handled: false });
-  assert.equal(reward(who.relic, I.SILK).handled, true);
-  assert.deepEqual([who.relic.getInventory().getAmount(I.SILK), who.relic.getInventory().getAmount(Common.noted(I.SILK))], [0, 1]);
-  assert.equal(reward(who.relic, I.COINS).handled, false, "coins have no note");
-  for (const player of others(who)) assert.equal(reward(player, I.SILK).handled, false);
 });
 
 /** A skill plugin's api: its tasks kept for the test to run, its events answered by the league's units as well as its own. */

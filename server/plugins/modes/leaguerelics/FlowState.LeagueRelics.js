@@ -10,8 +10,6 @@
  * names: Wintertodt's root chopping and fletching and brazier lighting, Tempoross's harpooning. A
  * pace already under 2 (a recipe's own) stays as it is. The Wiki's "stacks with the fletching
  * knife": the knife's tick comes off after the relic's 2 (SkillActions' `saving`), 1 tick a fletch.
- * Custom (not the Wiki's): Thieving stalls, so Port Roberts' 5-tick stalls go at 2 like the
- * mainland's (pickpocketing is already 2 ticks a go), and stall loot comes noted (`notedStallLoot`).
  * Not here: diabolic worms, which no Fishing spot here takes as bait; stealing valuables (not on
  * the server); and the mining that asks `mining:roll-interval` without a player (shooting stars,
  * Guardians of the Rift, Volcanic Mine).
@@ -35,23 +33,8 @@ function actionInterval(request) {
   if (paced(request)) interval(request);
 }
 
-/** Stall loot comes noted ("thieving:stall-reward"); an item with no note comes as it is. */
-function stallLoot(request) {
-  const { player, itemId, amount } = request;
-  if (request.handled || !effect.notedStallLoot || !Number.isInteger(itemId) || !Number.isSafeInteger(amount) || amount <= 0
-      || !Common.effectActive(player, effect)) return;
-  const note = Common.noted(itemId);
-  if (note === itemId) return;
-  const inventory = player.getInventory();
-  const output = new Common.core.Item(note, amount);
-  if (inventory.getAddableAmount(output) < amount) return inventory.full();
-  inventory.addItem(output);
-  request.handled = true;
-}
-
 module.exports = function attach(api) {
   effect = Common.data.effects.flowState;
-  api.onCustomEvent("thieving:stall-reward", stallLoot);
   api.onCustomEvent("fishing:interval", interval);
   api.onCustomEvent("skills:action-interval", actionInterval);
 };

@@ -251,7 +251,7 @@
           "label": "Flow State",
           "icon": 11920,
           "relics": [{ "key": "flow-state", "league": 6 }],
-          "description": "Demonic Pacts' Flow State: skilling actions happen every 2 ticks (1.2 seconds).<br><br>- Mining, Woodcutting, Cooking, Firemaking, Prayer at an altar, Fletching, Smithing, Crafting, Farming, and alching, enchanting and other skilling spells.<br><br>- Thieving stalls, including Port Roberts', and stall loot comes noted.<br><br>- Wintertodt's roots and braziers, and Tempoross's fishing. It stacks with the fletching knife.",
+          "description": "Demonic Pacts' Flow State: skilling actions happen every 2 ticks (1.2 seconds).<br><br>- Mining, Woodcutting, Cooking, Firemaking, Prayer at an altar, Fletching, Smithing, Crafting, Farming, and alching, enchanting and other skilling spells.<br><br>- Wintertodt's roots and braziers, and Tempoross's fishing. It stacks with the fletching knife.",
           "message": "You unlock Flow State: your skilling actions now happen every 2 ticks."
         }
       ]

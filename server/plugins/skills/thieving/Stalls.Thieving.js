@@ -7,8 +7,6 @@
  * "an uncut emerald", "a silver bar", "a banana"; a few have their own line (bread, silver ore,
  * silk, tea). Items not seen in a capture follow the same rule ("some" for a plural name).
  */
-const { actionInterval } = require("../SkillActions");
-
 let core;
 const THEFT_ATTRIBUTE = "thieving:stall-thefts";
 const theftTimers = new WeakMap();
@@ -22,8 +20,6 @@ const depleted = new WeakMap();
 // Mainland stalls allow a theft every two ticks; Port Roberts' every five (below).
 const STEAL_DELAY_MS = 1000;
 const PORT_ROBERTS_STEAL_DELAY_MS = 3000;
-const STEAL_TICKS = 2;
-const PORT_ROBERTS_STEAL_TICKS = 5;
 /**
  * Stalls whose thefts go in the client's loot tracker ("loot-tracker:add-loc"), by cache loc name,
  * with the category live sends. rsprox captures (rev 241/242): all 12,498 Ardougne baker's stall
@@ -180,7 +176,7 @@ const PORT_ROBERTS_STALLS = new Map([
     ["MITHRIL_CANNONBALL", 1, 24], ["ADAMANT_CANNONBALL", 1, 24], ["RUNE_CANNONBALL", 1, 8],
     ["DRAGON_CANNONBALL", 1, 1],
   ] }],
-].map(([loc, stall]) => [loc, { depletes: false, marksMerchant: false, stealDelayMs: PORT_ROBERTS_STEAL_DELAY_MS, stealTicks: PORT_ROBERTS_STEAL_TICKS, owners: [], ...stall }]));
+].map(([loc, stall]) => [loc, { depletes: false, marksMerchant: false, stealDelayMs: PORT_ROBERTS_STEAL_DELAY_MS, owners: [], ...stall }]));
 
 /**
  * Mor Ul Rek (Wiki: Shop Counter (gems), Shop Counter (ore)): both counters are "Shop Counter", so
@@ -403,17 +399,6 @@ function inMonkeyForm(player) {
   return request.form != null;
 }
 
-/**
- * The click delay between thefts. Content may steal faster ("skills:action-interval" kind "stall",
- * a league relic's 2-tick pace); a faster pace is that many ticks, less a margin for tick jitter.
- */
-function stealDelayMs(player, stall) {
-  const ms = stall.stealDelayMs ?? STEAL_DELAY_MS;
-  const base = stall.stealTicks ?? STEAL_TICKS;
-  const ticks = actionInterval(pluginApi, player, core.Skill.THIEVING, "stall", base);
-  return ticks < base ? Math.min(ms, ticks * 600 - 200) : ms;
-}
-
 function stealFromClothesStall({ player }) {
   player.sendMessage(CLOTHES_STALL_MESSAGE);
 }
@@ -490,7 +475,7 @@ function handleStealFromStall(event) {
     event.handled = true;
     return;
   }
-  if (!event.repeat && !player.getClickDelay().elapsedTime(stealDelayMs(player, stall))) {
+  if (!event.repeat && !player.getClickDelay().elapsedTime(stall.stealDelayMs ?? STEAL_DELAY_MS)) {
     event.handled = true;
     return;
   }
