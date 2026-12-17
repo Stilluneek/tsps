@@ -176,6 +176,8 @@ function attach(api) {
   recoilIds = new Set(baseByRecoil.keys());
   api.persistAttribute(DISABLED_ATTRIBUTE, false);
   api.onCombatHitResolved(onHitResolved);
+  // A boss's scripted blow (CombatFactory.scriptedHitTaken) recoils as a combat hit does.
+  api.onCustomEvent("combat:scripted-hit", ({ attacker, target, damage }) => onHitResolved({ attacker, target, hit: { getTotalDamage: () => damage, getHits: () => [damage] } }));
   api.onItemAction("Ring of suffering (r)", { Check: checkCharges, "Recoil settings": recoilSettings, "Recoil Settings": recoilSettings, Discharge: discharge });
   api.onItemAction("Ring of suffering (ri)", { Check: checkCharges, "Recoil settings": recoilSettings, "Recoil Settings": recoilSettings, Discharge: discharge });
   api.onItemOnItem("Ring of recoil", "Ring of suffering", chargeRing);

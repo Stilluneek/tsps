@@ -224,6 +224,8 @@ function hurtIfOn(run, tiles, max) {
 function hurtBySolAttack(run, amount) {
   if (amount > 0 && run.solFight?.achievements) run.solFight.achievements.perfectFootwork = false;
   run.hurt(amount, "RED", true);
+  // His blows are hits from him: recoil, vengeance, Spiky Aura and Thorns answer them (Wiki: Sol is not recoil-immune).
+  if (amount > 0 && run.sol && !run.dying && run.stage !== "ended") Shared.core().CombatFactory.scriptedHitTaken(run.player, run.sol, amount);
 }
 
 function smoke(run, tiles, delay) {

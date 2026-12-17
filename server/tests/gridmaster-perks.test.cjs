@@ -158,6 +158,16 @@ test("Spiky Aura reflects a quarter of the damage taken, rounded up, unless the 
   assert.deepEqual(taken(21, false), []);
 });
 
+test("a boss's scripted blow (combat:scripted-hit, Sol Heredit's attacks) is reflected by Spiky Aura as a combat hit is", () => {
+  perkApi();
+  const listeners = new Map();
+  Perks({ registerCommand() {}, onSpellRuneBypass() {}, onCombatHitResolved() {}, core: { PlayerRights: { NONE: 0 } }, onCustomEvent: (name, handler) => listeners.set(name, handler) });
+  const reflected = [];
+  const attacker = { isNpc: () => true, getCombat: () => ({ getHitQueue: () => ({ addPendingDamage: ([hit]) => reflected.push(hit.damage) }) }) };
+  listeners.get("combat:scripted-hit")({ attacker, target: claimed("Spiky Aura"), damage: 21 });
+  assert.deepEqual(reflected, [6]);
+});
+
 test("the Thorns set: one piece hits an attacking NPC for 3 per hitsplat, 0s too, with a shield, Fire cape or Infernal cape on; two add 1% of total defence; three a half hit", () => {
   const xp = [];
   // Pieces from any tiles, in any order: each claimed reward with the set's key is one.

@@ -206,6 +206,12 @@ module.exports = function attach(api) {
   api.onCustomEvent("magic:tome-charge", keepCharge);
   api.onCombatHitResolved(reflect);
   api.onCombatHitResolved(thorns);
+  // A boss's scripted blow (CombatFactory.scriptedHitTaken, Sol Heredit's attacks): Spiky Aura and Thorns answer it too.
+  api.onCustomEvent("combat:scripted-hit", ({ attacker, target, damage }) => {
+    const hit = { getTotalDamage: () => damage, getHits: () => [damage] };
+    reflect({ attacker, target, hit });
+    thorns({ attacker, target, hit });
+  });
   api.onCustomEvent("combat:status-apply", poisonImmunity);
   api.onCustomEvent("combat:status-apply", dragonfireImmunity);
 };

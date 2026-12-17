@@ -1505,6 +1505,20 @@ export class CombatFactory {
     }
 
     /**
+     * A blow a boss deals by script rather than through a combat swing (Sol Heredit's spear, shield and grapple):
+     * the ring of recoil, vengeance and every reflect effect still answer it as a hit from `attacker`.
+     * Content reflects through `combat:scripted-hit` ({ attacker, target, damage }); call it once the damage is queued.
+     */
+    public static scriptedHitTaken(target: Mobile, attacker: Mobile, damage: number): void {
+        if (!target || !attacker || !(damage > 0)) return;
+        if (target.isPlayer() && CombatFactory.wearingRecoilRing(target.getAsPlayer())) {
+            CombatFactory.handleRecoil(target.getAsPlayer(), attacker, damage);
+        }
+        if (target.hasVengeanceReturn()) CombatFactory.handleVengeance(target, attacker, damage);
+        PluginManager.emitCustomEvent("combat:scripted-hit", { attacker, target, damage });
+    }
+
+    /**
      * Rebounds ring of recoil damage to the attacker. The ring's 40 charges are
      * tracked per player and its last recoil deals only what is left.
      */
