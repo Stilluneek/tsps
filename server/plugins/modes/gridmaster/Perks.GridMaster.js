@@ -11,7 +11,8 @@
  *    with a shield (or a wielded bulwark), a Fire cape or an Infernal cape on, every hitsplat of an
  *    NPC's attack, a 0 too, hits the attacker back for 3; two - plus 1% of the wearer's total
  *    defence bonuses (stab, slash, crush, magic and ranged added up, rounded down); three - a second
- *    hit of half that (rounded down). As the pact's, it counts as the wearer's damage and gives
+ *    hit of half that (rounded down). A worn recoil ring and worn echo boots count one piece each
+ *    (data `thorns.worn`). As the pact's, it counts as the wearer's damage and gives
  *    melee XP, and a monster immune to recoil or fought off a Slayer task it needs takes none.
  *  - Poison Immunity (the custom grid's Zulrah tile): poison, venom and disease never take (`combat:status-apply`),
  *    nor do the poison, acid and venom floor hazards hurt (its "poison-floor" kind, combat/PoisonFloor).
@@ -153,10 +154,23 @@ function thornsExperience(player, attacker, damage) {
   skills.addExperience(Skill.HITPOINTS, (damage * rate) / 3, true);
 }
 
-/** The Thorns set's pieces owned: one claimed reward's each, in any order. */
+/** Thorns' pieces worn (data `thorns.worn`): a recoil ring, echo boots, one each. */
+function wornThornsPieces(player) {
+  const { Equipment, ItemDefinition } = Common.core;
+  let pieces = 0;
+  for (const [slot, pattern] of Object.entries(perks.thorns.worn ?? {})) {
+    const item = player.getEquipment?.()?.get?.(Equipment[slot]);
+    const name = item && item.getId() >= 0 ? ItemDefinition.forId(item.getId())?.getName?.() : null;
+    if (name && new RegExp(pattern, "i").test(name)) pieces++;
+  }
+  return pieces;
+}
+
+/** The Thorns set's pieces: one claimed reward's each, in any order, and one for each piece worn. */
 function thornsPieces(player) {
   if (!Common.isPlaying(player)) return 0;
-  return Grid.claimedRewards(player).filter((reward) => (reward.relics ?? []).some((relic) => relic.key === "thorns-set")).length;
+  const claimed = Grid.claimedRewards(player).filter((reward) => (reward.relics ?? []).some((relic) => relic.key === "thorns-set")).length;
+  return claimed + wornThornsPieces(player);
 }
 
 /** The set's hits for a wearer: 3, + 1% of the total defence bonuses with two pieces, then half that with three. */

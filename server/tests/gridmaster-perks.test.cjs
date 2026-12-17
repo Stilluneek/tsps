@@ -246,6 +246,25 @@ test("the Thorns set: one piece hits an attacking NPC for 3 per hitsplat, 0s too
   }
 });
 
+test("the Thorns set: a worn recoil ring and worn echo boots each count one more piece", () => {
+  const claimedRewards = Grid.claimedRewards;
+  Grid.claimedRewards = () => [];
+  GridCommon.init({ ...api, core: { CacheDefinitions, ItemDefinition, Equipment: { RING_SLOT: 12, FEET_SLOT: 10 } } });
+  const wearing = (ring, feet) => ({ ...claimed(), getEquipment: () => ({ get: (slot) => {
+    const id = { 12: ring, 10: feet }[slot];
+    return id ? { getId: () => id } : null;
+  } }) });
+  try {
+    // 2550 Ring of recoil, 20657 Ring of suffering (ri), 28945 Echo boots, 30378 Emperor ring, 11840 Dragon boots.
+    assert.equal(Perks.thornsPieces(wearing(null, null)), 0);
+    assert.equal(Perks.thornsPieces(wearing(2550, null)), 1);
+    assert.equal(Perks.thornsPieces(wearing(20657, 28945)), 2);
+    assert.equal(Perks.thornsPieces(wearing(30378, 11840)), 0, "an Emperor ring without the icon, other boots: none");
+  } finally {
+    Grid.claimedRewards = claimedRewards;
+  }
+});
+
 test("Poison Immunity (the custom grid's Zulrah tile) refuses poison, venom, disease and the poison floor hazards", () => {
   perkApi();
   const PoisonFloor = require("../plugins/combat/PoisonFloor");

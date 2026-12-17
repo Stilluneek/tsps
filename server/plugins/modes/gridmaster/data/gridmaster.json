@@ -160,7 +160,9 @@
       "damage": 3, "defencePercent": 1, "secondHitPercent": 50,
       "capes": ["Fire cape", "Fire cape (l)", "Fire max cape", "Fire max cape (l)", "Infernal cape", "Infernal cape (l)", "Infernal max cape", "Infernal max cape (l)"],
       "shieldName": "shield|buckler|\\bward\\b|toktz-ket-xil|rondache",
-      "bulwarkName": "dinh's (?:blazing )?bulwark"
+      "bulwarkName": "dinh's (?:blazing )?bulwark",
+      "_worn": "Ours (user's choice): each of these worn counts as one more piece of the set - a recoil ring in the ring slot, echo boots in the feet slot.",
+      "worn": { "RING_SLOT": "^(?:ring of recoil|ring of suffering|eternal suffering|emperor's suffering)", "FEET_SLOT": "^(?:echo boots|eternal echo|avernic echo treads)$" }
     }
   },
   "_scrolls": "The Wiki's Combatant, Craftsman and Gatherer scroll pages.",

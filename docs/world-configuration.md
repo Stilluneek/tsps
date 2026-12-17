@@ -425,6 +425,8 @@ After changing a plugin's `description` or `config`, run `yarn --cwd server worl
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
 | `AmuletOfBloodFury:eternalShards` | number (integer, >= 0) | `0` | **Eternal blood fury (shards).** 0 as in OSRS. Above 0: every charge an Amulet of blood fury spends is kept as infusion (it survives the amulet running dry), and at this many Blood shards' worth (10,000 hits each) the amulet becomes the Amulet of eternal blood fury, which needs no charges. |
+| `EchoBoots:eternalCrystals` | number (integer, >= 0) | `0` | **Eternal echo (echo crystals).** 0 as in OSRS. Above 0: every echo crystal added to echo boots is kept as infusion (it survives the charges running out), and at this many the boots become the Eternal echo, which recoils with no charges. Dismantled, it gives a crystal that also makes Avernic treads (max) into the Avernic echo treads. |
+| `RingOfSuffering:eternalRecoils` | number (integer, >= 0) | `0` | **Eternal suffering (rings of recoil).** 0 as in OSRS. Above 0: every ring of recoil loaded into a ring of suffering is kept as infusion (it survives the ring running dry or being discharged), and at this many the ring becomes the Eternal suffering (or Eternal suffering (i)), which recoils with no charges. Dismantled, it gives an icon piece that also makes an Emperor ring into the Emperor's suffering. |
 
 #### Plugin area `minigames` (`pluginConfig`)
 
@@ -802,6 +804,7 @@ This table lists bundled plugins that have a description. The world config page 
 | `DrygoreBlowpipe` | DrygoreBlowpipe | items | yes | The Drygore blowpipe: its attack, its double accuracy roll in Leagues V and VI, and its burn in Leagues VI. (members only) |
 | `DwarfCannon` | DwarfCannon | items | yes | Dwarf multicannon: setup, cannonballs, turning and firing, decay and repair, Nulodion's replacements, restricted areas and the ornament kit. (members only) |
 | `DyeMixing` | DyeMixing | items | yes | Mixes red, yellow and blue dyes into orange, green and purple dye, and dyes capes. |
+| `EchoBoots` | EchoBoots | items | yes | Echo boots: echo crystal charges (6,000 each, 60,000 most), 1 recoil to attackers in the 3x3, Check and Toggle-activity; optionally infuses into the Eternal echo, whose crystal also makes the Avernic echo treads. (members only) |
 | `EclipseAtlatl` | EclipseAtlatl | items | yes | Eclipse atlatl: a short-range thrown weapon using atlatl darts, with its own attack speed and combat method and the Eclipse Moon set bonus. (members only) |
 | `Ectoplasmator` | Ectoplasmator | items | yes | Ectoplasmator: carried in the inventory, killing a spectral creature gives Prayer XP equal to 20% of its max health. (members only) |
 | `ElementalTomes` | Elemental Tomes | items | yes | Tomes of fire and water: charged with burnt or soaked pages, boosting spell damage and saving runes, with page-storing and bank options. (members only) |
@@ -876,7 +879,7 @@ This table lists bundled plugins that have a description. The world config page 
 | `RingOfLife` | RingOfLife | items | yes | Teleports the wearer to their respawn point and breaks the ring when a hit leaves 10% Hitpoints or less, with the Defence cape doing the same. (members only) |
 | `RingOfRecoil` | RingOfRecoil | items | yes | Adds the ring of recoil's Check and Break options. (members only) |
 | `RingOfShadows` | RingOfShadows | items | yes | Charges the ring of shadows with runes and teleports to the Desert Treasure II vaults, unlocking each with its boss tablet, one charge per teleport. (members only) |
-| `RingOfSuffering` | RingOfSuffering | items | yes | Handles the ring of suffering's recoil effect by reusing the shared recoil handling. (members only) |
+| `RingOfSuffering` | RingOfSuffering | items | yes | Handles the ring of suffering's recoil effect by reusing the shared recoil handling; optionally infuses it into the Eternal suffering. (members only) |
 | `RingOfVisibility` | RingOfVisibility | items | yes | Lets a worn ring of visibility or ring of shadows reveal the shadow realm's hidden NPCs and objects by setting the shadow realm varbit. (members only) |
 | `RingOfWealth` | RingOfWealth | items | yes | Handles the ring of wealth: charge counts, imbuing for 50,000 coins, teleport destinations, drop-collection settings and the ring's crumbling. (members only) |
 | `RiteOfVileTransference` | RiteOfVileTransference | items | yes | Reading the Rite of vile transference consumes it and permanently upgrades Death Charge to restore special attack energy from two kills per cast. (members only) |
