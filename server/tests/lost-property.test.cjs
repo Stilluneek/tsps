@@ -39,7 +39,7 @@ ItemDefinition.forId = (id) => ({
   isSellable: () => true,
 });
 
-const state = { quests: new Set(), diaries: new Map(), logged: new Set() };
+const state = { quests: new Set(), diaries: new Map(), completed: new Map(), logged: new Set() };
 
 before(() => {
   LostProperty.register(PluginManager.createApi("LostPropertyTest"));
@@ -48,6 +48,9 @@ before(() => {
   answers.onCustomEvent("quest:is-started", (request) => { request.started = state.quests.has(request.name); });
   answers.onCustomEvent("diary:is-reward-claimed", (request) => {
     request.claimed = (state.diaries.get(request.diary) ?? []).includes(request.tier);
+  });
+  answers.onCustomEvent("diary:is-complete", (request) => {
+    request.complete = (state.completed.get(request.diary) ?? []).includes(request.tier);
   });
   answers.onCustomEvent("collection-log:obtained", (request) => { request.count = state.logged.has(request.itemId) ? 1 : 0; });
   ShopDefinition.replace([new ShopDefinition(SHOP_ID, "Lost Property shop", "COINS",
@@ -130,6 +133,17 @@ test("a diary row sells the highest claimed tier of its reward", () => {
   assert.equal(player.getInventory().getAmount(Items.KARAMJA_GLOVES_2), 1);
   assert.equal(player.getInventory().getAmount(Items.KARAMJA_GLOVES), 0, "never the display item");
   assert.equal(player.getInventory().getAmount(COINS), 100000 - 200);
+});
+
+test("ours: a completed diary tier shows unclaimed, and the listed rows need no unlock", () => {
+  reset();
+  const player = createPlayer();
+  state.completed.set("karamja", ["easy", "medium"]);
+  assert.equal(LostProperty._test.claimedTier(player, LostProperty._test.rowsByItem().get(Items.KARAMJA_GLOVES)), Items.KARAMJA_GLOVES_2, "medium completed, not claimed");
+  state.completed.clear();
+  for (const name of ["AVAS_ASSEMBLER", "IMBUED_ZAMORAK_CAPE", "DRAKANS_MEDALLION", "IVANDIS_FLAIL", "KERIS_PARTISAN", "HELM_OF_NEITIZNOT", "ARKAN_BLADE"]) {
+    assert.equal(LostProperty._test.available(player, Items[name]), true, name);
+  }
 });
 
 test("an activity reward shows once the collection log has it", () => {

@@ -8,7 +8,9 @@
  *   (inventory, worn or bank), except for the Wiki's exceptions list ("multiples"). Hidden
  *   rows take no slot, so they can't be bought.
  * - Only one of a row without multiples goes per purchase.
- * - The diary rows are display items; each sells the highest claimed tier of its diary's reward.
+ * - The diary rows are display items; each sells the highest completed tier of its diary's reward.
+ * - Ours: "anyone" rows (Ava's devices, the imbued god capes, Drakan's medallion, the Ivandis flail, the
+ *   Keris partisan, the Helm of Neitiznot and the Arkan blade) show to every player, with no unlock.
  * - Perdu buys nothing back.
  *
  * The fee comes out of the inventory first, then the bank, when the inventory is short (Wiki:
@@ -58,17 +60,21 @@ function questState(player, name, event, field) {
   return request[field] === true;
 }
 
-/** The stock id of the highest diary tier this player claimed, or null. */
+/** The stock id of the highest diary tier this player completed (ours: claimed or not), or null. */
 function claimedTier(player, row) {
   for (const tier of DIARY_TIERS) {
-    const request = { player, diary: row.diary, tier, claimed: null };
-    pluginApi.emitCustomEvent("diary:is-reward-claimed", request);
-    if (request.claimed === true) return row.tiers[3 - DIARY_TIERS.indexOf(tier)];
+    const complete = { player, diary: row.diary, tier, complete: null };
+    pluginApi.emitCustomEvent("diary:is-complete", complete);
+    const claimed = { player, diary: row.diary, tier, claimed: null };
+    if (complete.complete !== true) pluginApi.emitCustomEvent("diary:is-reward-claimed", claimed);
+    if (complete.complete === true || claimed.claimed === true) return row.tiers[3 - DIARY_TIERS.indexOf(tier)];
   }
   return null;
 }
 
 function unlocked(player, row) {
+  // Ours: rows open to every player, whatever their quests.
+  if (row.anyone === true) return true;
   if (row.quest && !questState(player, row.quest, "quest:is-complete", "complete")) return false;
   if (row.questStarted && !questState(player, row.questStarted, "quest:is-started", "started")) return false;
   if (row.diary && claimedTier(player, row) === null) return false;

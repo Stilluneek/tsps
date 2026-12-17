@@ -96,8 +96,12 @@ const STOCK_ORDER = {
   "Dargaud's Bow and Arrows.": [52, 53],
 };
 
+const INFINITE_STOCK = 2_000_000_000;
+
 // Stock tsps adds to a Wiki shop, placed before the Wiki's rows.
 const EXTRA_STOCK = {
+  // Ours: the Keris partisan, sold to everyone at Perdu's Keris fee.
+  "Lost Property shop": [{ id: 25979, amount: INFINITE_STOCK }],
   // Ghosts Ahoy's Ectofuntus worship needs a bucket of slime (quest audit).
   "Port Phasmatys General Store": [{ id: 4286, amount: 10, restockTicks: 100 }],
   // The Ranging Guild's arrowtips and shafts, with headless arrows to fletch them into (ours).
@@ -145,6 +149,7 @@ const SHOP_PRICES = {
     [88, 9800], // Boots of lightness
     [1052, 1900], // Cape of Legends
     [10581, 25000], // Keris
+    [25979, 25000], // Keris partisan (ours, the Keris's fee)
     [4502, 10000], // Bearhead
     [11014, 6000], // Beacon ring
     [27021, 300000], // Colossal blade
@@ -159,7 +164,6 @@ const SHOP_PRICES = {
   ],
 };
 
-const INFINITE_STOCK = 2_000_000_000;
 
 function parseArgs(argv) {
   let docs;
