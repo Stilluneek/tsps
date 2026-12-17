@@ -1314,8 +1314,10 @@ test('the triple attack: Protect from Melee too early is turned off and the blow
   }
 });
 
-test('the grapple: defending in time blocks it, on the last tick it is a perfect parry', () => {
-  const { Equipment, World } = PluginManager.getCoreApi();
+test('the grapple: defending in time blocks it, on the last tick it is a perfect parry', (t) => {
+  const { Equipment, World, CombatFactory } = PluginManager.getCoreApi();
+  const reflected = [];
+  t.mock.method(CombatFactory, 'scriptedHitTaken', (target, attacker, damage) => reflected.push([target, attacker, damage]));
   const { run, fight, sol, player } = solRun();
   fight.phase = 2;
   fight.forced = 'grapple';
@@ -1344,6 +1346,7 @@ test('the grapple: defending in time blocks it, on the last tick it is a perfect
   ticks(4);
   assert.equal(player.damage.length, 1);
   assert.ok(player.damage[0] >= 20 && player.damage[0] <= 45);
+  assert.deepEqual(reflected, [[player, sol, player.damage[0]]], 'a hit from the fighting Sol: recoil, vengeance and reflects answer it');
   assert.equal(fight.achievements.perfectFootwork, false, 'a failed grapple parry takes damage');
   assert.match(player.messages.at(-1), /^Sol Heredit grabs hold of your \w+ and deals massive damage!$/);
   assert.ok(World.getProcessCycle() >= 0);
