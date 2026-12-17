@@ -788,8 +788,13 @@ export class ShopManager {
                 return;
             }
         }
+        // Content that keeps the shop's own stock may also lift its cap (`unlimited`, Grid Master): a Buy X
+        // of an item the shop stocks itself then buys the whole amount, however few it shows.
+        // Its stock never moves, so neither does the price: each costs what the first does.
+        const unlimited = limit.limit >= available && this.unlimitedStock(player, shop, itemId);
+        if (unlimited) available = quantity;
         quantity = Math.min(quantity, available);
-        const unitPrices = this.affordablePrices(player, shop, definition, price, quantity);
+        const unitPrices = this.affordablePrices(player, shop, definition, price, quantity, unlimited);
         quantity = unitPrices.length;
         if (quantity <= 0) {
             const unit = this.currencyUnit(shop.definition.getCurrency());
@@ -849,9 +854,9 @@ export class ShopManager {
      * The price of each of up to `quantity` the player can pay for, in order. A shop whose price follows its
      * stock charges each one at the stock it is taken from, so a large purchase costs more per item.
      */
-    private static affordablePrices(player: any, shop: RuntimeShop, definition: ItemDefinition, first: number, quantity: number): number[] {
+    private static affordablePrices(player: any, shop: RuntimeShop, definition: ItemDefinition, first: number, quantity: number, flat = false): number[] {
         const funds = this.currencyAmount(player, shop.definition.getCurrency()) + this.extraFunds(player, shop);
-        const varies = this.ratedBuyPrice(shop, definition, 0) !== null
+        const varies = !flat && this.ratedBuyPrice(shop, definition, 0) !== null
             && (shop.definition.getSalesPolicy().changePer ?? 0) > 0;
         if (!varies) {
             const count = first > 0 ? Math.min(quantity, Math.floor(funds / first)) : quantity;
@@ -1049,12 +1054,21 @@ export class ShopManager {
      * deplete): then only stock above the shop's own amount (what players sold it) goes. A sale
      * asks the same event with `selling: true` (sellItem).
      */
+    /** Whether "shop:keep-stock" keeps this item's stock with no cap (`unlimited`): only an item the shop stocks itself. */
+    private static unlimitedStock(player: any, shop: RuntimeShop, itemId: number): boolean {
+        if (!((shop.originalAmounts.get(itemId) ?? 0) > 0)) return false;
+        const request = { player, shopId: shop.definition.getId(), itemId, amount: 0, keep: false, unlimited: false };
+        PluginManager.emitCustomEvent("shop:keep-stock", request);
+        return request.keep && request.unlimited;
+    }
+
     private static takeStock(player: any, shop: RuntimeShop, itemId: number, amount: number): number {
-        const request = { player, shopId: shop.definition.getId(), itemId, amount, keep: false };
+        const request = { player, shopId: shop.definition.getId(), itemId, amount, keep: false, unlimited: false };
         PluginManager.emitCustomEvent("shop:keep-stock", request);
         if (!request.keep) return this.removeStock(shop, itemId, amount);
         const current = shop.stock.get(itemId) ?? 0;
-        const taken = Math.min(current, this.normalizeAmount(amount));
+        const own = (shop.originalAmounts.get(itemId) ?? 0) > 0;
+        const taken = request.unlimited && own ? this.normalizeAmount(amount) : Math.min(current, this.normalizeAmount(amount));
         const surplus = Math.max(0, current - (shop.originalAmounts.get(itemId) ?? 0));
         if (Math.min(taken, surplus) > 0) this.removeStock(shop, itemId, Math.min(taken, surplus));
         return taken;

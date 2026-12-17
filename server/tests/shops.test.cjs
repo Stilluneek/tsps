@@ -260,6 +260,22 @@ test("shop:keep-stock asked with selling on a sale: kept, the item is paid for a
   assert.deepEqual(stockOf(GENERAL_STORE), [[BRONZE_AXE, 3], [STEEL_AXE, 1]], "not kept: added as before");
 });
 
+test("shop:keep-stock with unlimited: a Buy X of the shop's own item buys the whole amount and leaves the stock", (t) => {
+  let unlimited = true;
+  t.mock.method(PluginManager, "emitCustomEvent", (name, request) => {
+    if (name !== "shop:keep-stock") return;
+    request.keep = true;
+    request.unlimited = unlimited;
+  });
+  const player = openShop(10000);
+  buy(player, 0, BRONZE_AXE, "Buy 5");
+  assert.equal(player.getInventory().getAmount(BRONZE_AXE), 5, "all five, past the 2 in stock");
+  assert.equal(stockOf()[0][1], 2, "the stock as it was");
+  unlimited = false;
+  buy(player, 0, BRONZE_AXE, "Buy 5");
+  assert.equal(player.getInventory().getAmount(BRONZE_AXE), 7, "kept only: capped at the stock shown");
+});
+
 test("the quantity buttons set what an item's left-click buys, and the choice is saved", () => {
   const player = openShop();
   const clickButton = (childId) => ShopManager.handleWidgetAction(player, {

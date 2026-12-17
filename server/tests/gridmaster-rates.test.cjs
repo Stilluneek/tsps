@@ -101,7 +101,7 @@ test("shops keep their stock; Pest Control and Soul Wars sell experience here (c
 
   const player = { getProfile: () => "gridmaster" };
   const main = { getProfile: () => "main" };
-  assert.equal(ask("shop:keep-stock", { player, keep: false }).keep, true);
+  assert.deepEqual((({ keep, unlimited }) => [keep, unlimited])(ask("shop:keep-stock", { player, keep: false, unlimited: false })), [true, true]);
   assert.equal(ask("shop:keep-stock", { player: main, keep: false }).keep, false);
   for (const minigame of ["soul-wars", "pest-control"]) {
     assert.equal(ask("minigame:xp-reward", { player, minigame, allow: true }).allow, true, minigame);

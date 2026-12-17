@@ -42,9 +42,15 @@ function dropBoost(query) {
   query.multiplier = rates.drops;
 }
 
-/** `shop:keep-stock`: a purchase leaves the shop's stock as it was, and a sale adds none. */
+/**
+ * `shop:keep-stock`: a purchase leaves the shop's stock as it was, and a sale adds none. Unlimited: a Buy X
+ * of an item the shop stocks itself buys the whole amount, not just what the shop shows.
+ */
 function keepStock(request) {
-  if (Common.isPlaying(request?.player)) request.keep = true;
+  if (Common.isPlaying(request?.player)) {
+    request.keep = true;
+    request.unlimited = true;
+  }
 }
 
 function refuseXpReward(claim) {
