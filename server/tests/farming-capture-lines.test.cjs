@@ -328,7 +328,14 @@ test('plant cure on an empty patch and on a healthy crop names each state and ke
     assert.deepEqual(f.said, [['game', 'This farming patch is empty.'], ['game', "This patch doesn't need curing."]]);
     assert.equal(f.player.getInventory().getAmount(Data.itemId('Plant cure')), 1);
 });
+/** Sets Farming:plantTreeSeeds for one test (this world's world.json turns it on). */
+function treeSeedsOption(t, on) {
+    const original = PluginManager.getPluginConfig;
+    PluginManager.getPluginConfig = (key, ...rest) => key === 'Farming:plantTreeSeeds' ? on : original.call(PluginManager, key, ...rest);
+    t.after(() => { PluginManager.getPluginConfig = original; });
+}
 test('an unpotted tree seed on its patch says it is planted in a plantpot', t => {
+    treeSeedsOption(t, false);
     const calquat = fixture(t, 'CALQUAT', ['Spade', 'Calquat tree seed']);
     calquat.use('Calquat tree seed');
     assert.deepEqual(calquat.said, [['game', 'You can only plant calquat tree seeds in a plantpot.']]);
@@ -342,6 +349,20 @@ test('an unpotted tree seed on its patch says it is planted in a plantpot', t =>
         tree.use(seed);
         assert.deepEqual(tree.said, [['game', `You can only plant ${line} in a plantpot.`]]);
     }
+});
+test('with Farming:plantTreeSeeds on, a tree seed is dibbed straight into its patch, with no pot', t => {
+    treeSeedsOption(t, true);
+    const f = fixture(t, 'TREE', ['Seed dibber', 'Willow seed']);
+    f.use('Willow seed');
+    assert.equal(f.player.getInventory().getAmount(Data.itemId('Willow seed')), 0, 'the seed goes in with the dibbing');
+    ticks(3);
+    assert.equal(f.state.crop, 'WILLOW');
+    assert.equal(f.player.getInventory().getAmount(Data.itemId('Plant pot')), 0);
+    assert.deepEqual(f.said.at(-1), ['spam', 'You plant a willow seed in the tree patch.']);
+    const fruit = fixture(t, 'FRUIT_TREE', ['Spade', 'Seed dibber', 'Apple tree seed']);
+    fruit.use('Apple tree seed');
+    ticks(3);
+    assert.equal(fruit.state.crop, 'APPLE');
 });
 test('a rake on a patch without weeds names the patch and does not start raking', t => {
     const f = fixture(t, 'BUSH', ['Rake']);

@@ -18,6 +18,9 @@ const { pauseForLevelUp, actionInterval } = require("../SkillActions");
 
 const FARM_ATTRIBUTE = "farming:state";
 const GROWTH_MULTIPLIER_CONFIG = "Farming:growthMultiplier";
+const PLANT_TREE_SEEDS_CONFIG = "Farming:plantTreeSeeds";
+/** Ours (world option): a tree, fruit tree, hardwood, calquat ... seed goes straight into its patch, no pot or sapling. */
+const plantsTreeSeeds = () => core.PluginManager.getPluginConfig(PLANT_TREE_SEEDS_CONFIG) === true;
 /** Making and placing a scarecrow (Wiki, Scarecrow). */
 const SCARECROW_LEVEL = 23;
 const PICKUP_TABLE_ANIMATION = 832; // human_pickuptable
@@ -489,20 +492,22 @@ const inventorySeeds = (player, id) => ({
     take: count => player.getInventory().deleteNumber(id, count),
 });
 function plant(player, patch, id, seeds = inventorySeeds(player, id)) {
-    const crop = Data.SEEDS.get(id);
+    const crop = Data.SEEDS.get(id) ?? (plantsTreeSeeds() ? treeSeedFor(id, patch) : null);
+    // A tree's own seed planted straight in (the world option) goes in as a seed: dibbed, no pot.
+    const potted = Boolean(crop?.sapling) && Data.SEEDS.get(id) === crop;
     const state = stateFor(player, patch);
     if (state.crop || state.scarecrow) { player.sendMessage("There is already something growing here."); return; }
     // rsprox.net local 1000104 and 20+ others (herb, allotment and flower seeds on weeds).
     if (state.weeds) { player.sendMessage("This patch needs weeding first."); return; }
     if (!crop) { player.sendMessage("That cannot be planted in this patch."); return; }
     if (crop.type !== patch.type) {
-        player.sendMessage(`You can only plant ${crop.sapling ? saplingNoun(crop) : seedNoun(crop)}s in ${article(PATCH_NOUNS[crop.type] ?? "patch")}.`); return;
+        player.sendMessage(`You can only plant ${potted ? saplingNoun(crop) : seedNoun(crop)}s in ${article(PATCH_NOUNS[crop.type] ?? "patch")}.`); return;
     }
     if (patch === TROLL_HERB_PATCH && crop.key === "GOUTWEED") { player.sendMessage("Regular goutweed cannot grow in this patch."); return; }
     if (!hasLevel(player, crop.level, "plant", `You need level ${crop.level} Farming to plant that.`)) return;
     const barbarian = farmFor(player).barbarian;
-    const bareHanded = !crop.sapling && crop.type !== "GRAPES" && barbarian?.planting > 0 && !hasTool(player, "Seed dibber");
-    if (!bareHanded && !requireTool(player, crop.sapling ? "Spade" : "Seed dibber")) return;
+    const bareHanded = !potted && crop.type !== "GRAPES" && barbarian?.planting > 0 && !hasTool(player, "Seed dibber");
+    if (!bareHanded && !requireTool(player, potted ? "Spade" : "Seed dibber")) return;
     if (patch.type === "GRAPES" && !state.compost) { player.sendMessage("Treat the vine patch with saltpetre first."); return; }
     if (crop.type === "SPIRIT_TREE") {
         const level = player.getSkillManager().getCurrentLevel(core.Skill.FARMING);
@@ -537,11 +542,11 @@ function plant(player, patch, id, seeds = inventorySeeds(player, id)) {
     }
     // Captures: a seed leaves the inventory with the dibbing (bare-handed: _nodib) and its sound, and
     // takes root three ticks later; a sapling is dug in with the spade and planted the next tick.
-    animate(player, crop.sapling ? ANIM.SAPLING : bareHanded ? ANIM.PLANT_BARE_HANDED : ANIM.PLANT);
-    sound(player, crop.sapling ? SOUND.DIG : SOUND.PLANT);
-    if (!keepSeed && !crop.sapling) seeds.take(seedCount);
-    after(player, crop.sapling ? 1 : 3, () => {
-        if (!keepSeed && crop.sapling) {
+    animate(player, potted ? ANIM.SAPLING : bareHanded ? ANIM.PLANT_BARE_HANDED : ANIM.PLANT);
+    sound(player, potted ? SOUND.DIG : SOUND.PLANT);
+    if (!keepSeed && !potted) seeds.take(seedCount);
+    after(player, potted ? 1 : 3, () => {
+        if (!keepSeed && potted) {
             if (!player.getInventory().contains(id)) return;
             player.getInventory().deleteNumber(id, seedCount);
             if (barbarian?.smashing && barbarian.autoSmash) {
@@ -563,7 +568,9 @@ function plant(player, patch, id, seeds = inventorySeeds(player, id)) {
             Object.assign(state, { stage: crop.stages, status: "grown", lives: Model.startingLives(crop, state.compost) });
             if (crop.regrow) state.nextAt = Model.nextGrowth(Date.now(), crop.regrow, farmFor(player).offset);
         }
-        const line = typeof rules.line === "string" ? rules.line : plantLine(crop, patch, crop.seedCount);
+        const line = typeof rules.line === "string" ? rules.line
+            : !potted && crop.sapling ? `You plant ${article(core.CacheDefinitions.getItem(id).name.toLowerCase())} in the ${patchNoun(patch)}.`
+            : plantLine(crop, patch, crop.seedCount);
         if (line) spam(player, line);
         if (typeof rules.message === "string") player.sendMessage(rules.message);
         syncPatch(player, patch);
@@ -1147,6 +1154,7 @@ function itemOnObject(event) {
     const compostTier = ["Compost", "Supercompost", "Ultracompost"].findIndex(name => id === Data.itemId(name)) + 1;
     if (SEED_BOXES.includes(core.CacheDefinitions.getItem(id).name)) plantFromBox(player, patch, player.getInventory().forSlot(event.itemSlot), id);
     else if (Data.SEEDS.has(id)) plant(player, patch, id);
+    else if (treeSeedFor(id, patch) && plantsTreeSeeds()) plant(player, patch, id);
     else if (treeSeedFor(id, patch)) player.sendMessage(`You can only plant ${treeSeedNoun(treeSeedFor(id, patch))} in a plantpot.`);
     else if (id === Data.itemId("Rake") && (state.crop || state.scarecrow || !state.weeds)) {
         // rsprox.net local 1000340 tick 11205: a rake on a planted bush patch.

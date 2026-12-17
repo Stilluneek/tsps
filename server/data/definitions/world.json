@@ -17,6 +17,7 @@
     "AmuletOfBloodFury:eternalShards": 20,
     "RingOfSuffering:eternalRecoils": 2500,
     "EchoBoots:eternalCrystals": 10,
+    "Farming:plantTreeSeeds": true,
     "commands:permissions": { "bank": "NONE" }
   },
   "description": "",
