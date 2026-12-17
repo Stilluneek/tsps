@@ -153,6 +153,7 @@ const EVENT = { OP1: 1 << 1, OP2: 1 << 2, OP3: 1 << 3, OP4: 1 << 4, OP5: 1 << 5,
 /** Items that only exist inside the chambers and are dropped on leaving (unverified ranges). */
 function isRaidItem(id) {
   if (id === 20899) return false; // the dark journal is kept
+  if (id >= 20985 && id <= 20996) return false; // ours: the overloads are kept, to drink outside the raid
   return (id >= 20799 && id <= 20801) || (id >= 20853 && id <= 20996) || (id >= 21036 && id <= 21042);
 }
 

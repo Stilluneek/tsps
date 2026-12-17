@@ -67,7 +67,7 @@ test("the raid's overload is refused at exactly 50 Hitpoints and drunk at 51", a
 // Leaving the raid ends its timed potions with no line: both timers go to 0 as raids_client_indungeon does
 // (rsprox_transcripts/234/03285.txt:288134, 234/00820.txt:321992). Running out inside it:
 // "<col=ef1020>The effects of overload have worn off, and you feel normal again." (234/00820.txt:199330).
-test("the raid's overload ends silently on leaving the raid, and with its recorded line when it runs out inside", async (t) => {
+test("ours: the raid's overload keeps running outside the raid, and ends with its recorded line when it runs out", async (t) => {
   const leaver = actor(t, 99);
   await sip(leaver);
   assert.ok(leaver.p.getAttribute("potions:overload:state"), "the overload is running");
@@ -75,7 +75,7 @@ test("the raid's overload ends silently on leaving the raid, and with its record
   const hitpoints = leaver.p.getSkillManager().getCurrentLevel(core.Skill.HITPOINTS);
   leaver.p.__inRaid = false;
   PM.emitPlayerProcess({ player: leaver.p });
-  assert.equal(leaver.p.getAttribute("potions:overload:state"), null, "gone with the raid");
+  assert.ok(leaver.p.getAttribute("potions:overload:state"), "ours: it keeps running outside the raid");
   assert.deepEqual(leaver.messages.filter((m) => /overload/i.test(m)), [], "no line");
   assert.equal(leaver.p.getSkillManager().getCurrentLevel(core.Skill.HITPOINTS), hitpoints, "and no end-of-overload heal");
 
@@ -110,7 +110,7 @@ test("leaving the raid puts every stat back at base: an overload's boosts, and d
   leaveRaid(overloaded.p);
   for (const skill of combat) assert.equal(level(overloaded.p, skill), 99, `${skill.getName?.() ?? skill} at base outside`);
   PM.emitPlayerProcess({ player: overloaded.p });
-  assert.equal(overloaded.p.getAttribute("potions:overload:state"), null, "and the overload is gone");
+  assert.ok(overloaded.p.getAttribute("potions:overload:state"), "ours: the overload itself keeps running");
   for (const skill of combat) assert.equal(level(overloaded.p, skill), 99, "still at base after the potion's own tick");
   assert.deepEqual(overloaded.messages.filter((m) => /overload/i.test(m)), [], "no line");
 

@@ -67,7 +67,8 @@ function boost(player, skills) {
 function drink({ player, itemId }) {
   const found = potionOf(itemId);
   if (!found) return false;
-  if (!Common.dreamOf(player)) {
+  // Ours: the overload is drunk outside a dream too; the other dream potions stay in dreams.
+  if (!Common.dreamOf(player) && found.name !== "overload") {
     player.sendMessage(Common.message("onlyInDream"));
     return true;
   }

@@ -2009,8 +2009,9 @@ function gourdChain(oneDose) {
   return [oneDose + 3, oneDose + 2, oneDose + 1, oneDose];
 }
 
-function registerGourd(name, oneDose, effect, canUse) {
-  registerPotion({ name, chains: [gourdChain(oneDose)], emptyItemId: null, area: "chambers-of-xeric", effect, canUse });
+/** `anywhere`: ours, the raid's overloads, drunk outside the raid too. */
+function registerGourd(name, oneDose, effect, canUse, anywhere = false) {
+  registerPotion({ name, chains: [gourdChain(oneDose)], emptyItemId: null, area: anywhere ? null : "chambers-of-xeric", sipped: false, effect, canUse });
 }
 
 const GOURD_STRENGTHS = [
@@ -2053,9 +2054,10 @@ GOURD_STRENGTHS.forEach((strength, tier) => {
   const antipoison = suffix ? `Antipoison${suffix}` : "Antipoison potion";
   registerGourd(antipoison, GOURD_FIRST_DOSE.antipoison[tier], (player) => applyPoisonImmunity(player, GOURD_ANTIPOISON_SECONDS[tier]));
   registerGourd(`Overload${suffix} (Chambers of Xeric)`, GOURD_FIRST_DOSE.overload[tier],
-    (player) => applyOverload(player, strength.overload[0], strength.overload[1], RAID_AREA, tier + 1),
+    // Ours: usable anywhere, and it lasts its full time outside the raid (the raid's own ends on leaving).
+    (player) => applyOverload(player, strength.overload[0], strength.overload[1], null, tier + 1),
     // Wiki (Overload (Chambers of Xeric)): more than 50 Hitpoints, as Overload (+) and the refusal text say.
-    (player) => getCurrentLevel(player, Skill.HITPOINTS) > 50);
+    (player) => getCurrentLevel(player, Skill.HITPOINTS) > 50, true);
 });
 
 /**
