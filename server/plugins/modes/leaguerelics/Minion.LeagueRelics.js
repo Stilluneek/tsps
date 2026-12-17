@@ -26,7 +26,8 @@
  *
  * Area of effect (ours, as no source gives its reach: the recordings show up to five targets 0 to
  * 7 tiles apart): with the rule on, in multi-combat, its ranged and magic attacks also hit up to
- * four other NPCs within a tile of the target, each its own roll, as the Guardian relic's do.
+ * four other NPCs within 3 tiles of the target, and its melee cleaves those within a tile, each
+ * its own roll, as the Guardian relic's do.
  * Looting (ours, as nothing records where the loot goes): while it is out, with Pick up items on,
  * its owner's kills' drops worth at least the minimum value go into the pack, noted with Pick up
  * noted on; what does not fit lands on the floor noted.
@@ -205,13 +206,16 @@ function strike(player, minion, target, random = Math.random) {
  * all), as the Guardian relic's volley picks them; never a spared NPC.
  */
 function volley(player, minion, target) {
-  if (minion.style === "melee" || !ruleOn(player, "aoe") || !api.getAreaManager?.()?.inMulti?.(target)) return [target];
+  if (!ruleOn(player, "aoe") || !api.getAreaManager?.()?.inMulti?.(target)) return [target];
+  // Ours: ranged and magic reach `area.radius` tiles round the target; melee cleaves `area.meleeRadius`.
+  const radius = minion.style === "melee" ? DATA.area.meleeRadius ?? 0 : DATA.area.radius;
+  if (radius <= 0) return [target];
   const centre = target.getLocation();
   const near = (npc) => npc !== target && npc !== minion.npc && npc.isRegistered?.() !== false && npc.getHitpoints() > 0
     && !npc.isUntargetable?.() && !DATA.spared.includes(npc.getDefinition?.()?.getName?.())
     && npc.getLocation().getZ() === centre.getZ()
-    && Math.abs(npc.getLocation().getX() - centre.getX()) <= DATA.area.radius
-    && Math.abs(npc.getLocation().getY() - centre.getY()) <= DATA.area.radius
+    && Math.abs(npc.getLocation().getX() - centre.getX()) <= radius
+    && Math.abs(npc.getLocation().getY() - centre.getY()) <= radius
     && core.CombatFactory.canAttackSecondaryTarget(player, target, npc);
   return [target, ...[...player.getLocalNpcs()].filter(near)].slice(0, DATA.area.targets);
 }

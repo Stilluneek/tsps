@@ -2983,7 +2983,7 @@ test("Minion: while it is out, its owner's drops go into the pack by the Rules (
   }
 });
 
-test("Minion: Area of effect hits the others within a tile of the target in multi-combat, ranged and magic only, never spared NPCs", (t) => {
+test("Minion (ours): Area of effect in multi-combat: ranged and magic within 3 tiles of the target, melee cleaves within 1, never spared NPCs", (t) => {
   const player = cases(MINION).relic;
   const at = (x, y, name = "Goblin") => ({
     isRegistered: () => true, isUntargetable: () => false, getHitpoints: () => 10, getLocation: () => new core.Location(x, y, 0),
@@ -2991,17 +2991,18 @@ test("Minion: Area of effect hits the others within a tile of the target in mult
   });
   const target = at(3200, 3200);
   const near = at(3201, 3199);
-  const far = at(3202, 3200);
-  const yama = at(3199, 3200, "Gemstone Crab");
-  player.getLocalNpcs = () => [target, near, far, yama];
+  const mid = at(3203, 3200);
+  const far = at(3204, 3200);
+  const crab = at(3199, 3200, "Gemstone Crab");
+  player.getLocalNpcs = () => [target, near, mid, far, crab];
   t.mock.method(core.CombatFactory, "canAttackSecondaryTarget", () => true);
   const minion = { npc: {}, style: "magic" };
   assert.deepEqual(Minion().volley(player, minion, target), [target], "single combat");
   multiCombat = true;
   try {
-    assert.deepEqual(Minion().volley(player, minion, target), [target, near], "the one a tile off; not two tiles off, not the Gemstone Crab");
-    assert.deepEqual(Minion().volley(player, { ...minion, style: "ranged" }, target), [target, near]);
-    assert.deepEqual(Minion().volley(player, { ...minion, style: "melee" }, target), [target], "melee hits one");
+    assert.deepEqual(Minion().volley(player, minion, target), [target, near, mid], "within 3 tiles; not 4 tiles off, not the Gemstone Crab");
+    assert.deepEqual(Minion().volley(player, { ...minion, style: "ranged" }, target), [target, near, mid]);
+    assert.deepEqual(Minion().volley(player, { ...minion, style: "melee" }, target), [target, near], "melee cleaves a tile round");
     player.setAttribute(Minion().AOE_DISABLED_ATTRIBUTE, 1);
     assert.deepEqual(Minion().volley(player, minion, target), [target], "Area of effect off");
   } finally {

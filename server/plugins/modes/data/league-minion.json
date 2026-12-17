@@ -56,7 +56,7 @@
   "demonicBosses": ["Abyssal Sire", "Cerberus", "Doom of Mokhaiotl", "Duke Sucellus", "K'ril Tsutsaroth", "Skotizo", "Yama"],
   "hitPerDemonicBoss": 1,
   "_area": "Ours: no source gives the AoE's reach (the recordings show up to five targets 0 to 7 tiles apart). With the rule on, in multi-combat, ranged and magic attacks also hit the NPCs within `radius` tiles of the target, up to `targets` in all, as the Guardian relic's do.",
-  "area": { "radius": 1, "targets": 5 },
+  "area": { "radius": 3, "meleeRadius": 1, "targets": 5 },
   "_check": "Check: the time the minion has left, or that none is summoned. Ours (unrecorded).",
   "check": { "left": "Your minion has {minutes} minutes left.", "lastMinute": "Your minion has less than a minute left.", "none": "You do not have a minion summoned.", "hits": "Your minion hits {min} to {max} ({bosses} of {of} demonic bosses completed)." },
   "_hitDelayTicks": "Ours: the projectile lands 60 client cycles (2 ticks) after the attack; a melee hit a tick on.",
