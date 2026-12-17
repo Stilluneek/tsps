@@ -490,6 +490,9 @@ test("Specialist: specials cost a fifth with double accuracy, a miss refunds 10%
   who.relic.setSpecialPercentage(90);
   hooks.onNpcDeath({ killer: who.relic, damagers: [who.relic], npc: {}, npcId: 1, location: { x: 0, y: 0, z: 0 }, remains: null });
   assert.equal(who.relic.getSpecialPercentage(), 100, "15% on a kill, capped");
+  who.relic.setSpecialPercentage(50);
+  emit("npc:scripted-death", { killer: who.relic, npc: {} });
+  assert.equal(who.relic.getSpecialPercentage(), 65, "a scripted kill (the Doom's larvae) counts too");
   for (const player of others(who)) {
     player.setSpecialPercentage(50);
     hooks.onNpcDeath({ killer: player, damagers: [player], npc: {}, npcId: 1, location: { x: 0, y: 0, z: 0 }, remains: null });

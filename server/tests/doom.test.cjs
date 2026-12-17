@@ -512,11 +512,14 @@ test('a killed larva bursts into the Doom, sparing the player', () => {
   run.hazards.larvae.add(larva);
   player.location = new Location(1307, 9573, 0);
   const hp = run.boss.getHitpoints();
+  const scripted = [];
+  customEvents.set('npc:scripted-death', [(e) => scripted.push(e)]);
   const event = { npc: larva, preventDeath: false };
   for (const handler of hooks.beforeDeath) handler(event);
   assert.ok(event.preventDeath);
   assert.ok(hp - run.boss.getHitpoints() >= 5 && hp - run.boss.getHitpoints() <= 10);
   assert.equal(player.damage.length, 0);
+  assert.deepEqual(scripted.map((e) => [e.killer, e.npc]), [[player, larva]], 'kill effects (Specialist) still count it');
   run.end('exit');
 });
 
