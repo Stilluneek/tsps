@@ -255,6 +255,33 @@
           "message": "You unlock Flow State: your skilling actions now happen every 2 ticks."
         }
       ]
+    },
+    "47": {
+      "_note": "Obtain a rare drop from Araxxor: Raging Echoes' Clue Compass relic (leaguerelics/ClueCompass.LeagueRelics.js) and the compass itself, in place of the 2025 tile's +200% XP.",
+      "rewards": [
+        {
+          "name": "Clue Compass",
+          "label": "Clue Compass",
+          "icon": 30363,
+          "relics": [{ "key": "clue-compass", "league": 5 }],
+          "objects": [30363, 1],
+          "description": "Receive the Clue compass, which teleports you to any STASH unit, Falo the Bard, or your current clue step.",
+          "message": "You unlock the Clue Compass: rub it to teleport to a STASH unit, Falo the Bard or your current clue step."
+        }
+      ]
+    },
+    "row 7": {
+      "_note": "Row 7: Trailblazer Reloaded's Treasure Seeker relic (league 4, leaguerelics/TreasureSeeker.LeagueRelics.js), in place of the 2025 line's Rune Saviour.",
+      "rewards": [
+        {
+          "name": "Treasure Seeker",
+          "label": "Treasure Seeker",
+          "icon": 2677,
+          "relics": [{ "key": "treasure-seeker", "league": 4 }],
+          "description": "NPCs that drop clues have a 1 in 15 chance to drop one, including impling jars, and clue vessels are 10x as common.<br><br>Clue scrolls have the fewest steps and reward caskets roll the most rewards, with a chance of another casket.",
+          "message": "You unlock Treasure Seeker: clues drop far more often, have the fewest steps and give the most rewards."
+        }
+      ]
     }
   }
 }

@@ -29,6 +29,7 @@ before(async () => {
   GridCommon.init(api);
   Relics.init(api);
   api.onCustomEvent("gridmaster:relics", Grid.relicsQuery);
+  api.onCustomEvent("gridmaster:relic-league", Grid.relicLeagueQuery);
   grid = Data.load(CacheDefinitions);
 });
 
@@ -43,6 +44,19 @@ function claimed(...names) {
   return { isPlayer: () => true, getProfile: () => "gridmaster", getAttribute: (key) => (key === Grid.STATE_ATTRIBUTE ? { claimed: slots, progress: {} } : undefined) };
 }
 
+/**
+ * Rune Saviour is the 2025 grid's row 7 reward; this world's custom grid gives Treasure Seeker
+ * there. Its tests put it on the empty line slot 14 for their run.
+ */
+function withRuneSaviour(t) {
+  const before = grid.slots[14];
+  grid.slots[14] = [{
+    id: null, name: "Rune Saviour", description: "", xpAllStats: 0, quests: [], objects: [], lamp: [], diaries: [],
+    combatAchievements: [], relic: "rune-saviour", relics: [{ key: "rune-saviour", league: null }], masteries: [], confirm: null,
+  }];
+  t.after(() => { grid.slots[14] = before; });
+}
+
 /** Perks with no league relic effect to take (docs/gridmaster.md would list them as not built). */
 const NOT_BUILT = [];
 /** The perks Perks.GridMaster builds itself (the Thorns set is the custom grid's). */
@@ -51,7 +65,7 @@ const OWN = ["bottomless-brew", "exposure", "minimum-potential", "rune-saviour",
 test("every perk reward is a league relic's effect, but those listed as not built", () => {
   const effects = Object.values(Relics.data.effects).flatMap((effect) => [effect?.key, ...(effect?.aliases ?? [])]);
   const perks = [...new Set(grid.slots.flat().filter((reward) => reward.relic).map((reward) => Grid.relicKey(reward.name)))];
-  assert.equal(perks.length, 30);
+  assert.equal(perks.length, 31, "the 2025 grid's 30, less Rune Saviour, plus this world's Clue Compass and Treasure Seeker");
   assert.deepEqual(perks.filter((key) => !effects.includes(key) && !OWN.includes(key)).sort(), NOT_BUILT);
 });
 
@@ -134,7 +148,8 @@ test("Minimum Potential lifts a hit of 0-4 to 5 and leaves others; Exposure adds
   }
 });
 
-test("Rune Saviour: runes are not needed, magic charges are kept, other items and charges are not", () => {
+test("Rune Saviour: runes are not needed, magic charges are kept, other items and charges are not", (t) => {
+  withRuneSaviour(t);
   perkApi();
   const player = claimed("Rune Saviour");
   const bypass = (name) => { const event = { player, runeId: CacheDefinitions.getObjId(name), bypass: null }; Perks.noRunes(event); return event.bypass; };
@@ -379,4 +394,14 @@ test("Grimoire's Zeal waits for its 84 Prayer: below it Piety keeps its slot, an
   } finally {
     api.core = core;
   }
+});
+
+test("this world's Araxxor tile gives the Clue Compass and its row 7 Reloaded's Treasure Seeker, not the 2020 one", () => {
+  const player = claimed("Clue Compass", "Treasure Seeker");
+  const effect = (name) => Relics.data.effects[name];
+  assert.equal(Relics.effectActive(player, effect("clueCompass")), true);
+  assert.equal(Relics.effectActive(player, effect("treasureSeeker")), true, "Trailblazer Reloaded's");
+  assert.equal(Relics.effectActive(player, effect("treasureSeeker2020")), false, "one version only");
+  const compass = grid.slots.flat().find((reward) => reward.name === "Clue Compass");
+  assert.deepEqual(compass.objects, [30363, 1], "the compass itself");
 });

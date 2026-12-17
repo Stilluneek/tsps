@@ -185,9 +185,12 @@ function effectActive(player, effect) {
   const league = leagueOf(player);
   const keys = [effect.key, ...(effect.aliases ?? [])];
   // A Grid Master perk is its relic's effect, whichever league the effect is listed under.
+  // Where the custom grid names the league's version it gave (Reloaded's Treasure Seeker), only that one.
   if (league === null) {
     const perks = gridPerks(player);
-    return perks !== null && keys.some((key) => perks.includes(key));
+    if (perks === null || !keys.some((key) => perks.includes(key))) return false;
+    const named = relicLeague(player, effect.key);
+    return named === null || named === undefined || [].concat(effect.league).includes(named);
   }
   if (![].concat(effect.league).includes(league)) return false;
   return keys.some((key) => hasRelic(player, key));
