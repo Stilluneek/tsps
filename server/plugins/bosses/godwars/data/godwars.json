@@ -22,7 +22,7 @@
   "privateDoorVarbit": 11708,
   "essence": { "required": 40, "max": 4000 },
   "instanceCost": 150000,
-  "respawnTicks": 150,
+  "respawnTicks": 17,
   "altarCooldownMs": 600000,
   "altarPrayAnim": 645,
   "factions": {
