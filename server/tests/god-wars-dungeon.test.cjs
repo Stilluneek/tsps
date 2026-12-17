@@ -404,26 +404,20 @@ test("ours: the boss doors ask for 20 essence, less per Combat Achievements tier
   assert.equal(Chambers.requiredEssence({}), 0, "Grandmaster unlocked");
 });
 
-test("ours as the main game: bodyguards wait for their general and come back with it", (t) => {
+test("ours: generals respawn after 9 seconds, each bodyguard on its own after 2 minutes", (t) => {
   const Chambers = require("../plugins/bosses/godwars/Chambers.GodWars");
   const respawned = [];
   Common.init({ core: { TaskManager: { submit: (task) => respawned.push(task.npc.name) }, NPCRespawnTask: class { constructor(npc) { this.npc = npc; } } } });
   const queued = [];
   t.mock.method(Common, "later", (ticks, action) => queued.push({ ticks, action }));
   const npc = (id, name) => ({ name, getId: () => id, isRegistered: () => false });
-  const die = (n) => { Chambers.respawnWithGeneral({ npc: n }); return n.__skipDefaultRespawn; };
+  const die = (n) => { Chambers.respawnInChamber({ npc: n }); return n.__skipDefaultRespawn; };
 
-  assert.equal(die(npc(2216, "Strongstack")), true, "a bodyguard never comes back by itself");
-  assert.equal(queued.length, 0, "it waits while Graardor lives");
+  assert.equal(die(npc(2216, "Strongstack")), true);
+  assert.equal(queued.at(-1).ticks, 200, "a bodyguard: 2 minutes, general alive or not");
   die(npc(2215, "Graardor"));
-  die(npc(2217, "Steelwill"));
-  assert.equal(queued.length, 1);
-  assert.equal(queued[0].ticks, Common.data.respawnTicks);
-  queued.shift().action();
-  assert.deepEqual(respawned, ["Strongstack", "Graardor", "Steelwill"], "the general and the fallen bodyguards together");
-
-  die(npc(3163, "Starlight"));
-  assert.equal(queued.length, 0, "each god's chamber is its own pack");
-  die(npc(2015, "a follower"));
-  assert.deepEqual(respawned.length, 3, "followers keep their own respawn");
+  assert.equal(queued.at(-1).ticks, 15, "the general: 9 seconds");
+  queued.splice(0).forEach(({ action }) => action());
+  assert.deepEqual(respawned, ["Strongstack", "Graardor"], "each comes back by itself");
+  assert.equal(die(npc(2015, "a follower")), undefined, "followers keep their own respawn");
 });

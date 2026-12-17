@@ -3,7 +3,7 @@
 /**
  * The generals' chambers: the doors, the private instances and the altars.
  *
- * - Respawns: the bodyguards come back with their general (respawnWithGeneral).
+ * - Respawns (ours): the general after 9 seconds, each bodyguard on its own after 2 minutes.
  * - Open: into the shared chamber for the god's essence (ours: 20, less with each Combat
  *   Achievements tier, none at Grandmaster; 40 in the main game), or an ecumenical key when the
  *   essence is short ("Your ecumenical key melts into the door.", captured). From inside, the
@@ -325,21 +325,6 @@ function recoverOnLogin({ player }) {
   player.moveTo(Common.toLocation(faction.door.outside));
 }
 
-/**
- * A chamber's bodyguards come back with their general, as in the main game: a dead bodyguard
- * waits for the general to die, and `respawnTicks` after the general's death the general and every
- * bodyguard dead by then return together. One pack per chamber: the shared one per god, and each
- * private instance.
- */
-const sharedPacks = new Map();
-
-function packOf(npc, faction) {
-  const chamber = npc.__godwarsChamber;
-  if (chamber) return (chamber.area.__godwarsPack ??= { generalDown: false, dead: [] });
-  if (!sharedPacks.has(faction.key)) sharedPacks.set(faction.key, { generalDown: false, dead: [] });
-  return sharedPacks.get(faction.key);
-}
-
 /** Back in the chamber: in its instance, or the shared spawn's own respawn. Waits for its body to go. */
 function bringBack(npc, tries = 0) {
   if (npc.isRegistered?.() && tries < 20) {
@@ -351,22 +336,29 @@ function bringBack(npc, tries = 0) {
   else Common.core.TaskManager.submit(new Common.core.NPCRespawnTask(npc, 1));
 }
 
-function respawnWithGeneral(event) {
-  const npc = event.npc;
+/**
+ * Ours: each general and bodyguard comes back on its own timer, the general `respawnTicks` after
+ * it dies (9 seconds) and a bodyguard `bodyguardRespawnTicks` after (2 minutes). In the shared
+ * chambers and each private instance alike.
+ */
+function respawnTicksFor(npc) {
   const id = npc?.getId?.();
   const faction = Common.factionForNpc(id);
-  if (!faction || (id !== faction.general && !faction.bodyguards.includes(id))) return;
+  if (!faction) return null;
+  if (id === faction.general) return Common.data.respawnTicks;
+  if (faction.bodyguards.includes(id)) return Common.data.bodyguardRespawnTicks ?? Common.data.respawnTicks;
+  return null;
+}
+
+function respawnInChamber(event) {
+  const npc = event.npc;
+  const ticks = respawnTicksFor(npc);
+  if (ticks === null) return;
   if (npc.__godwarsChamber?.area.isDestroyed?.()) return;
   npc.__skipDefaultRespawn = true;
-  const pack = packOf(npc, faction);
-  pack.dead.push(npc);
-  if (id !== faction.general || pack.generalDown) return;
-  pack.generalDown = true;
-  Common.later(Common.data.respawnTicks, () => {
-    const dead = pack.dead.splice(0);
-    pack.generalDown = false;
+  Common.later(ticks, () => {
     if (npc.__godwarsChamber?.area.isDestroyed?.()) return;
-    for (const each of dead) bringBack(each);
+    bringBack(npc);
   });
 }
 
@@ -382,7 +374,7 @@ function attachChambers(api) {
   api.onObjectThirdClick(doors, peek);
   api.onObjectFirstClick(altars, pray);
   api.onObjectSecondClick(altars, teleportOut);
-  api.onNpcDeath(respawnWithGeneral);
+  api.onNpcDeath(respawnInChamber);
 }
 
-module.exports = { attachChambers, instanceOf, requiredEssence, combatTier, respawnWithGeneral };
+module.exports = { attachChambers, instanceOf, requiredEssence, combatTier, respawnInChamber, respawnTicksFor };
