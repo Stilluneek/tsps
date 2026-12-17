@@ -1428,6 +1428,20 @@
       "terms": "cooking"
     },
     {
+      "key": "tithe-farm",
+      "name": "Tithe Farm",
+      "tab": "minigames",
+      "group": "Minigames",
+      "tile": [
+        1792,
+        3501,
+        0
+      ],
+      "icon": "hosidius_tithe_fruit_a",
+      "description": "Outside the Tithe Farm in Hosidius, where the Grouping teleport lands.",
+      "terms": "farming hosidius"
+    },
+    {
       "key": "tzhaar-fight-caves",
       "name": "TzHaar Fight Caves",
       "tab": "minigames",
