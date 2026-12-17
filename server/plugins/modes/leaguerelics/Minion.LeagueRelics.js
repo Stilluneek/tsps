@@ -39,6 +39,8 @@
 const Common = require("./Common.LeagueRelics");
 const Teleports = require("./Teleports.LeagueRelics");
 const DATA = require("../data/league-minion.json");
+/** The player attribute the world reads for an owner's summon (World.ownedFollowers). */
+const SUMMON_ATTRIBUTE = "summons:current";
 
 const ITEMS_ATTRIBUTE = "league:minion-items";
 /** The Rules' settings: each a varbit's 'disabled' flag (0 on), and the loot value. */
@@ -320,6 +322,27 @@ function approach(minion, target, reach = minion.style === "melee" ? MELEE_REACH
   return true;
 }
 
+/**
+ * Ours: an imp standing on its owner's tile is hidden under them, so between attacks it steps out to a free tile
+ * beside them (a random one, the walkable tiles first).
+ */
+function stepOutFromUnder(minion, player, target = null) {
+  const npc = minion.npc;
+  const here = npc.getLocation?.();
+  if (!here || !here.equals?.(player.getLocation()) || npc.getMovementQueue().size?.() > 0) return false;
+  const area = player.getPrivateArea?.() ?? null;
+  const reach = minion.style === "melee" ? MELEE_REACH : RANGED_REACH;
+  // In a fight, only a tile from which the target stays in reach.
+  const inReach = (tile) => !target || Math.max(Math.abs(tile.getX() - target.getLocation().getX()), Math.abs(tile.getY() - target.getLocation().getY())) <= reach;
+  const free = (player.outterTiles?.() ?? []).filter((tile) => !core.RegionManager.blocked(tile, area) && inReach(tile));
+  if (!free.length) return false;
+  const tile = free[Math.floor(Math.random() * free.length)];
+  npc.setFollowing(null);
+  npc.setAttribute(PURSUIT_ATTRIBUTE, null);
+  core.PathFinder.calculateGroundItemRoute(npc, tile);
+  return true;
+}
+
 /** A tick of the minion's life: away when time is up, else follow or fight. */
 function tick(player, minion) {
   if (minions.get(player) !== minion) return false;
@@ -330,12 +353,18 @@ function tick(player, minion) {
   if (minion.attackIn > 0) minion.attackIn--;
   const target = targetOf(player);
   if (!target) {
-    follow(minion, player);
+    // With Follow off it stays where it is, under its owner or not.
+    if (!ruleOn(player, "follow") || !stepOutFromUnder(minion, player)) follow(minion, player);
     return true;
   }
   const style = weakestStyle(target);
   if (style !== minion.style) setStyle(minion, style, true);
-  if (!approach(minion, target) || minion.attackIn > 0) return true;
+  if (!approach(minion, target)) return true;
+  if (minion.attackIn > 0) {
+    // Between attacks, out from under its owner when it stands on their tile and the target stays in reach.
+    if (minion.attackIn > 1) stepOutFromUnder(minion, player, target);
+    return true;
+  }
   attack(player, minion, target);
   minion.attackIn = DATA.attackTicks;
   return true;
@@ -344,6 +373,7 @@ function tick(player, minion) {
 function dismiss(player) {
   const minion = minions.get(player);
   minions.delete(player);
+  if (minion && player.getAttribute?.(SUMMON_ATTRIBUTE) === minion.npc) player.setAttribute(SUMMON_ATTRIBUTE, null);
   if (minion?.npc?.isRegistered?.()) api.removeNpc(minion.npc);
   if (player.isRegistered?.()) sendActive(player, false);
 }
@@ -362,6 +392,9 @@ function summon(player) {
   npc.setFollowing(player);
   const minion = { npc, ticksLeft: DATA.durationTicks, style: "melee", attackIn: 0 };
   minions.set(player, minion);
+  // The world keeps an owner's summon processed and in their view as it does their pet (World.ownedFollowers):
+  // without it the imp was dropped from view among many NPCs, and left behind (unprocessed) after a teleport.
+  player.setAttribute(SUMMON_ATTRIBUTE, npc);
   setStyle(minion, "melee", false);
   npc.performAnimation(new core.Animation(seq(DATA.spawn.animation)));
   npc.performGraphic(new core.Graphic(spotanim(DATA.spawn.graphic), 0, 0));
@@ -512,5 +545,5 @@ module.exports = function attach(pluginApi) {
 
 Object.assign(module.exports, {
   ITEMS_ATTRIBUTE, AOE_DISABLED_ATTRIBUTE, FOLLOW_DISABLED_ATTRIBUTE, ITEMS_DISABLED_ATTRIBUTE, NOTED_DISABLED_ATTRIBUTE, PICKUP_VALUE_ATTRIBUTE,
-  minions, tick, attack, volley, collectDrops, gauntletKit, maxHit, minHit, completedDemonicBosses, weakestStyle, hitChance, summon, dismiss, ruleOn, defenceRoll, targetOf, follow, approach,
+  minions, tick, attack, volley, stepOutFromUnder, collectDrops, gauntletKit, maxHit, minHit, completedDemonicBosses, weakestStyle, hitChance, summon, dismiss, ruleOn, defenceRoll, targetOf, follow, approach,
 });

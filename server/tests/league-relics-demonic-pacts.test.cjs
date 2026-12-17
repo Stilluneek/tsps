@@ -2845,6 +2845,24 @@ test("Minion: with no target of its owner's it fights the NPC attacking its owne
   Minion().minions.delete(player);
 });
 
+test("Minion (ours): standing under its owner, it steps out to a free tile beside them; summoned, the world keeps it in view", (t) => {
+  const player = cases(MINION).relic;
+  player.setLocation(new Location(3200, 3200, 0));
+  let route = null;
+  t.mock.method(core.PathFinder, "calculateGroundItemRoute", (npc, tile) => (route = tile));
+  t.mock.method(core.RegionManager, "blocked", () => false);
+  const npc = { getLocation: () => new Location(3200, 3200, 0), getMovementQueue: () => ({ size: () => 0 }), setFollowing() {}, setAttribute() {} };
+  assert.equal(Minion().stepOutFromUnder({ npc, style: "melee" }, player), true);
+  assert.equal(Math.max(Math.abs(route.getX() - 3200), Math.abs(route.getY() - 3200)), 1, "a tile beside the owner");
+  route = null;
+  const beside = { ...npc, getLocation: () => new Location(3201, 3200, 0) };
+  assert.equal(Minion().stepOutFromUnder({ npc: beside, style: "melee" }, player), false, "not when beside them already");
+  // In a fight, only to a tile the target stays in melee reach of.
+  const target = { getLocation: () => new Location(3202, 3200, 0) };
+  assert.equal(Minion().stepOutFromUnder({ npc, style: "melee" }, player, target), true);
+  assert.equal(route.getX(), 3201, "next to the target too");
+});
+
 test("Minion: the whistle's Rules set the cache's varbits (saved, sent at login) and Follow off keeps it in place; Check tells the time left", (t) => {
   const player = cases(MINION).relic;
   const whistle = itemActions.get("Minion whistle");
@@ -2904,6 +2922,7 @@ test("Minion: the whistle's Rules set the cache's varbits (saved, sent at login)
   Minion().tick(player, minion);
   assert.equal(resets, 1, "an idle minion isn't reset every tick");
   rules(1);
+  npc.getLocation = () => player.getLocation().translate(1, 0, 0); // beside its owner (under them it steps out first)
   Minion().tick(player, minion);
   assert.equal(following, player, "Follow on: after its owner again");
 
