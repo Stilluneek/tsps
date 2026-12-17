@@ -385,3 +385,21 @@ test("the Little crack needs 60 Agility (Wiki)", () => {
   assert.deepEqual(log, [["message", "You need an Agility level of 60 to do that."]]);
   assert.deepEqual(run(), {});
 });
+
+test("ours: the boss doors ask for 20 essence, less per Combat Achievements tier, none at Grandmaster", (t) => {
+  const Chambers = require("../plugins/bosses/godwars/Chambers.GodWars");
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map((tier) => Chambers.requiredEssence(null, tier)), [20, 17, 13, 10, 7, 3, 0]);
+  assert.deepEqual(Rules.canOpenBossDoor({ killCount: 0, hasKey: false, required: 0 }), { ok: true, spendsEssence: 0 });
+
+  const Progress = require("../plugins/achievements/combatachievements/Progress.CombatAchievements");
+  const Data = require("../plugins/achievements/combatachievements/Data.CombatAchievements");
+  const unlocked = new Set();
+  t.mock.method(Progress, "points", () => 0);
+  t.mock.method(Progress, "tierStatus", (_player, tier) => (unlocked.has(tier.tier) ? 1 : 0));
+  t.mock.method(Data, "tiers", () => [1, 2, 3, 4, 5, 6].map((tier) => ({ tier })));
+  assert.equal(Chambers.requiredEssence({}), 20, "no tier");
+  [1, 2, 3].forEach((tier) => unlocked.add(tier));
+  assert.equal(Chambers.requiredEssence({}), 10, "Hard unlocked");
+  [4, 5, 6].forEach((tier) => unlocked.add(tier));
+  assert.equal(Chambers.requiredEssence({}), 0, "Grandmaster unlocked");
+});

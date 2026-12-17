@@ -3,7 +3,8 @@
 /**
  * The generals' chambers: the doors, the private instances and the altars.
  *
- * - Open: into the shared chamber for 40 of the god's essence, or an ecumenical key when the
+ * - Open: into the shared chamber for the god's essence (ours: 20, less with each Combat
+ *   Achievements tier, none at Grandmaster; 40 in the main game), or an ecumenical key when the
  *   essence is short ("Your ecumenical key melts into the door.", captured). From inside, the
  *   door lets the player out. An Ironman finds the shared chamber closed while someone fights
  *   there (captured message).
@@ -172,12 +173,36 @@ function isIronman(player) {
   return query.mode !== "none";
 }
 
-/** Spends the door's price: 40 essence, else the key. False (with the captured message) if short. */
+/** The highest Combat Achievements tier the player has unlocked (1 Easy ... 6 Grandmaster), else 0. */
+function combatTier(player) {
+  try {
+    const Progress = require("../../achievements/combatachievements/Progress.CombatAchievements");
+    const Data = require("../../achievements/combatachievements/Data.CombatAchievements");
+    const total = Progress.points(player);
+    let best = 0;
+    for (const tier of Data.tiers()) if (Progress.tierStatus(player, tier, total) >= 1) best = Math.max(best, tier.tier);
+    return best;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Ours: the essence a door asks for. `essence.required` with no Combat Achievements tier, falling
+ * evenly with each tier unlocked to none at `essence.freeAtCombatTier` (Grandmaster).
+ */
+function requiredEssence(player, tier = combatTier(player)) {
+  const { required, freeAtCombatTier } = Common.data.essence;
+  if (!(freeAtCombatTier > 0)) return required;
+  return Math.max(0, Math.round(required * (1 - Math.min(tier, freeAtCombatTier) / freeAtCombatTier)));
+}
+
+/** Spends the door's price: the essence, else the key. False (with the captured message) if short. */
 function payEntry(player, faction) {
   const result = Rules.canOpenBossDoor({
     killCount: Common.getEssence(player, faction),
     hasKey: player.getInventory().contains(Common.core.ItemIdentifiers.ECUMENICAL_KEY),
-    required: Common.data.essence.required,
+    required: requiredEssence(player),
   });
   if (!result.ok) {
     player.sendMessage(`This door is locked by the power of ${faction.name}! You will need to collect the essence of at least ${result.required} of his followers before the door will open.`);
@@ -187,7 +212,7 @@ function payEntry(player, faction) {
     player.getInventory().delete(Common.core.ItemIdentifiers.ECUMENICAL_KEY, 1);
     // rsprox: spam (224/01461.txt:3604).
     player.getPacketSender().sendTypedMessage(Common.core.ChatType.SPAM, "Your ecumenical key melts into the door.");
-  } else {
+  } else if (result.spendsEssence > 0) {
     Common.setEssence(player, faction, Common.getEssence(player, faction) - result.spendsEssence);
     player.sendMessage(`The door devours the life-force of ${result.spendsEssence} followers of ${faction.name} that you have slain.`);
   }
@@ -322,4 +347,4 @@ function attachChambers(api) {
   api.onNpcDeath(respawnInChamber);
 }
 
-module.exports = { attachChambers, instanceOf };
+module.exports = { attachChambers, instanceOf, requiredEssence, combatTier };
