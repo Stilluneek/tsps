@@ -272,6 +272,9 @@ class DoomRun {
     // Wiki: a short grace as the Doom burrows, when nothing it does can hurt.
     if (this.stage !== "fight" || this.ticks < this.immuneUntil) return;
     Shared.damage(this.player, amount, mask);
+    // As the Doom's own hits: recoil, vengeance and Thorns answer it (Amoxliatl's capture: live Thorns answered her hazards too).
+    const boss = this.boss;
+    if (boss && boss.getHitpoints() > 0) Shared.core().CombatFactory.scriptedHitTaken(this.player, boss, Math.trunc(amount));
   }
 
   /** Capture: the Doom's heal shows as a heal hitsplat (6). */
