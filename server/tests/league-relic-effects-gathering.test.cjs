@@ -570,6 +570,20 @@ test("Dodgy Deals: sure thieving, loot noted and multiplied by the crowd of the 
   }
 });
 
+test("Dodgy Deals (ours): stall loot noted at the stall's amount, and no guard catches the owner", () => {
+  const who = cases(DODGY_DEALS, 5);
+  const notedLogs = core.ItemDefinition.forId(I.LOGS).getNoteId();
+  const reward = (player, stall = "Crafting stall", itemId = I.LOGS) => emit("thieving:stall-reward", { player, stall, itemId, amount: 2, handled: false });
+  assert.equal(reward(who.relic).handled, true);
+  assert.equal(who.relic.getInventory().getAmount(notedLogs), 2, "noted, not multiplied");
+  assert.equal(reward(who.relic, "Scimitar Stall").handled, false, "Scimitar Stall as it is");
+  assert.equal(emit("thieving:stall-watch", { player: who.relic, object: {}, unseen: false }).unseen, true);
+  for (const player of others(who)) {
+    assert.equal(reward(player).handled, false, player.getUsername());
+    assert.equal(emit("thieving:stall-watch", { player, object: {}, unseen: false }).unseen, false, player.getUsername());
+  }
+});
+
 // Actual chart-stall completion and real relic listeners; later success events cannot rescue an early miss.
 for (const config of [
   {label:'owner overrides a losing random roll'},
@@ -623,7 +637,9 @@ for (const config of [
   if(config.repeat){assert.equal(tasks.length,2);tasks[1].tick();tasks[2].tick();}
   const count=succeeds?(config.repeat?2:1):0;
   assert.deepEqual(xpAwards,Array(count).fill(config.silk?24:90),'only actual completed thefts pay one unchanged XP award');
-  const reward=config.silk?I.SILK:config.roll===0?I.AIR_RUNE:I.NATURE_RUNE;
+  // Ours: the relic's owner gets a stall's loot noted (runes stack, so stay as they are).
+  const silk=player===who.relic?core.ItemDefinition.forId(I.SILK).getNoteId():I.SILK;
+  const reward=config.silk?silk:config.roll===0?I.AIR_RUNE:I.NATURE_RUNE;
   assert.equal(inventory.getAmount(reward),count,'one unchanged base reward per successful attempt');
   assert.equal(events.filter(event=>event.name==='thieving:success').length,count);
   assert.equal(events.filter(event=>event.name==='thieving:done').length,count);
