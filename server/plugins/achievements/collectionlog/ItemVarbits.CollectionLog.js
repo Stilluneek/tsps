@@ -1,14 +1,16 @@
 "use strict";
 
 /**
- * The collection log's per-page and per-item varbits, from cache DB names:
- *   collection_other_<page>_completed   one flag per "Other" page
+ * The collection log's per-page and per-item varbits:
+ *   collection_<tab>_<page>_completed   one flag per category: the list draws a set one green
+ *                                       (script 2731 asks script 4103, a switch from the
+ *                                       category's struct to its varbit, read from the cache)
  *   collection_item_<symbol>            an obtained count the client reads by its own varbit
  *
- * This sends the flags whose names map unambiguously to a current category or item. Names that
- * do not (gorillas, chaos, venators, barbarian_notes and the unresolved item symbols) stay
- * unsent until a capture or a cache mapping says what they mean; docs/collection-log.md records
- * the gap. Item varbits are counts, not flags: 44 of the resolving ones are 8 or 16 bits wide, so
+ * Every category in script 4103 gets its flag. Without the script, the "Other" pages whose
+ * names map unambiguously to a current category do (PAGE_ALIASES). Item names that don't resolve
+ * stay unsent until a capture or a cache mapping says what they mean; docs/collection-log.md
+ * records the gap. Item varbits are counts, not flags: 44 of the resolving ones are 8 or 16 bits wide, so
  * they send min(obtained, mask) and are resent after every obtain, repeat fills included. The
  * client's generic log reads the obtained set; these varbits are display parity.
  */
@@ -51,6 +53,11 @@ const PAGE_ALIASES = {
   volcanic_mine: "Volcanic Mine",
 };
 
+/** collection_draw_list's "is this category complete" (2731 -> 4103): switch (category struct) -> get_varbit. */
+const COMPLETED_SCRIPT = 4103;
+const OP_SWITCH = 60;
+const OP_GET_VARBIT = 25;
+
 let api;
 let initialized = false;
 /** { varbit, category } for page flags. */
@@ -62,15 +69,33 @@ function categoryNamed(name) {
   return Data.tabs().flatMap((tab) => tab.categories).find((category) => category.name === name) ?? null;
 }
 
+/** Every category's completed varbit, from script 4103's switch; empty when the cache lacks it. */
+function scriptFlags() {
+  const script = api.core.CacheDefinitions.readClientScript?.(COMPLETED_SCRIPT);
+  const at = script?.instructions.findIndex(({ opcode }) => opcode === OP_SWITCH) ?? -1;
+  if (at < 0) return [];
+  const table = script.header.switches[Number(script.instructions[at].operand)] ?? new Map();
+  const flags = [];
+  const { categoriesByStruct } = Data.load();
+  for (const [struct, jump] of table) {
+    const read = script.instructions[at + 1 + jump];
+    const category = categoriesByStruct.get(struct);
+    if (read?.opcode === OP_GET_VARBIT && category) flags.push({ varbit: Number(read.operand), category });
+  }
+  return flags;
+}
+
 /** Read the varbit names lazily: the plugin registers before the cache pipeline is initialized. */
 function ensureInit() {
   if (initialized) return;
   initialized = true;
+  const fromScript = scriptFlags();
+  pageFlags.push(...fromScript);
   for (const [varbit, name] of api.core.CacheDefinitions.getVarbitNames()) {
     const page = /^collection_other_(.+)_completed$/.exec(name);
     if (page) {
       const category = categoryNamed(PAGE_ALIASES[page[1]]);
-      if (category) pageFlags.push({ varbit, category });
+      if (category && fromScript.length === 0) pageFlags.push({ varbit, category });
       continue;
     }
     const item = /^collection_item_(.+)$/.exec(name);

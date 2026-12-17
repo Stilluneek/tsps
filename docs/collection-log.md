@@ -40,9 +40,10 @@ new attribute is absent, so a pre-upgrade save keeps its successful pool claims.
 the Kalphite Queen, Guardians of the Rift, clue tiers and the pages above).
 
 - **The log's own tally** (`clog.counts`) is the fallback for a category nobody answers for.
-- **Page and item varbits:** `collection_other_*_completed` is sent for the 31 pages that map
-  unambiguously to a current category (gorillas, chaos, venators and barbarian_notes remain
-  unmapped), 0/1 at login and 1 when the page completes. The `collection_item_*` varbits are the
+- **Page and item varbits:** every category's `collection_<tab>_*_completed` flag is sent, 0/1 at
+  login and 1 when the category completes, so the list draws completed categories green. The
+  category-to-varbit map is read from the cache's script 4103 (what the list's script 2731 asks);
+  The Fractured Archive has no case there yet, so it never turns green. The `collection_item_*` varbits are the
   obtained counts, clamped to each varbit's width, sent at login and after every obtain (repeat
   fills included), not only when a slot first fills.
 

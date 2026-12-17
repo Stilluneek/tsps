@@ -22,6 +22,7 @@ import { ObjType } from "./codec/rs/config/objtype/ObjType";
 import { DbRowType } from "./codec/rs/config/dbrow/DbRowType";
 import { Gamevals, GamevalKind } from "./Gamevals";
 import { ByteBuffer } from "./codec/rs/io/ByteBuffer";
+import { hasLongCounts, readScript, type ScriptHeader } from "./codec/Cs2Reader";
 import { Type } from "./codec/rs/config/Type";
 import { ArchivedTypeLoader, decodeArchivedType } from "./codec/rs/config/ArchivedTypeLoader";
 import { ArchiveTypeLoader } from "./codec/rs/config/TypeLoader";
@@ -457,6 +458,14 @@ export class CacheDefinitions {
     /** Every named varbit: id -> gameval name. */
     static getVarbitNames(): ReadonlyMap<number, string> {
         return this.getGamevals().namesOf(GamevalKind.VARBIT);
+    }
+
+    /** A clientscript's header and instructions from the active cache, or null when it has none. */
+    static readClientScript(id: number): { header: ScriptHeader; instructions: Array<{ opcode: number; operand: number | string }> } | null {
+        const index = CacheIndexDat2.fromStore(IndexType.DAT2.clientScript, CachePipeline.getStore());
+        const file = index.getFileSmart(id);
+        if (!file) return null;
+        return readScript(new Int8Array(file.data), hasLongCounts(CachePipeline.getActive().revision));
     }
 
     /** Every named db row: id -> gameval name. */
