@@ -185,3 +185,11 @@ test("Sunlight spear: stacks per attack (20 at most), Sol Slam costs 7 and hits 
   Weapons.teleported({ player });
   assert.equal(Weapons.stacks(player), 0);
 });
+
+test("Lingering Lightning has Leagues V's 1.5x hits for a Grid Master character, not for others", () => {
+  const traitsFor = specials.get("thunder_khopesh").traitsFor;
+  const grid = { getProfile: () => "gridmaster", getAttribute: () => undefined };
+  const main = { getProfile: () => "main", getAttribute: () => undefined };
+  assert.equal(traitsFor(grid).damageMultiplier, 1.5);
+  assert.equal(traitsFor(main).damageMultiplier, 1);
+});
