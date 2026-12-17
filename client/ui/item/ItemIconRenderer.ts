@@ -506,7 +506,8 @@ export class ItemIconRenderer {
                 minSX = minSY = 0;
                 maxSX = maxSY = 1;
             }
-            const pad = 8;
+            // A thin margin leaves room for the outline and shadow, so the item fills its box.
+            const pad = Math.max(2, Math.round(Math.min(sw, sh) / 16));
             const currW = Math.max(1, (maxSX - minSX) | 0);
             const currH = Math.max(1, (maxSY - minSY) | 0);
             const targetW = Math.max(1, sw - pad * 2);
@@ -514,8 +515,9 @@ export class ItemIconRenderer {
             k = Math.max(0.5, Math.min(4.0, Math.min(targetW / currW, targetH / currH)));
             const cSx = (minSX + maxSX) * 0.5;
             const cSy = (minSY + maxSY) * 0.5;
-            dx = (centerX - cSx) * k;
-            dy = (centerY - cSy) * k;
+            // Scaled about the model's own centre, which lands on the sprite's centre.
+            dx = sw / 2 - cSx * k;
+            dy = sh / 2 - cSy * k;
         }
 
         const screenScale = osrsExact ? 1 : k;
