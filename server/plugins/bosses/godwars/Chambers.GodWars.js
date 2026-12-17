@@ -3,7 +3,7 @@
 /**
  * The generals' chambers: the doors, the private instances and the altars.
  *
- * - Respawns (ours): the general after 9 seconds, each bodyguard on its own after 2 minutes.
+ * - Respawns (ours): the general after 6 seconds, each bodyguard on its own after 10 minutes.
  * - Open: into the shared chamber for the god's essence (ours: 20, less with each Combat
  *   Achievements tier, none at Grandmaster; 40 in the main game), or an ecumenical key when the
  *   essence is short ("Your ecumenical key melts into the door.", captured). From inside, the
@@ -338,7 +338,7 @@ function bringBack(npc, tries = 0) {
 
 /**
  * Ours: each general and bodyguard comes back on its own timer, the general `respawnTicks` after
- * it dies (9 seconds) and a bodyguard `bodyguardRespawnTicks` after (2 minutes). In the shared
+ * it dies (6 seconds) and a bodyguard `bodyguardRespawnTicks` after (10 minutes). In the shared
  * chambers and each private instance alike.
  */
 function respawnTicksFor(npc) {

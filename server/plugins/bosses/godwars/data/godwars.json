@@ -22,8 +22,8 @@
   "privateDoorVarbit": 11708,
   "essence": { "required": 20, "freeAtCombatTier": 6, "max": 4000 },
   "instanceCost": 150000,
-  "respawnTicks": 15,
-  "bodyguardRespawnTicks": 200,
+  "respawnTicks": 10,
+  "bodyguardRespawnTicks": 1000,
   "altarCooldownMs": 600000,
   "altarPrayAnim": 645,
   "factions": {

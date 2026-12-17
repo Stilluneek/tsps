@@ -404,7 +404,7 @@ test("ours: the boss doors ask for 20 essence, less per Combat Achievements tier
   assert.equal(Chambers.requiredEssence({}), 0, "Grandmaster unlocked");
 });
 
-test("ours: generals respawn after 9 seconds, each bodyguard on its own after 2 minutes", (t) => {
+test("ours: generals respawn after 6 seconds, each bodyguard on its own after 10 minutes", (t) => {
   const Chambers = require("../plugins/bosses/godwars/Chambers.GodWars");
   const respawned = [];
   Common.init({ core: { TaskManager: { submit: (task) => respawned.push(task.npc.name) }, NPCRespawnTask: class { constructor(npc) { this.npc = npc; } } } });
@@ -414,9 +414,9 @@ test("ours: generals respawn after 9 seconds, each bodyguard on its own after 2 
   const die = (n) => { Chambers.respawnInChamber({ npc: n }); return n.__skipDefaultRespawn; };
 
   assert.equal(die(npc(2216, "Strongstack")), true);
-  assert.equal(queued.at(-1).ticks, 200, "a bodyguard: 2 minutes, general alive or not");
+  assert.equal(queued.at(-1).ticks, 1000, "a bodyguard: 10 minutes, general alive or not");
   die(npc(2215, "Graardor"));
-  assert.equal(queued.at(-1).ticks, 15, "the general: 9 seconds");
+  assert.equal(queued.at(-1).ticks, 10, "the general: 6 seconds");
   queued.splice(0).forEach(({ action }) => action());
   assert.deepEqual(respawned, ["Strongstack", "Graardor"], "each comes back by itself");
   assert.equal(die(npc(2015, "a follower")), undefined, "followers keep their own respawn");
