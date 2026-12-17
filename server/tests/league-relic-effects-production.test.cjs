@@ -167,8 +167,12 @@ test("Production Prodigy: +12 in its five skills, its activities all at once, a 
   emit("skills:produced", { player: who.relic, skill: Skill.SMITHING, itemId: I.IRON_BAR, amount: 1, xp: 12.5 });
   assert.equal(banked(who.relic, I.IRON_BAR), 1, "a 60 misses");
   rolls.push(0.1);
+  const said = [];
+  who.relic.sendMessage = (text) => said.push(text);
   emit("skills:produced", { player: who.relic, skill: Skill.FLETCHING, itemId: I.ARROW_SHAFT, amount: 15, xp: 5 });
   assert.equal(banked(who.relic, I.ARROW_SHAFT), 15, "the same amount the action made");
+  assert.match(said.at(-1) ?? "", /extra 15 x Arrow shaft, sent to your bank/, "ours: a chat line for the extra");
+  who.relic.sendMessage = () => {};
   rolls.push(0.1);
   emit("skills:produced", { player: who.relic, skill: Skill.MINING, itemId: I.IRON_ORE, amount: 1, xp: 35 });
   assert.equal(banked(who.relic, I.IRON_ORE), 0, "not another skill's product");

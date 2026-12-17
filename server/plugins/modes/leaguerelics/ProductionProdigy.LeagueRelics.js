@@ -44,6 +44,9 @@ function extraProduct({ player, skill, itemId, amount, xp, inventory }) {
     carried.refreshItems();
   } else if (!Common.bank(player, itemId, amount)) return;
   if (xp > 0) player.getSkillManager().addExperiences(skill, xp);
+  // Ours: a chat line for each extra (live's wording is not recorded).
+  const item = core.ItemDefinition.forId(itemId)?.getName?.() ?? "item";
+  player.sendMessage(Common.message("prodigyExtra", { amount, item, place: inventory === true ? "inventory" : "bank" }));
 }
 
 module.exports = function attach(api) {
