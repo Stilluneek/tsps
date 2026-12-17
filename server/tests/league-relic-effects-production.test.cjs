@@ -179,6 +179,19 @@ test("Production Prodigy: +12 in its five skills, its activities all at once, a 
   }
 });
 
+test("Production Prodigy on Grid Master: ammunition too, capped at 10 sets an action (Wiki, the Grid Master unlock)", () => {
+  const player = character("gridprodigy", "main");
+  const relics = (query) => { if (query.player === player) query.keys = ["production-prodigy"]; };
+  custom["gridmaster:relics"] = [...(custom["gridmaster:relics"] ?? []), relics];
+  try {
+    for (const kind of ["arrows", "bolts", "tipped", "darts", "javelins"]) assert.equal(actions(player, Skill.FLETCHING, kind), 10, kind);
+    assert.equal(actions(player, Skill.FLETCHING, "logs"), 28);
+    assert.equal(actions(player, Skill.SMITHING, "smelt"), 28);
+  } finally {
+    custom["gridmaster:relics"] = custom["gridmaster:relics"].filter((handler) => handler !== relics);
+  }
+});
+
 test("Production Prodigy at Tempoross: the shrine's extra harpoonfish joins the inventory, never the bank", () => {
   const who = cases(PRODIGY);
   const COOKED = 25565; // cooked harpoonfish (Shared.Tempoross ITEM.COOKED)

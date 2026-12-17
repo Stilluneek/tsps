@@ -25,7 +25,7 @@
     "shields": { "tool": "knife", "ticks": 7, "firstTick": 6, "startTick": 1, "knifeBonus": true, "menu": "make", "animation": "human_fletching", "message": "You carefully cut the pieces of wood into a shield." },
     "stringing": { "ticks": 2, "startTick": null, "menu": "string", "message": "You add a string to the bow." },
     "crossbows": { "held": ["hammer"], "ticks": 2, "menu": "make", "sound": "CROSSBOW_LIMBS", "message": "You attach the stock to the limbs and create an unstrung crossbow.", "missingTool": "You'll need a hammer to do that." },
-    "arrows": { "ticks": 2, "menu": "complete", "maxSets": 10, "sound": "CUTTING" },
+    "arrows": { "_ours": "OSRS stops after 10 sets; here headless and tipped arrows go on until the materials run out or the player stops.", "ticks": 2, "menu": "complete", "maxSets": "all", "sound": "CUTTING" },
     "darts": { "ticks": 2, "menu": "sets", "instantVarbit": "option_fletch_dart_or_bolt_makex", "maxSets": 10, "message": "You finish making {amount} darts." },
     "bolts": { "ticks": 2, "menu": "sets", "instantVarbit": "option_fletch_dart_or_bolt_makex", "maxSets": 10, "sound": "CUTTING", "message": "You fletch {amount} bolts." },
     "tipped": { "ticks": 2, "menu": "tip", "maxSets": 10, "sound": "CUTTING", "message": "You fletch {amount} bolts." },

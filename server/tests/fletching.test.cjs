@@ -220,6 +220,19 @@ test("Make-All past full sets finishes with the last partial set (live: 15, 15, 
   assert.equal(x.count("ARROW_SHAFT"), 0);
 });
 
+test("ours: Make-All arrows run past OSRS's 10 sets until the materials run out", () => {
+  const p = player({ items: { ARROW_SHAFT: 1000, FEATHER: 1000 } });
+  use(p, "FEATHER", "ARROW_SHAFT");
+  p.menu().execute(I.HEADLESS_ARROW, 28);
+  runTask();
+  assert.equal(p.count("HEADLESS_ARROW"), 1000, "67 sets in one go");
+  const tips = player({ items: { HEADLESS_ARROW: 500, IRON_ARROWTIPS: 500 } });
+  use(tips, "IRON_ARROWTIPS", "HEADLESS_ARROW");
+  tips.menu().execute(I.IRON_ARROW, 28);
+  runTask();
+  assert.equal(tips.count("IRON_ARROW"), 500);
+});
+
 // Wiki: Gryphon_feather, Stymphike_feather and Feather, retrieved 2026-10-27.
 for (const feather of ["GRYPHON_FEATHER", "STYMPHIKE_FEATHER"]) {
   for (const [material, output, amount, feathers, xp] of [

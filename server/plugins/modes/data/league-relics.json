@@ -208,7 +208,15 @@
       "batch": {
         "SMITHING": ["smelt", "smith", "cannonballs"], "FLETCHING": ["logs", "shields", "stringing", "chisel", "boltTips"], "HERBLORE": ["clean", "mix"], "COOKING": ["cook", "wine"],
         "CRAFTING": ["leather", "jewellery", "battlestaves", "pottery", "gems", "glassblowing", "spinning"]
-      }
+      },
+      "_gridMaster": "Grid Master's Production Prodigy (Wiki 'Production Prodigy', the Grid Master unlock) adds headless arrows, arrows, bolts, darts and javelins, capped at 10x the regular amount per action. Grid Master characters take league 5's effects (Common.GRID_EFFECT_LEAGUE).",
+      "leagueBatch": { "5": {
+        "batch": {
+          "SMITHING": ["smelt", "smith", "cannonballs"], "FLETCHING": ["logs", "shields", "stringing", "chisel", "boltTips", "arrows", "bolts", "tipped", "darts", "javelins"], "HERBLORE": ["clean", "mix"], "COOKING": ["cook", "wine"],
+          "CRAFTING": ["leather", "jewellery", "battlestaves", "pottery", "gems", "glassblowing", "spinning"]
+        },
+        "capped": { "arrows": 10, "bolts": 10, "tipped": 10, "darts": 10, "javelins": 10 }
+      } }
     },
     "productionMaster": {
       "league": [2, 5], "key": "production-master", "maxActions": 28,

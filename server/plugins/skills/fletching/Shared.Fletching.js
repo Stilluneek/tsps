@@ -149,7 +149,8 @@ function resolveRecipe(entry) {
     missingItems: (recipe.missingItems ?? []).map(itemId),
     label: recipe.label ?? null,
     instantVarbit: recipe.instantVarbit ?? null,
-    maxSets: recipe.maxSets ?? CREATION_ALL_SENTINEL,
+    // "all" (ours, arrows): Make-All runs until the materials run out.
+    maxSets: recipe.maxSets === "all" ? Number.MAX_SAFE_INTEGER : recipe.maxSets ?? CREATION_ALL_SENTINEL,
     quest: recipe.quest ? { key: recipe.quest[0], state: recipe.quest[1] } : null,
     unlock: recipe.unlock ?? null,
     taught: recipe.taught ?? null,
