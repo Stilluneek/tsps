@@ -84,7 +84,7 @@ export class ShopManager {
     private static readonly NAME_INTERFACE_ID = 3901;
     private static readonly SCROLL_INTERFACE_ID = 29995;
     private static readonly MAX_SHOP_ITEMS = 1000;
-    private static readonly MAX_ACTION_AMOUNT = 5000;
+    private static readonly MAX_ACTION_AMOUNT = 50000; // Ours: live caps one buy or sell at 5,000.
     /** Buy X / Sell X: an op the client's patched shop scripts add (client/rs/cs2/shopBuySellX.ts). */
     public static readonly X_OP = 7;
     /** What a shop without the Wiki's rates pays, of the item's price (the legacy core shops). */

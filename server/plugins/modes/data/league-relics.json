@@ -49,7 +49,7 @@
     "notEnoughPoints": { "text": "You don't have enough League Points to unlock that tier yet.", "source": "ours" },
     "alreadyChosen": { "text": "You have already chosen a relic for that tier.", "source": "ours" },
     "needsBank": { "text": "You need to be in a bank to unlock this relic, as it gives you an item.", "source": "ours" },
-    "prodigyExtra": { "text": "<col=ef1020>Production Prodigy makes you an extra {amount} x {item}, sent to your {place}.</col>", "source": "ours (live's wording is not recorded)" },
+    "prodigyExtra": { "text": "<col=007f00>{amount} x {item} was sent to your {place}.</col>", "source": "ours, as remembered from live (green, '3 x Ruby was sent to your bank'); no capture" },
     "noRoom": { "text": "You need room in your inventory or bank for this relic's items.", "source": "ours" },
     "relicUsage": { "text": "Use ::relic <tier 1-8> <slot 1-3>, or ::relic reset.", "source": "ours" },
     "relicList": { "text": "{league} relics: {relics}", "source": "ours" },

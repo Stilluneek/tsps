@@ -171,7 +171,7 @@ test("Production Prodigy: +12 in its five skills, its activities all at once, a 
   who.relic.sendMessage = (text) => said.push(text);
   emit("skills:produced", { player: who.relic, skill: Skill.FLETCHING, itemId: I.ARROW_SHAFT, amount: 15, xp: 5 });
   assert.equal(banked(who.relic, I.ARROW_SHAFT), 15, "the same amount the action made");
-  assert.match(said.at(-1) ?? "", /extra 15 x Arrow shaft, sent to your bank/, "ours: a chat line for the extra");
+  assert.match(said.at(-1) ?? "", /15 x Arrow shaft was sent to your bank/, "ours: a chat line for the extra");
   who.relic.sendMessage = () => {};
   rolls.push(0.1);
   emit("skills:produced", { player: who.relic, skill: Skill.MINING, itemId: I.IRON_ORE, amount: 1, xp: 35 });
