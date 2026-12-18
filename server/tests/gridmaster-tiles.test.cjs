@@ -248,3 +248,11 @@ test("the login checks complete what the character already meets", () => {
   emit("tasks:login", { player: high, league: Common.GRID_TYPE });
   assert.ok(done(high).includes(46), "1,250 total level");
 });
+
+test("ours: Grid Master's total level tiles count Sailing, as the total level the player sees", () => {
+  const player = makePlayer();
+  // 24 skills at 84: 2,016 with Sailing, 1,932 without.
+  player.getSkillManager = () => ({ getMaxLevel: () => 84, getExperience: () => 0, getCombatLevel: () => 3, getTotalLevel: () => 2016 });
+  emit("tasks:login", { player, league: Common.GRID_TYPE });
+  assert.ok(done(player).includes(7), "2,000 total level");
+});

@@ -103,7 +103,7 @@ function skills() {
   return skillsByName;
 }
 
-function levelReached(player, trigger) {
+function levelReached(player, trigger, type = null) {
   const manager = player.getSkillManager();
   const { Skill } = Common.core;
   switch (trigger.kind) {
@@ -113,10 +113,13 @@ function levelReached(player, trigger) {
     }
     case "any-level":
       return [...skills()].some(([name, skill]) => !(trigger.excluding ?? []).includes(name) && manager.getMaxLevel(skill) >= trigger.level);
-    case "total-level":
+    case "total-level": {
       // The league's skills only (their 2277 is 23 x 99): Sailing came after the first two, and Demonic Pacts left it
-      // out (Wiki: "Sailing was not included in the Demonic Pacts League").
-      return [...skills()].reduce((sum, [name, skill]) => sum + (name === "SAILING" ? 0 : manager.getMaxLevel(skill)), 0) >= trigger.level;
+      // out (Wiki: "Sailing was not included in the Demonic Pacts League"). Ours: Grid Master counts Sailing, so its
+      // tiles go by the total level the player sees.
+      const sailing = type === Common.GRID_TYPE;
+      return [...skills()].reduce((sum, [name, skill]) => sum + (name === "SAILING" && !sailing ? 0 : manager.getMaxLevel(skill)), 0) >= trigger.level;
+    }
     case "base-level":
       // Every skill of the leagues' day: Sailing came after both.
       return [...skills()].every(([name, skill]) => name === "SAILING" || manager.getMaxLevel(skill) >= trigger.level);
@@ -131,7 +134,7 @@ function checkLevels(player) {
   const type = Common.leagueOf(player);
   if (type === null) return;
   for (const task of indexOf(type).levels) {
-    if (levelReached(player, task.trigger)) Complete.complete(player, task.id);
+    if (levelReached(player, task.trigger, type)) Complete.complete(player, task.id);
   }
 }
 
