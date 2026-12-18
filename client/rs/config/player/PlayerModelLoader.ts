@@ -47,10 +47,16 @@ const equipmentModelRenderOrder = (slot: EquipmentSlot): number => {
 // (~15 model units at 7) pushed them through capes and skirts hanging in front.
 const LEGS_RENDER_LAYER = 0;
 
-const equipmentRenderLayer = (slot: EquipmentSlot): number => {
+// Hands, kit or gloves, take the layer of whatever draws the arms. A body that brings its own arms
+// (wearpos2 6, e.g. the Bandos chestplate's bracers) sits at the legs' layer, and hands a layer
+// above it were biased through the bracers at the wrist; with the arms kit they stay at 7.
+const handsRenderLayer = (armsFromBody: boolean): number => (armsFromBody ? LEGS_RENDER_LAYER : 7);
+
+const equipmentRenderLayer = (slot: EquipmentSlot, armsFromBody = false): number => {
     if (slot === EquipmentSlot.BODY || slot === EquipmentSlot.LEGS || slot === EquipmentSlot.BOOTS) {
         return LEGS_RENDER_LAYER;
     }
+    if (slot === EquipmentSlot.GLOVES) return handsRenderLayer(armsFromBody);
     if (slot === EquipmentSlot.AMULET) return 5;
     return 7;
 };
@@ -144,7 +150,13 @@ export class PlayerModelLoader {
                     modelDatas.push(md);
                     modelCompositionSlots.push(kitPartToCompositionSlot[part]);
                     modelRenderLayers.push(
-                        part === 2 ? null : part === 5 || part === 6 ? LEGS_RENDER_LAYER : 7,
+                        part === 2
+                            ? null
+                            : part === 5 || part === 6
+                              ? LEGS_RENDER_LAYER
+                              : part === 4
+                                ? handsRenderLayer((appearance.kits[3] ?? -1) === -1)
+                                : 7,
                     );
                 }
             } catch {}
@@ -416,7 +428,7 @@ export class PlayerModelLoader {
         return this.buildStaticModel(
             workingAppearance,
             extras.map(({ obj }) => obj),
-            extras.map(({ slot }) => equipmentRenderLayer(slot)),
+            extras.map(({ slot }) => equipmentRenderLayer(slot, (kits[3] ?? -1) === -1)),
             extras.map(({ slot,compositionSlot }) => compositionSlot ?? [0,1,2,3,4,5,7,9,10,12,13,11][slot]),
         );
     }
