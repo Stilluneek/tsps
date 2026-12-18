@@ -7,7 +7,8 @@ import type { Script } from "./Script";
  * the button at the position 8219 picks for the layout, then the onop calls 8224, which sends
  * if_triggeroplocal on orbs component 160:1 with one int, 0). The patch adds, at the script's end
  * (only where the orb was drawn), a small graphic just to the orb's right with a "Teleports" op
- * whose onop is the same 8224 call with 1: the server (Grid.GridMaster) opens ::teleports for it.
+ * whose onop is the same 8224 call with the op's number: 1 (Teleports) opens ::teleports, 2 (Last Destination)
+ * goes to the last one (::teleports last); the server (Grid.GridMaster) answers both.
  *
  * The button takes a layer slot well past the orb's (the orb's own parts are its children). Not the
  * next one: the orb's onop first runs 9124, which triggers op 1 on the layer's child numbered by
@@ -19,8 +20,10 @@ import type { Script } from "./Script";
 export const GRID_ORB_SCRIPT_ID = 8222;
 /** Standard spellbook teleport icon (blue circle with a house), 24x24. */
 export const TELEPORTS_BUTTON_SPRITE = 355;
-/** The int the button's trigger sends (the orb's own sends 0). */
+/** The int the button's Open op sends (the orb's own sends 0). */
 export const TELEPORTS_TRIGGER_ARG = 1;
+/** The int its Last Destination op sends. */
+export const LAST_DESTINATION_TRIGGER_ARG = 2;
 /** How far past the orb's slot the button goes: clear of the orb's params 2343-2345 (1, 3 and 5). */
 export const TELEPORTS_BUTTON_SLOT_OFFSET = 10;
 
@@ -32,6 +35,8 @@ const OFFSET_X = 36;
 const OFFSET_Y = 5;
 const EVENT_COM = -2147483645;
 const EVENT_COMSUBID = -2147483643;
+/** event_opindex: the op clicked (1 Open, 2 Last Destination). */
+const EVENT_OPINDEX = -2147483644;
 const X_ALIGN_RIGHT = 2;
 
 let warned = false;
@@ -99,13 +104,16 @@ export function patchGridTeleportsButton(script: Script): boolean {
         [Opcodes.ICONST, 1],
         [Opcodes.SCONST, 0, "Open"],
         [Opcodes.CC_SETOP, 0],
+        [Opcodes.ICONST, LAST_DESTINATION_TRIGGER_ARG],
+        [Opcodes.SCONST, 0, "Last Destination"],
+        [Opcodes.CC_SETOP, 0],
         [Opcodes.SCONST, 0, "<col=ff9040>Teleports</col>"],
         [Opcodes.CC_SETOPBASE, 0],
         [Opcodes.ICONST, ORB_ONOP_SCRIPT],
         [Opcodes.ICONST, EVENT_COM],
         [Opcodes.ICONST, EVENT_COMSUBID],
         [Opcodes.ILOAD, component],
-        [Opcodes.ICONST, TELEPORTS_TRIGGER_ARG],
+        [Opcodes.ICONST, EVENT_OPINDEX],
         [Opcodes.SCONST, 0, "iiii"],
         [Opcodes.CC_SETONOP, 0],
     ];

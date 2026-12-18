@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { GRID_ORB_SCRIPT_ID, patchGridTeleportsButton, TELEPORTS_BUTTON_SPRITE, TELEPORTS_TRIGGER_ARG } from "../rs/cs2/gridTeleportsButton";
+import { GRID_ORB_SCRIPT_ID, LAST_DESTINATION_TRIGGER_ARG, patchGridTeleportsButton, TELEPORTS_BUTTON_SPRITE, TELEPORTS_TRIGGER_ARG } from "../rs/cs2/gridTeleportsButton";
 import { assembleRs2asm } from "../rs/cs2/rs2asm";
 import { Opcodes } from "../rs/cs2/Opcodes";
 import { createCacheVm } from "../scripts/cache/cs2-sweep";
@@ -42,8 +42,9 @@ assert.ok(button, `a teleports button among ${made.length} children`);
 const orbButton = made.find((child: any) => child.opBase?.includes("Grid Master"));
 assert.ok(orbButton, "the orb itself");
 assert.equal(button.opBase, "<col=ff9040>Teleports</col>");
-assert.deepEqual(button.actions?.slice(0, 1), ["Open"]);
-assert.deepEqual(button.onOp?.slice(0, 5), [8224, -2147483645, -2147483643, orb, TELEPORTS_TRIGGER_ARG], "the orb's trigger, with 1");
+assert.deepEqual(button.actions?.slice(0, 2), ["Open", "Last Destination"]);
+assert.deepEqual(button.onOp?.slice(0, 5), [8224, -2147483645, -2147483643, orb, -2147483644], "the orb's trigger, with the op clicked");
+assert.deepEqual([TELEPORTS_TRIGGER_ARG, LAST_DESTINATION_TRIGGER_ARG], [1, 2], "Open sends 1, Last Destination 2");
 assert.deepEqual(orbButton.onOp?.slice(0, 5), [8224, -2147483645, -2147483643, orb, 0], "the orb's own still sends 0");
 assert.deepEqual([button.rawWidth, button.rawHeight], [24, 24]);
 // The orb's onop runs 9124 first, which triggers op 1 on the layer's child at the orb's param 2343:

@@ -234,6 +234,15 @@ test("the client's Teleports button beside the orb (the orb's trigger with 1) op
   assert.equal(click(makePlayer("main"), [1], { buttonId: (160 << 16) | 1 }).handled, false, "not a Grid Master character's");
 });
 
+test("the button's Last Destination op (the orb's trigger with 2) goes to the last ::teleports destination", () => {
+  const player = makePlayer();
+  const before = hooks.emitted.length;
+  assert.equal(click(player, [2], { buttonId: (160 << 16) | 1 }).handled, true);
+  const opened = hooks.emitted.slice(before).filter((entry) => entry.name === "teleports:open");
+  assert.deepEqual(opened.map((entry) => entry.payload.parts), [["teleports", "last"]]);
+  assert.equal(player.sent.subs.length, 0, "the grid stays shut");
+});
+
 test("a finished tile flashes the orb until the orb opens the grid", () => {
   const player = makePlayer();
   finish(player, 24);

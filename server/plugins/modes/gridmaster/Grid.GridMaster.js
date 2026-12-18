@@ -37,6 +37,8 @@ const CLOSE_SLOT = 11;
 const ORB_COMPONENT = (160 << 16) | 1;
 /** The orb trigger's int from the client's Teleports button beside it; the orb's own sends 0. */
 const TELEPORTS_BUTTON_ARG = 1;
+/** Its Last Destination op: ::teleports last. */
+const LAST_DESTINATION_ARG = 2;
 const FLAG_SCRIPT_TRIGGER = 1 << 23;
 const COMPLETE_COLOUR = "<col=035920>";
 /** The tutorial tile's task row (action_bingo_tutorial), and the first `bingo_tutorial` value without the tutorial. */
@@ -397,7 +399,9 @@ function gridTrigger(event) {
   event.handled = true;
   if (event.buttonId === ORB_COMPONENT) {
     // The client's Teleports button beside the orb sends the orb's trigger with 1 (client/rs/cs2/gridTeleportsButton.ts).
-    if (triggerInts(event.argsData)[0] === TELEPORTS_BUTTON_ARG) Common.api.emitCustomEvent("teleports:open", { player: event.player });
+    const arg = triggerInts(event.argsData)[0];
+    if (arg === TELEPORTS_BUTTON_ARG) Common.api.emitCustomEvent("teleports:open", { player: event.player });
+    else if (arg === LAST_DESTINATION_ARG) Common.api.emitCustomEvent("teleports:open", { player: event.player, parts: ["teleports", "last"] });
     else open(event.player);
     return;
   }
