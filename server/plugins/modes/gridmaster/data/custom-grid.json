@@ -130,6 +130,22 @@
         }
       ]
     },
+    "5": {
+      "_note": "Was \"Obtain a rare drop from Yama\": now any Yama kill, its reward the cache's; the details list Yama, not his uniques.",
+      "name": "Kill Yama",
+      "trigger": {
+        "kind": "kill",
+        "npcs": [
+          "Yama"
+        ],
+        "count": 1
+      },
+      "details": {
+        "Relevant NPCs": [
+          "Yama"
+        ]
+      }
+    },
     "26": {
       "_note": "Was \"Complete the Vampyre Slayer quest\" (a filler reward). Now: kill Brutus (or Demonic Brutus) for the +1 All Combat Masteries that Bryophyta's tile gave. Picture: sprite 6382, the cache's own \"Defeat Brutus\" tile's (action row 17205).",
       "name": "Kill Brutus",
