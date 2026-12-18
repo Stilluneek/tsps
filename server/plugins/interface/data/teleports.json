@@ -2781,6 +2781,20 @@
       "terms": "mm2 monkey madness kruk ape atoll chin chinning"
     },
     {
+      "key": "basilisk-knights",
+      "name": "Basilisk knights",
+      "tab": "places",
+      "group": "Dungeons",
+      "tile": [
+        2461,
+        10417,
+        0
+      ],
+      "icon": "basilisk_jaw",
+      "description": "Jormungand's Prison, just inside the entrance; the basilisk knights are a short walk south. Needs The Fremennik Exiles and 60 Slayer.",
+      "terms": "slayer jormungand prison basilisk jaw neitiznot fremennik exiles"
+    },
+    {
       "key": "nardah",
       "name": "Nardah",
       "tab": "places",
