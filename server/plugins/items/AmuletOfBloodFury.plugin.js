@@ -31,11 +31,16 @@ const BLOOD_FURY_COUNTDOWN_STEP = 500;
 const BLOOD_FURY_PROC_GRAPHIC = 1542;
 const BLOOD_FURY_PROC_GRAPHIC_HEIGHT = 92;
 
+/** Ours: with an eternal amulet in the world it holds enough charges to be infused at once. */
+function maxCharges() {
+  return Math.max(BLOOD_FURY_MAX_CHARGES, infusionGoal());
+}
+
 function clampCharges(charges) {
   const value = Number.isFinite(Number(charges))
     ? Math.floor(Number(charges))
     : BLOOD_FURY_CHARGES_PER_SHARD;
-  return Math.max(0, Math.min(BLOOD_FURY_MAX_CHARGES, value));
+  return Math.max(0, Math.min(maxCharges(), value));
 }
 
 function bloodFuryCharges(item) {
@@ -168,30 +173,54 @@ function createBloodFury(player, furyItem) {
 function chargeBloodFury(player, amuletItem) {
   const charges = bloodFuryCharges(amuletItem);
   if (!validIngredients(player, amuletItem, AMULET_OF_BLOOD_FURY_ID, charges)) return;
-  if (charges >= BLOOD_FURY_MAX_CHARGES) {
+  const max = maxCharges();
+  if (charges >= max) {
     player.sendMessage("Your Amulet of blood fury is already at maximum capacity.");
     return;
   }
+  const room = max - charges;
+  // Ours: every shard held that still adds charges can go in at once.
+  const usable = Math.min(player.getInventory().getAmount(BLOOD_SHARD_ID), Math.ceil(room / BLOOD_FURY_CHARGES_PER_SHARD));
 
-  function recharge() {
+  function recharge(shards) {
     if (!validIngredients(player, amuletItem, AMULET_OF_BLOOD_FURY_ID, charges)) return;
-    const added = Math.min(BLOOD_FURY_CHARGES_PER_SHARD, BLOOD_FURY_MAX_CHARGES - charges);
-    player.getInventory().deleteNumber(BLOOD_SHARD_ID, 1);
+    const used = Math.min(shards, player.getInventory().getAmount(BLOOD_SHARD_ID));
+    const added = Math.min(used * BLOOD_FURY_CHARGES_PER_SHARD, room);
+    player.getInventory().deleteNumber(BLOOD_SHARD_ID, used);
     setBloodFuryCharges(amuletItem, charges + added);
     refresh(player);
     showSuccess(player, `You have successfully added ${added.toLocaleString("en-US")} hits to your Amulet of blood fury. It will now work for ${(charges + added).toLocaleString("en-US")} more hits.`);
     eternalIfInfused(player, amuletItem);
   }
 
+  function confirmWaste(shards) {
+    if (!validIngredients(player, amuletItem, AMULET_OF_BLOOD_FURY_ID, charges)) return;
+    if (shards * BLOOD_FURY_CHARGES_PER_SHARD > room) {
+      confirmation(player, "Recharge anyway?", "Yes, recharge my Amulet of blood fury.", "No, keep my Blood shard.", () => recharge(shards),
+        [`<col=7f0000>Warning!</col> Your Amulet of blood fury is nearly at maximum capacity and will be capped at ${max.toLocaleString("en-US")} hits.`],
+        AMULET_OF_BLOOD_FURY_ID);
+    } else recharge(shards);
+  }
+
+  if (usable > 1) {
+    chooseShards(player, usable, () => confirmWaste(usable), () => confirmWaste(1));
+    return;
+  }
   confirmation(player, "Use the Blood shard to add charges to the amulet?",
-    "Yes, recharge my Amulet of blood fury.", "No, keep my Blood shard.", () => {
-      if (!validIngredients(player, amuletItem, AMULET_OF_BLOOD_FURY_ID, charges)) return;
-      if (charges + BLOOD_FURY_CHARGES_PER_SHARD > BLOOD_FURY_MAX_CHARGES) {
-        confirmation(player, "Recharge anyway?", "Yes, recharge my Amulet of blood fury.", "No, keep my Blood shard.", recharge,
-          ["<col=7f0000>Warning!</col> Your Amulet of blood fury is nearly at maximum capacity and will be capped at 30,000 hits."],
-          AMULET_OF_BLOOD_FURY_ID);
-      } else recharge();
-    });
+    "Yes, recharge my Amulet of blood fury.", "No, keep my Blood shard.", () => confirmWaste(1));
+}
+
+/** Ours: with several shards held, all of them (as many as still add charges), one, or none. */
+function chooseShards(player, usable, all, one) {
+  const chain = new core.DialogueChainBuilder();
+  chain.add(new core.OptionDialogue(0, {
+    executeOption(option) {
+      player.getDialogueManager().reset();
+      if (Number(option) === 1) all();
+      else if (Number(option) === 2) one();
+    },
+  }, `Use all ${usable} Blood shards.`, "Use one Blood shard.", "No, keep my Blood shards.").setTitle("Add charges to the amulet?"));
+  player.getDialogueManager().startDialogues(chain);
 }
 
 function revertBloodFury(player, item) {
@@ -368,7 +397,7 @@ function fillCharges(event) {
 
 module.exports = {
   name: "AmuletOfBloodFury",
-  description: "Amulet of blood fury: made from a Blood shard and amulet of fury, 30,000 charges, heals from damage dealt with its proc graphic, counts down every 500 hits, with Check and Revert; optionally infuses into the Amulet of eternal blood fury.",
+  description: "Amulet of blood fury: made from a Blood shard and amulet of fury, 30,000 charges (or the eternal infusion's goal), heals from damage dealt with its proc graphic, counts down every 500 hits, with Check and Revert; optionally infuses into the Amulet of eternal blood fury.",
   members: true,
   config: {
     [ETERNAL_SHARDS_CONFIG]: {

@@ -144,7 +144,7 @@ test("declining the creation, or recharging an amulet, reports no new amulet", (
   choose(player, 2);
   assert.equal(fury.getId(), ItemIdentifiers.AMULET_OF_FURY);
   const { player: charger, amulet } = setupCharge(10000);
-  choose(charger, 1);
+  choose(charger, 2);
   assert.equal(charges(amulet), 20000);
   assert.deepEqual(emitted.filter(([name]) => name === "blood-fury:created"), []);
 });
@@ -167,16 +167,39 @@ function setupCharge(count, shardCount = 3) {
   return { player, amulet, shard };
 }
 
-test("recharging confirms and consumes one shard even when several are held", () => {
+test("with several shards held, one can still be chosen", () => {
   const { player, amulet, shard } = setupCharge(10000);
   assert.equal(charges(amulet), 10000);
   assert.equal(player.inventory.getAmount(ItemIdentifiers.BLOOD_SHARD), 3);
-  choose(player, 1);
+  choose(player, 2);
   assert.equal(charges(amulet), 20000);
   assert.equal(player.inventory.getAmount(ItemIdentifiers.BLOOD_SHARD), 2);
   const success = [...player.dialogue.getDialogues().values()][0];
   assert.ok(success instanceof core.ItemStatementDialogue);
   assert.equal(success.getText(), "You have successfully added 10,000 hits to your Amulet of blood fury. It will now work for 20,000 more hits.");
+});
+
+test("with several shards held, all that still add charges go in at once", () => {
+  const { player, amulet } = setupCharge(10000);
+  const options = [...player.dialogue.getDialogues().values()][0];
+  assert.ok(options instanceof core.OptionDialogue);
+  assert.equal(options.options[0], "Use all 2 Blood shards.", "only two of the three still add charges");
+  choose(player, 1);
+  assert.equal(charges(amulet), 30000);
+  assert.equal(player.inventory.getAmount(ItemIdentifiers.BLOOD_SHARD), 1);
+});
+
+test("with the eternal infusion on, the amulet holds up to its goal", () => {
+  eternalShards = 20;
+  try {
+    const { player, amulet } = setupCharge(10000, 25);
+    assert.equal([...player.dialogue.getDialogues().values()][0].options[0], "Use all 19 Blood shards.");
+    choose(player, 1);
+    assert.equal(amulet.getId(), 50007, "200,000 hits held reaches the goal: eternal");
+    assert.equal(player.inventory.getAmount(ItemIdentifiers.BLOOD_SHARD), 6);
+  } finally {
+    eternalShards = 0;
+  }
 });
 
 for (const count of [20001, 25000, 29999]) {
@@ -327,7 +350,7 @@ test("ranged, magic and inventory-only amulets neither heal nor consume charges"
 test("using the amulet on a shard follows the same confirmation and charge path", () => {
   const { player, amulet, shard } = setupCharge(10000, 2);
   useShard(player, shard, amulet, "Blood shard>Amulet of blood fury");
-  choose(player, 1);
+  choose(player, 2);
   assert.equal(charges(amulet), 20000);
   assert.equal(player.inventory.getAmount(ItemIdentifiers.BLOOD_SHARD), 1);
 });
