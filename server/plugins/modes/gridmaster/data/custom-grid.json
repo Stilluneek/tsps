@@ -68,7 +68,7 @@
           "relics": [
             "thorns-set"
           ],
-          "description": "A piece of the Thorns set. Each piece you own adds the next bonus, whichever tiles they came from:<br><br>1 piece: you gain the Thorns effect. A shield, Fire cape or Infernal cape equipped counts as one more piece (one between them), as do a recoil ring and echo boots.<br>2 pieces: your Thorns scale with +1% of your total defence bonuses, on top of the base 3 damage.<br>3 pieces: your Thorns hit an additional time for 50% of the original Thorns hit.<br><br>Thorns: whenever you're attacked, the enemy is instantly hit for 3 melee damage. This can only trigger once per hitsplat, and triggers even if you take 0 damage.",
+          "description": "A piece of the Thorns set. Each piece you own adds the next bonus, whichever tiles they came from:<br><br>1 piece: you gain the Thorns effect. A shield, Fire cape or Infernal cape equipped counts as one more piece (one between them), as do a recoil ring and echo boots.<br>2 pieces: your Thorns scale with +1% of your total defence bonuses, on top of the base 3 damage.<br>3 pieces: your Thorns hit an additional time for 50% of the original Thorns hit.<br><br>Thorns: whenever you're attacked, the enemy is instantly hit for 3 melee damage. This can only trigger once per hitsplat, and triggers even if you take 0 damage. Recoil effects (recoil rings, echo boots) still trigger as usual but deal your Thorns damage instead.",
           "message": "You unlock a piece of the Thorns set."
         }
       ]
@@ -195,7 +195,7 @@
           "relics": [
             "thorns-set"
           ],
-          "description": "A piece of the Thorns set. Each piece you own adds the next bonus, whichever tiles they came from:<br><br>1 piece: you gain the Thorns effect. A shield, Fire cape or Infernal cape equipped counts as one more piece (one between them), as do a recoil ring and echo boots.<br>2 pieces: your Thorns scale with +1% of your total defence bonuses, on top of the base 3 damage.<br>3 pieces: your Thorns hit an additional time for 50% of the original Thorns hit.<br><br>Thorns: whenever you're attacked, the enemy is instantly hit for 3 melee damage. This can only trigger once per hitsplat, and triggers even if you take 0 damage.",
+          "description": "A piece of the Thorns set. Each piece you own adds the next bonus, whichever tiles they came from:<br><br>1 piece: you gain the Thorns effect. A shield, Fire cape or Infernal cape equipped counts as one more piece (one between them), as do a recoil ring and echo boots.<br>2 pieces: your Thorns scale with +1% of your total defence bonuses, on top of the base 3 damage.<br>3 pieces: your Thorns hit an additional time for 50% of the original Thorns hit.<br><br>Thorns: whenever you're attacked, the enemy is instantly hit for 3 melee damage. This can only trigger once per hitsplat, and triggers even if you take 0 damage. Recoil effects (recoil rings, echo boots) still trigger as usual but deal your Thorns damage instead.",
           "message": "You unlock a piece of the Thorns set."
         }
       ]

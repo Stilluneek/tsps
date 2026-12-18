@@ -86,7 +86,7 @@ function onHitResolved({ attacker, target, hit }) {
   if (!boots || player.getAttribute?.(DISABLED_ATTRIBUTE) === true || charges(boots) < RECOIL) return;
   if (!inReach(player, attacker) || !core.CombatFactory.canReceiveRecoil(attacker)) return;
   attacker.getCombat().getHitQueue().addPendingDamage([
-    new core.HitDamage(RECOIL, core.HitMask.RED).markReflected().setSource(player),
+    new core.HitDamage(core.CombatFactory.recoilDealt(player, attacker, RECOIL), core.HitMask.RED).markReflected().setSource(player),
   ]);
   if (eternal(boots)) return;
   setCharges(boots, charges(boots) - RECOIL);

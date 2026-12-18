@@ -411,3 +411,23 @@ test("this world's Araxxor tile gives the Clue Compass and its row 7 Reloaded's 
   const compass = grid.slots.flat().find((reward) => reward.name === "Clue Compass");
   assert.deepEqual(compass.objects, [30363, 1], "the compass itself");
 });
+
+test("ours: with the Thorns set a recoil effect deals the set's Thorns hit in place of its own amount", () => {
+  const claimedRewards = Grid.claimedRewards;
+  let pieces = 0;
+  Grid.claimedRewards = () => Array.from({ length: pieces }, () => ({ relics: [{ key: "thorns-set" }] }));
+  GridCommon.init({ ...api, core: { CacheDefinitions, ItemDefinition, Equipment: { CAPE_SLOT: 1, SHIELD_SLOT: 5, WEAPON_SLOT: 3, RING_SLOT: 12, FEET_SLOT: 10 } } });
+  const player = { ...claimed(), isPlayer: () => true, getEquipment: () => ({ get: () => null }),
+    getBonusManager: () => ({ getDefenceBonus: () => [150, 160, 170, 120, 180] }) };
+  const ask = (damage) => { const request = { player, attacker: {}, damage }; Perks.recoilAsThorns(request); return request.damage; };
+  try {
+    assert.equal(ask(6), 6, "no piece: the item's own recoil");
+    pieces = 1;
+    assert.equal(ask(6), 3, "one piece: the base Thorns hit");
+    assert.equal(ask(1), 3, "echo boots' 1 too");
+    pieces = 2;
+    assert.equal(ask(6), 10, "two pieces: 3 + 1% of 780");
+  } finally {
+    Grid.claimedRewards = claimedRewards;
+  }
+});

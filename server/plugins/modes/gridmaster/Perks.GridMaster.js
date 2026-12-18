@@ -12,7 +12,8 @@
  *    wearer's total defence bonuses (stab, slash, crush, magic and ranged added up, rounded down);
  *    three - a second hit of half that (rounded down). A worn recoil ring and worn echo boots count
  *    one piece each (data `thorns.worn`), and so does a shield (or a wielded bulwark), a Fire cape or
- *    an Infernal cape: one piece between them however many are worn (user's choice). As the pact's, it counts as the wearer's damage and gives
+ *    an Infernal cape: one piece between them however many are worn (user's choice).
+ *    A recoil effect (recoil or suffering ring, echo boots) fires as usual but deals the first Thorns hit (`combat:recoil-damage`). As the pact's, it counts as the wearer's damage and gives
  *    melee XP, and a monster immune to recoil or fought off a Slayer task it needs takes none.
  *  - Poison Immunity (the custom grid's Zulrah tile): poison, venom and disease never take (`combat:status-apply`),
  *    nor do the poison, acid and venom floor hazards hurt (its "poison-floor" kind, combat/PoisonFloor).
@@ -189,6 +190,17 @@ function thornsHits(player) {
   return second > 0 ? [first, second] : [first];
 }
 
+/**
+ * `combat:recoil-damage`: ours (user's choice), with the Thorns set a recoil effect (a recoil or suffering ring,
+ * echo boots) still fires on its own trigger, but deals the set's Thorns hit (3, + 1% of the defence bonuses
+ * with two pieces) in place of its own amount.
+ */
+function recoilAsThorns(request) {
+  const player = request?.player;
+  if (!player?.isPlayer?.() || thornsPieces(player) < 1) return;
+  request.damage = thornsHits(player)[0];
+}
+
 /** `combat:hit-resolved`: Thorns, once for each hitsplat of an NPC's attack on the wearer. */
 function thorns({ attacker, target, hit }) {
   if (!target?.isPlayer?.() || !attacker?.isNpc?.() || thornsPieces(target) < 1) return;
@@ -224,6 +236,7 @@ module.exports = function attach(api) {
   api.onCustomEvent("magic:tome-charge", keepCharge);
   api.onCombatHitResolved(reflect);
   api.onCombatHitResolved(thorns);
+  api.onCustomEvent("combat:recoil-damage", recoilAsThorns);
   // A boss's scripted blow (CombatFactory.scriptedHitTaken, Sol Heredit's attacks): Spiky Aura and Thorns answer it too.
   api.onCustomEvent("combat:scripted-hit", ({ attacker, target, damage }) => {
     const hit = { getTotalDamage: () => damage, getHits: () => [damage] };
@@ -234,4 +247,4 @@ module.exports = function attach(api) {
   api.onCustomEvent("combat:status-apply", dragonfireImmunity);
 };
 
-Object.assign(module.exports, { autobank, keepDose, rolled, orbFree, gauntletKit, rumourChoice, noRunes, keepCharge, reflect, thorns, thornsHits, poisonImmunity, dragonfireImmunity, thornsPieces, wearsThornsGear });
+Object.assign(module.exports, { autobank, keepDose, rolled, orbFree, gauntletKit, rumourChoice, noRunes, keepCharge, reflect, thorns, thornsHits, recoilAsThorns, poisonImmunity, dragonfireImmunity, thornsPieces, wearsThornsGear });
