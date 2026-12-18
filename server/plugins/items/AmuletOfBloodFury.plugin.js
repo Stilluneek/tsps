@@ -4,7 +4,8 @@
 // spends is also kept as infusion (it survives the amulet running dry and turning back into a fury), and once that
 // infusion and the charges it holds reach that many shards' worth (10,000 hits a shard) it becomes the Amulet of Eternal Blood Fury (custom item 50007 over 24780),
 // which procs the same and needs no charges. Dismantle splits it into the Amulet of fury and an Eternal blood shard
-// (custom item 50008 over 24777), which makes any amulet of fury eternal again.
+// (custom item 50008 over 24777), which makes any amulet of fury eternal again. Set into an Amulet of the monarchs it
+// makes the Amulet of the Blood Monarch (custom item 50016 over 30376), whose heal works for every combat style.
 let core;
 let pluginApi;
 let CombatType, Equipment, Flag, Misc;
@@ -22,6 +23,8 @@ function initialize(api) {
 const BLOOD_FURY_META_KEY = "blood-fury";
 const ETERNAL_BLOOD_FURY_ID = 50007;
 const ETERNAL_BLOOD_SHARD_ID = 50008;
+const BLOOD_MONARCH_ID = 50016;
+const AMULET_OF_THE_MONARCHS_ID = 30376;
 const ETERNAL_SHARDS_CONFIG = "AmuletOfBloodFury:eternalShards";
 const BLOOD_FURY_CHARGES_PER_SHARD = 10000;
 const BLOOD_FURY_MAX_CHARGES = 30000;
@@ -102,7 +105,7 @@ function eternalIfInfused(player, item) {
 function getBloodFury(player) {
   const item = player?.getEquipment?.()?.get?.(Equipment.AMULET_SLOT);
   const id = item?.getId?.();
-  return id === AMULET_OF_BLOOD_FURY_ID || id === ETERNAL_BLOOD_FURY_ID ? item : null;
+  return id === AMULET_OF_BLOOD_FURY_ID || id === ETERNAL_BLOOD_FURY_ID || id === BLOOD_MONARCH_ID ? item : null;
 }
 
 function refresh(player) {
@@ -258,7 +261,7 @@ function applyBloodFuryEffect(player, target, hit) {
     return;
   }
 
-  const eternal = amuletItem.getId() === ETERNAL_BLOOD_FURY_ID;
+  const eternal = amuletItem.getId() === ETERNAL_BLOOD_FURY_ID || amuletItem.getId() === BLOOD_MONARCH_ID;
   const startingCharges = eternal ? Infinity : bloodFuryCharges(amuletItem);
   let charges = startingCharges;
   let shown = false;
@@ -329,8 +332,10 @@ function onHitResolved({ hit }) {
   }
 }
 
+/** The blood fury works for melee only; the Amulet of the Blood Monarch for every style. */
 function onHitQueued({ player, target, hit }) {
-  if (hit?.getCombatType?.() === CombatType.MELEE) applyBloodFuryEffect(player, target ?? hit.getTarget?.(), hit);
+  const monarch = player?.getEquipment?.()?.get?.(Equipment.AMULET_SLOT)?.getId?.() === BLOOD_MONARCH_ID;
+  if (monarch || hit?.getCombatType?.() === CombatType.MELEE) applyBloodFuryEffect(player, target ?? hit.getTarget?.(), hit);
 }
 
 function createFromShard({ player, usedItem, usedWithItem }) {
@@ -370,6 +375,34 @@ function eternalFromShard({ player, usedItem, usedWithItem }) {
   ));
 }
 
+/** An Eternal blood shard on an Amulet of the monarchs: the Amulet of the Blood Monarch. */
+function monarchFromShard({ player, usedItem, usedWithItem }) {
+  const amulet = usedItem.getId() === ETERNAL_BLOOD_SHARD_ID ? usedWithItem : usedItem;
+  const shard = amulet === usedItem ? usedWithItem : usedItem;
+  const inventory = player.getInventory();
+  if (amulet?.getId?.() !== AMULET_OF_THE_MONARCHS_ID || shard?.getId?.() !== ETERNAL_BLOOD_SHARD_ID ||
+    !inventory.getItems().includes(amulet) || !inventory.getItems().includes(shard)) return;
+  inventory.deleteNumber(ETERNAL_BLOOD_SHARD_ID, 1);
+  amulet.setId(BLOOD_MONARCH_ID);
+  refresh(player);
+  player.getDialogueManager().startDialogues(new core.DialogueChainBuilder().add(
+    new core.ItemStatementDialogue(0, BLOOD_MONARCH_ID, "You set the eternal blood shard into the amulet of the monarchs, making an Amulet of the Blood Monarch."),
+  ));
+}
+
+/** Dismantle: the Amulet of the monarchs where it is, and the Eternal blood shard back. */
+function dismantleMonarch({ player, item }) {
+  if (item?.getId?.() !== BLOOD_MONARCH_ID || !player.getInventory().getItems().includes(item)) return;
+  if (player.getInventory().getFreeSlots() < 1) {
+    player.sendMessage("You need a free inventory space to dismantle the amulet.");
+    return;
+  }
+  item.setId(AMULET_OF_THE_MONARCHS_ID);
+  player.getInventory().add(new core.Item(ETERNAL_BLOOD_SHARD_ID, 1));
+  refresh(player);
+  player.sendMessage("You draw the eternal blood shard out of the amulet, leaving an amulet of the monarchs.");
+}
+
 function eternalShardOnBloodFury({ player }) {
   player.sendMessage("Revert your Amulet of blood fury to an amulet of fury first.");
 }
@@ -397,7 +430,7 @@ function fillCharges(event) {
 
 module.exports = {
   name: "AmuletOfBloodFury",
-  description: "Amulet of blood fury: made from a Blood shard and amulet of fury, 30,000 charges (or the eternal infusion's goal), heals from damage dealt with its proc graphic, counts down every 500 hits, with Check and Revert; optionally infuses into the Amulet of Eternal Blood Fury.",
+  description: "Amulet of blood fury: made from a Blood shard and amulet of fury, 30,000 charges (or the eternal infusion's goal), heals from damage dealt with its proc graphic, counts down every 500 hits, with Check and Revert; optionally infuses into the Amulet of Eternal Blood Fury, whose shard also makes the Amulet of the Blood Monarch (heals from every style).",
   members: true,
   config: {
     [ETERNAL_SHARDS_CONFIG]: {
@@ -413,6 +446,8 @@ module.exports = {
     api.onItemAction("Amulet of Eternal Blood Fury", { Check: check, Dismantle: dismantle });
     api.onItemOnItem("Eternal blood shard", "Amulet of fury", eternalFromShard, { noted: false });
     api.onItemOnItem("Eternal blood shard", "Amulet of blood fury", eternalShardOnBloodFury, { noted: false });
+    api.onItemOnItem("Eternal blood shard", "Amulet of the monarchs", monarchFromShard, { noted: false });
+    api.onItemAction("Amulet of the Blood Monarch", { Dismantle: dismantleMonarch });
     api.onCustomEvent("item:fill-charges", fillCharges);
     api.onCustomEvent("combat:hit-queued", onHitQueued);
     api.onCombatHitResolved(onHitResolved);

@@ -685,3 +685,38 @@ test("ours: the infusion and the charges held reach the goal together; the hits 
     assert.equal(held.getId(), ETERNAL);
   });
 });
+
+test("ours: an Eternal blood shard makes the Amulet of the Blood Monarch, which heals from every style and dismantles back", () => {
+  const MONARCH = 50016;
+  const MONARCHS = ItemIdentifiers.AMULET_OF_THE_MONARCHS;
+  const player = createPlayer();
+  Object.assign(player.inventory, {
+    getFreeSlots: () => player.inventory.getItems().filter((item) => !item || item.getId() === -1).length,
+    add: (item) => { const items = player.inventory.getItems(); items[items.findIndex((slot) => !slot || slot.getId() === -1)] = item; },
+  });
+  const amulet = new Item(MONARCHS, 1);
+  const shard = new Item(50008, 1);
+  player.inventory.setItem(0, amulet);
+  player.inventory.setItem(1, shard);
+  itemOnItem.get("Eternal blood shard>Amulet of the monarchs")({ player, usedItem: shard, usedWithItem: amulet });
+  assert.equal(amulet.getId(), MONARCH);
+  assert.equal(shard.getId(), -1, "the shard is used up");
+
+  player.inventory.setItem(0, null);
+  player.equipment.set(Equipment.AMULET_SLOT, amulet);
+  const originalRandom = Misc.getRandom;
+  try {
+    Misc.getRandom = () => 0;
+    for (const type of [CombatType.MELEE, CombatType.RANGED, CombatType.MAGIC]) {
+      resolvedAttack(player, [20], type).forEach(hit => hit.land(20));
+    }
+    assert.equal(player.healed, 18, "30% of each landed hit, for melee, ranged and magic");
+    assert.equal(amulet.getMetaValue("blood-fury"), undefined, "no charges are kept");
+  } finally { Misc.getRandom = originalRandom; }
+
+  player.equipment.set(Equipment.AMULET_SLOT, null);
+  player.inventory.setItem(0, amulet);
+  itemActions.get("Amulet of the Blood Monarch").Dismantle({ player, item: amulet });
+  assert.equal(amulet.getId(), MONARCHS);
+  assert.ok(player.inventory.getItems().some((item) => item?.getId?.() === 50008), "the shard comes back");
+});
