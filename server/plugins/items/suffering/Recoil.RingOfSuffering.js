@@ -11,8 +11,8 @@
  *
  * Ours, after the blood fury's infusion: with `RingOfSuffering:eternalRecoils` above 0, every ring of
  * recoil loaded is also kept as infusion (it survives the ring running dry or being discharged), and
- * at that many rings it becomes the Eternal suffering, or Eternal suffering (i) from an imbued ring,
- * which recoils with no charges. Dismantle splits it into its uncharged ring and an Eternal suffering
+ * at that many rings it becomes the Eternal Suffering, or Eternal Suffering (i) from an imbued ring,
+ * which recoils with no charges. Dismantle splits it into its uncharged ring and an Eternal Suffering
  * icon piece; the piece makes a ring of suffering eternal again, or an Emperor ring into the Emperor's
  * suffering (+5 defences and +2 prayer), which recoils the same.
  */
@@ -249,7 +249,7 @@ function dismantle({ player, item }) {
   item.setId(id === ETERNAL_SUFFERING_I ? I.RING_OF_SUFFERING_I_ : I.RING_OF_SUFFERING);
   player.getInventory().add(new core.Item(ICON_PIECE, 1));
   refresh(player);
-  player.sendMessage("You draw the eternal suffering icon piece out of the ring, leaving a ring of suffering.");
+  player.sendMessage("You draw the Eternal Suffering Icon Piece out of the ring, leaving a ring of suffering.");
 }
 
 /** An icon piece on a ring of suffering makes it eternal again; on an Emperor ring, the Emperor's suffering. */
@@ -267,7 +267,7 @@ function setIcon({ player, usedItem, usedWithItem }) {
     makeEternal(target);
   }
   refresh(player);
-  player.sendMessage(`You set the eternal suffering icon piece into the ring, making ${emperor ? "the Emperor's suffering" : `an ${core.ItemDefinition.forId(target.getId()).getName()}`}.`);
+  player.sendMessage(`You set the Eternal Suffering Icon Piece into the ring, making ${emperor ? "the Emperor's suffering" : `an ${core.ItemDefinition.forId(target.getId()).getName()}`}.`);
 }
 
 function attach(api) {
@@ -292,14 +292,14 @@ function attach(api) {
   api.onItemOnItem("Ring of recoil", "Ring of suffering (i)", chargeRing);
   api.onItemOnItem("Ring of recoil", "Ring of suffering (r)", chargeRing);
   api.onItemOnItem("Ring of recoil", "Ring of suffering (ri)", chargeRing);
-  api.onItemOnItem("Ring of recoil", "Eternal suffering", chargeRing);
-  api.onItemOnItem("Ring of recoil", "Eternal suffering (i)", chargeRing);
+  api.onItemOnItem("Ring of recoil", "Eternal Suffering", chargeRing);
+  api.onItemOnItem("Ring of recoil", "Eternal Suffering (i)", chargeRing);
   const eternalActions = { Check: checkCharges, "Recoil settings": recoilSettings, Dismantle: dismantle };
-  api.onItemAction("Eternal suffering", eternalActions);
-  api.onItemAction("Eternal suffering (i)", eternalActions);
+  api.onItemAction("Eternal Suffering", eternalActions);
+  api.onItemAction("Eternal Suffering (i)", eternalActions);
   api.onItemAction("Emperor's suffering", { Check: checkCharges, "Recoil settings": recoilSettings });
   for (const ring of ["Ring of suffering", "Ring of suffering (i)", "Ring of suffering (r)", "Ring of suffering (ri)", "Emperor ring"]) {
-    api.onItemOnItem("Eternal suffering icon piece", ring, setIcon, { noted: false });
+    api.onItemOnItem("Eternal Suffering Icon Piece", ring, setIcon, { noted: false });
   }
 }
 
