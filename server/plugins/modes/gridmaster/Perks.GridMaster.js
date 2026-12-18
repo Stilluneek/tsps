@@ -10,7 +10,7 @@
  *    (modes/leaguepacts Melee), its bonuses by the pieces owned, whichever tiles gave them: one -
  *    every hitsplat of an NPC's attack, a 0 too, hits the attacker back for 3; two - plus 1% of the
  *    wearer's total defence bonuses (stab, slash, crush, magic and ranged added up, rounded down);
- *    three - a second hit of half that (rounded down). A worn recoil ring and worn echo boots count
+ *    three - a second hit of half that (rounded down); four - the scaling is 2% (ours). A worn recoil ring and worn echo boots count
  *    one piece each (data `thorns.worn`), and so does a shield (or a wielded bulwark), a Fire cape or
  *    an Infernal cape: one piece between them however many are worn (user's choice).
  *    A recoil effect (recoil or suffering ring, echo boots) fires as usual but deals the first Thorns hit (`combat:recoil-damage`). As the pact's, it counts as the wearer's damage and gives
@@ -178,10 +178,14 @@ function thornsPieces(player) {
   return claimed + wornThornsPieces(player) + (wearsThornsGear(player) ? 1 : 0);
 }
 
-/** The set's hits for a wearer: 3, + 1% of the total defence bonuses with two pieces, then half that with three. */
+/**
+ * The set's hits for a wearer: 3, + 1% of the total defence bonuses with two pieces, then half that with three;
+ * four (ours, user's choice) make the scaling 2%.
+ */
 function thornsHits(player) {
-  const { damage, defencePercent = 0, secondHitPercent = 0 } = perks.thorns;
+  const { damage, defencePercent: base = 0, fourPieceDefencePercent, secondHitPercent = 0 } = perks.thorns;
   const pieces = thornsPieces(player);
+  const defencePercent = pieces >= 4 && fourPieceDefencePercent !== undefined ? fourPieceDefencePercent : base;
   const defence = pieces >= 2
     ? (player.getBonusManager?.()?.getDefenceBonus?.() ?? []).reduce((sum, bonus) => sum + (Number(bonus) || 0), 0)
     : 0;

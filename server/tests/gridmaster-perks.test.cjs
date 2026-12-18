@@ -259,6 +259,11 @@ test("the Thorns set: one piece hits an attacking NPC for 3 per hitsplat, 0s too
     assert.deepEqual(fight(null, { defence: def }).map((hit) => hit.damage), [10, 5], "three pieces: the whole set");
     assert.equal(fight(null, { splats: 3 }).length, 6, "both hits once per hitsplat");
     assert.equal(fight(null, { splats: 3, hitpoints: 4 }).length, 2, "no more than it has left to take: 3, then 1");
+    // Four pieces: 2% of 780 = 15, so 3 + 15 = 18, and the half hit 9.
+    pieces = 4;
+    assert.deepEqual(fight(null, { defence: def }).map((hit) => hit.damage), [18, 9], "four pieces: 2% scaling, with the half hit");
+    pieces = 3;
+    assert.deepEqual(fight(21295, { defence: def }).map((hit) => hit.damage), [18, 9], "three pieces and a cape make four");
     pieces = 0;
     assert.equal(fight(null).length, 0, "no piece, no Thorns");
     assert.deepEqual(fight(21295).map((hit) => hit.damage), [3], "a cape alone is one piece");

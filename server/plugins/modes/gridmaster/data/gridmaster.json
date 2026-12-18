@@ -157,7 +157,7 @@
     "minimumPotential": { "damage": 5 },
     "spikyAura": { "share": 0.25 },
     "thorns": {
-      "damage": 3, "defencePercent": 1, "secondHitPercent": 50,
+      "damage": 3, "defencePercent": 1, "fourPieceDefencePercent": 2, "secondHitPercent": 50,
       "capes": ["Fire cape", "Fire cape (l)", "Fire max cape", "Fire max cape (l)", "Infernal cape", "Infernal cape (l)", "Infernal max cape", "Infernal max cape (l)"],
       "shieldName": "shield|buckler|\\bward\\b|toktz-ket-xil|rondache",
       "bulwarkName": "dinh's (?:blazing )?bulwark",
