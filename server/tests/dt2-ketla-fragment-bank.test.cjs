@@ -69,3 +69,21 @@ test("Ketla replaces a lost fragment once, but not one in a bank tab", (t) => {
   PM.emitCustomEvent("npc-dialogue:action", { player: placeholder, npcId: core.NpcIdentifiers.KETLA, stepId: RECLAIM_STEP });
   assert.equal(fragments(placeholder), 1, "a placeholder is not a fragment");
 });
+
+test("ours: after the quest (an auto-completed one too) Ketla's workbench offers a lost fragment", (t) => {
+  const done = player(t, "ketlaqa4");
+  done.setAttribute(LASSAR_ATTRIBUTE, {});
+  const quest = QuestRuntime.getRegisteredQuests().find((entry) => entry.key === "desert_treasure_ii");
+  quest.complete(done, { items: false, announce: false, rewards: false });
+  assert.equal(quest.isComplete(done), true);
+  const { MultiChatboxPrompt } = require("../dist/game/model/menu/MultiChatboxPrompt");
+  const offered = () => MultiChatboxPrompt.getPending(done)?.title ?? "";
+  const object = { getId: () => 48247, getLocation: () => new core.Location(2645, 6440, 0), getDefinition: () => ({ id: 48247, getName: () => "Workbench" }) };
+  const click = () => PM.emitObjectInteraction({ player: done, object, objectId: 48247, location: { x: 2645, y: 6440, z: 0 }, option: "Use", definition: object.getDefinition() });
+  click();
+  assert.match(offered(), /blackstone fragment on the workbench/);
+  MultiChatboxPrompt.pendingPrompts?.delete?.(done);
+  done.getBank(0).add(new core.Item(core.ItemIdentifiers.BLACKSTONE_FRAGMENT_2, 1));
+  click();
+  assert.doesNotMatch(offered(), /blackstone fragment on the workbench/, "a banked one is still owned");
+});
