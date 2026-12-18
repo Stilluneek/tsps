@@ -20,7 +20,7 @@ const SHORTCUT_THIEVING = 80;
 const PHASE_TIMEOUT = 60;
 const MAX_ATTEMPTS = 3;
 /** Ticks the player must stand still before the next click (an obstacle's exact move settles). */
-const SETTLE_TICKS = 2;
+const SETTLE_TICKS = 1;
 /** Where the last pendulum leaves the player, a short walk from the wall safes. */
 const GOAL_TILES = new Set(["3028,5047", "3030,5047"]);
 const SAFE = [3018, 5047];
@@ -28,12 +28,12 @@ const INVENTORY = 149 << 16;
 const HANDED_BACK = "The maze stopped running itself here: finish it yourself, or use the jewel.";
 
 /**
- * Flash powder fetched before a tile's step, ahead of each guard room (Lobby.spawnItems).
+ * Flash powder fetched before a tile's step, ahead of the last guards (Lobby.spawnItems). The first
+ * guard room is passed without it.
  */
 const PICKUPS = {
-  "2994,5004": ["flashPowder", 2969, 4999],
   "2990,5057": ["flashPowder", 3009, 5063],
-  "3000,5032": ["flashPowder", 3009, 5063],
+  "3000,5034": ["flashPowder", 3009, 5063],
 };
 
 const OPTIONS = {
@@ -143,11 +143,6 @@ function issue(player, state) {
       send(player, { type: "ground_item_action", itemId: itemId(name), x, y, option: "Take" });
       break;
     }
-    case "return": {
-      const [x, y] = state.node.split(",").map(Number);
-      send(player, { type: "move", worldX: x, worldY: y, modifierFlags: 0, run: true });
-      break;
-    }
     case "stage":
       send(player, { type: "move", worldX: step[3], worldY: step[4], modifierFlags: 0, run: true });
       break;
@@ -176,10 +171,9 @@ function phaseDone(player, state) {
   return state.idle > SETTLE_TICKS;
 }
 
-/** A pick-up walks back to the tile the step was chosen on, then carries on with the step. */
+/** From a pick-up the step carries on from where the item lay. */
 function nextPhase(state) {
-  if (state.phase === "pickup") return "return";
-  if (state.phase === "return") return state.step.length > 3 ? "stage" : "act";
+  if (state.phase === "pickup") return state.step.length > 3 ? "stage" : "act";
   if (state.phase === "stage") return "act";
   return "decide";
 }

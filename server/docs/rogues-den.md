@@ -54,11 +54,12 @@ Ours, not OSRS. Entering the maze starts `roguesden/AutoRun.RoguesDen.js` (`::ro
 off and on). Whenever the player stands still it looks up their tile in `Route.RoguesDen.js` and
 sends the click they would through their own client dispatch, so every obstacle, drain, trap and
 guard plays by the rules above. 80 Thieving takes the shortcut doors. Flash powder is picked up
-before each guard room and thrown at any guard in range and sight. A tile with no step, or a step
+before the last guards (the first guard room is passed without it) and thrown at any guard in range and sight. A tile with no step, or a step
 that fails three times, hands the run back with a message. The route table was planned offline by
 playing every clickable obstacle (and every pendulum/blade stop) from every tile reached, with the
 plugin's own handlers, then keeping each tile's step on the cheapest way (ticks plus drained levels)
-to the last pendulum; `LANDINGS` records where each step landed for the tests.
+to the last pendulum, walking included; a click whose walk already crossed the obstacle is kept as
+the walk alone. `LANDINGS` records where each step landed for the tests.
 
 ## Known gaps / follow-ups
 
