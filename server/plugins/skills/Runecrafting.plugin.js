@@ -668,6 +668,59 @@ function handleCraftRunes(event) {
 }
 
 /**
+ * Ours: noted essence used on an altar binds the whole stack at once, as the altar's Craft-rune binds
+ * the essence held, with the same runes, experience and bonuses. The essence must be one the altar
+ * takes (its own or a stand-in); the Ourania Altar and the dark essence altars are left as they are.
+ */
+function handleNotedEssenceOnAltar(event) {
+  if (event.handled) return;
+  const runeData = RUNES_BY_ALTAR_ID.get(event.objectId);
+  if (!runeData) return;
+  const definition = pluginApi.core.ItemDefinition.forId(event.itemId);
+  if (!definition?.isNoted?.()) return;
+  const essenceId = definition.unNote();
+  const takes = bindable(event.player, runeData.essence).concat(
+    runeData.essence.ids.includes(ItemIdentifiers.PURE_ESSENCE) ? [ItemIdentifiers.DAEYALT_ESSENCE] : []);
+  if (essenceId === ItemIdentifiers.DARK_ESSENCE_FRAGMENTS || !takes.includes(essenceId)) return;
+  event.handled = true;
+  const player = event.player;
+  if (runeData.runeId === ItemIdentifiers.DEATH_RUNE && !player.__gotrTrip && !canUseDeathAltar(player, "craft")) return;
+  const level = player.getSkillManager().getCurrentLevel(Skill.RUNECRAFTING);
+  if (level < runeData.level) {
+    player.sendMessage(`You need a Runecrafting level of at least ${runeData.level} to craft this.`);
+    return;
+  }
+  const inventory = player.getInventory();
+  const count = inventory.getAmount(event.itemId);
+  if (count <= 0) return;
+  const amountPerEssence = runeMultiplier(level, runeData);
+  const blood = BloodEssence.roll(player, runeData.runeId, count);
+  const bonusRunes = Raiments.bonusRunes(player, count * amountPerEssence) + blood.amount;
+  const output = new Item(runeData.runeId, count * amountPerEssence + bonusRunes);
+  const preview = new pluginApi.core.Inventory(player).setItems(inventory.getCopiedItems());
+  preview.deleted(event.itemId, count, false);
+  if (preview.getAddableAmount(output) < output.getAmount()) {
+    inventory.full();
+    return;
+  }
+  inventory.deleteNumber(event.itemId, count);
+  inventory.addItem(output);
+  BloodEssence.spend(player, blood);
+  player.performGraphic(CRAFT_RUNES_GRAPHIC);
+  player.performAnimation(CRAFT_RUNES_ANIMATION);
+  Sounds.sendSound(player, Sound.CRAFT_RUNES);
+  const xpEach = runeData.essenceXp?.[essenceId]
+    ?? (essenceId === ItemIdentifiers.DAEYALT_ESSENCE ? runeData.xp * DAEYALT_XP_SCALE : runeData.xp);
+  player.getSkillManager().addExperiences(Skill.RUNECRAFTING, count * xpEach);
+  pluginApi.emitCustomEvent("runecrafting:success", {
+    player, skill: Skill.RUNECRAFTING, petBase: riftGuardianBase(event.objectId), rolls: count,
+    runeId: runeData.runeId, amountPerEssence, runeAmount: output.getAmount(), bonusRunes, source: "altar",
+    altarId: event.objectId, objectId: event.objectId, essenceIds: [essenceId],
+  });
+  reportDaeyalt(player, [essenceId]);
+}
+
+/**
  * Golem cores an altar binds (`core`: the chaos core, eleven essence and 85 experience each, Wiki: Chaos core). Every core
  * held is bound at the click, with the runes of eleven essence each; false when none, "full" when the runes will not fit.
  * "runecrafting:cores-bound" { player, itemId, cores, runeAmount }.
@@ -1279,6 +1332,7 @@ module.exports = {
     api.onItemOnObject(handleBindTiara, { noted: false });
     api.onItemOnObject(useDenseOnDarkAltar, { noted: false });
     api.onItemOnObject(useDarkEssenceOnBloodRift, { noted: false });
+    api.onItemOnObject(handleNotedEssenceOnAltar, { noted: true });
     api.onObjectInteraction("Mysterious ruins", { Enter: handleEnterRuins });
     api.onObjectInteraction("Altar", { "Craft-rune": handleCraftRunes });
     api.onObjectInteraction("Blood Altar", { Bind: handleCraftRunes });
