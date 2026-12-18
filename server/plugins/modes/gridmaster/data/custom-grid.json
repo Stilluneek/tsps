@@ -130,6 +130,22 @@
         }
       ]
     },
+    "41": {
+      "_note": "Was \"Complete floor 5 of The Hallowed Sepulchre\" (user's choice): now a lap of the Ardougne Rooftop Course, its reward the cache's.",
+      "name": "Complete a lap of the Ardougne Rooftop Course",
+      "trigger": {
+        "kind": "agility-laps",
+        "courses": [
+          "ardougne"
+        ],
+        "count": 1
+      },
+      "details": {
+        "Requirements": [
+          "90 Agility"
+        ]
+      }
+    },
     "5": {
       "_note": "Was \"Obtain a rare drop from Yama\": now any Yama kill, its reward the cache's; the details list Yama, not his uniques.",
       "name": "Kill Yama",
