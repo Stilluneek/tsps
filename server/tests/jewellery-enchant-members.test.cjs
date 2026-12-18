@@ -85,3 +85,22 @@ test('members world accepts sapphire ring',async t=>{
   assert.equal(f.inv.getAmount(ids.COSMIC_RUNE),0);assert.equal(f.inv.getAmount(ids.WATER_RUNE),0);
   assert.deepEqual(gains,[17.5]);
 });
+
+// Ours: noted jewellery is enchanted from the stack into noted results, repeating while it lasts.
+test('noted sapphire rings enchant into noted recoil rings and repeat',async t=>{
+  const f=actor(t),ids=core.ItemIdentifiers,s=f.p.getSkillManager(),D=core.ItemDefinition;
+  s.setExperience(core.Skill.MAGIC,core.SkillManager.getExperienceForLevel(7));
+  s.setMaxLevel(core.Skill.MAGIC,7);s.setCurrentLevel(core.Skill.MAGIC,7,false);
+  const notedRing=D.forId(ids.SAPPHIRE_RING).getNoteId(),notedRecoil=D.forId(ids.RING_OF_RECOIL).getNoteId();
+  assert.ok(D.forId(notedRing).isNoted()&&D.forId(notedRecoil).isNoted());
+  f.inv.add(new core.Item(notedRing,3),false);
+  f.inv.add(new core.Item(ids.COSMIC_RUNE,10),false);f.inv.add(new core.Item(ids.WATER_RUNE,10),false);
+  const w=core.CacheDefinitions.getSpellByName('Lvl-1 Enchant');
+  const slot=f.inv.getSlotForItemId(notedRing);
+  await f.c.dispatch([{type:'widget_target',sourceWidgetId:w.widgetId,sourceItemId:w.itemId,sourceSlot:-1,
+    targetWidgetId:149<<16,targetSlot:slot,targetItemId:notedRing}]);f.c.processTurnPackets();
+  assert.equal(f.inv.getAmount(notedRecoil),1,'first cast at once');
+  for(let i=0;i<30;i++)turn(f);
+  assert.equal(f.inv.getAmount(notedRing),0);assert.equal(f.inv.getAmount(notedRecoil),3);
+  assert.equal(f.inv.getAmount(ids.RING_OF_RECOIL),0);assert.equal(f.inv.getAmount(ids.COSMIC_RUNE),7);
+});

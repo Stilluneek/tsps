@@ -26,6 +26,9 @@ lists: rings, necklaces, bracelets and amulets, sapphire to zenyte plus opal (Lv
   carried. It stops when none is left, the runes run out, the player walks, or another
   enchant is clicked. A level-up pop-up pauses it, as it does other
   skilling.
+- **Noted jewellery (ours).** A cast on a noted stack takes one piece from the stack and gives
+  the enchanted piece noted (unnoted into a free slot if it has no noted form), repeating while
+  the stack lasts. Flow State paces these repeats at 2 ticks, as it does the unnoted ones.
 - **A cast clicked during the 3-tick delay waits for it** and then goes off (and repeats).
 - **Free worlds.** Lvl-1 through Lvl-4 can enchant only their sapphire, emerald, ruby and
   diamond amulets respectively. Other jewellery is refused before runes or XP are spent,
