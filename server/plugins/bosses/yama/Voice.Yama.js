@@ -104,12 +104,7 @@ function holdForVoice(event) {
   held.items.push([item.getId(), item.getAmount(), metaOf(item)]);
   // As a gravestone's merge (Grave.Gravestones.js): new items reopen the fee for the whole lot.
   held.paid = false;
-  // Ours: said as the items go, once a death. The respawn's own line (Domain.respawnByVoice) runs before the
-  // drops, so on its own nothing ever told the player the Voice had their things.
-  const cycle = Common.core.World?.getProcessCycle?.() ?? 0;
-  if (held.toldAt !== cycle) player.sendMessage(`<col=ef1020>${Common.data.retrieval.heldMessage}</col>`);
-  held.toldAt = cycle;
-  held.announce = false;
+  held.announce = true;
   player.setAttribute(Common.HELD_ITEMS_ATTRIBUTE, held);
   event.handled = true;
 }
