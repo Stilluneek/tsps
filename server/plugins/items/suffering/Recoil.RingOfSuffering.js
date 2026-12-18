@@ -252,7 +252,7 @@ function dismantle({ player, item }) {
   player.sendMessage("You draw the Eternal Suffering Icon Piece out of the ring, leaving a ring of suffering.");
 }
 
-/** An icon piece on a ring of suffering makes it eternal again; on an Emperor ring, the Emperor's suffering. */
+/** An icon piece on a ring of suffering makes it eternal again; on an Emperor ring, the Emperor's Suffering. */
 function setIcon({ player, usedItem, usedWithItem }) {
   const target = usedItem?.getId?.() === ICON_PIECE ? usedWithItem : usedItem;
   const inventory = player.getInventory();
@@ -267,7 +267,7 @@ function setIcon({ player, usedItem, usedWithItem }) {
     makeEternal(target);
   }
   refresh(player);
-  player.sendMessage(`You set the Eternal Suffering Icon Piece into the ring, making ${emperor ? "the Emperor's suffering" : `an ${core.ItemDefinition.forId(target.getId()).getName()}`}.`);
+  player.sendMessage(`You set the Eternal Suffering Icon Piece into the ring, making ${emperor ? "the Emperor's Suffering" : `an ${core.ItemDefinition.forId(target.getId()).getName()}`}.`);
 }
 
 function attach(api) {
@@ -297,7 +297,7 @@ function attach(api) {
   const eternalActions = { Check: checkCharges, "Recoil settings": recoilSettings, Dismantle: dismantle };
   api.onItemAction("Eternal Suffering", eternalActions);
   api.onItemAction("Eternal Suffering (i)", eternalActions);
-  api.onItemAction("Emperor's suffering", { Check: checkCharges, "Recoil settings": recoilSettings });
+  api.onItemAction("Emperor's Suffering", { Check: checkCharges, "Recoil settings": recoilSettings });
   for (const ring of ["Ring of suffering", "Ring of suffering (i)", "Ring of suffering (r)", "Ring of suffering (ri)", "Emperor ring"]) {
     api.onItemOnItem("Eternal Suffering Icon Piece", ring, setIcon, { noted: false });
   }

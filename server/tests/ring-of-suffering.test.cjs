@@ -352,7 +352,7 @@ test("an eternal ring recoils without spending anything, and dismantles into its
   assert.equal(f.player.getInventory().getAmount(T.ICON_PIECE), 1);
 });
 
-test("the icon piece makes an Emperor ring into the Emperor's suffering, with its extra stats", () => {
+test("the icon piece makes an Emperor ring into the Emperor's Suffering, with its extra stats", () => {
   const f = chargingFixture(core.ItemIdentifiers.EMPEROR_RING, false);
   f.player.getInventory().setItem(1, new core.Item(T.ICON_PIECE));
   T.setIcon({ player: f.player, usedItem: f.player.getInventory().get(1), usedWithItem: f.ring });
