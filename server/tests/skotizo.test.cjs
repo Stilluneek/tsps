@@ -482,8 +482,8 @@ test("the Catacombs altar's Teleport opens the recorded four-line menu and spend
   assert.equal(prompts[0].title, "Where do you want to go? (1 shard)");
   const pairs = prompts[0].pairs;
   assert.deepEqual(pairs.filter((value) => typeof value === "string"),
-    ["Demons' Run", "Dragons' Den", "Reeking Cove", "The Shallows"], "the capture's four lines, no Cancel");
-  pairs[1]();
+    ["Skotizo's lair (no totem needed)", "Demons' Run", "Dragons' Den", "Reeking Cove", "The Shallows"], "ours: Skotizo's lair, then the capture's four lines, no Cancel");
+  pairs[3]();
   assert.equal(checks.length, 1, "the choice passes the teleport checks");
   assert.equal(asks.length, 1, "and asks before spending anything");
   assert.equal(asks[0].options.item, SHARD);
@@ -497,7 +497,7 @@ test("the Catacombs altar's Teleport opens the recorded four-line menu and spend
     [1719, 10069, 0], "the checked destination is the chosen one");
 });
 
-test("the Catacombs altar refuses a teleport without a shard at once, without a menu", () => {
+test("ours: without a shard the altar's Teleport offers only Skotizo's lair (live refuses at once)", () => {
   teleports.length = 0;
   prompts.length = 0;
   checks.length = 0;
@@ -505,10 +505,11 @@ test("the Catacombs altar refuses a teleport without a shard at once, without a 
   const { hook } = altarHook();
   const p = shardPlayer(0);
   assert.equal(hook.actions.Teleport({ player: p, objectId: 28900 }), true);
-  assert.equal(prompts.length, 0, "no menu when there is nothing to spend");
+  assert.equal(prompts.length, 1);
+  assert.deepEqual(prompts[0].pairs.filter((value) => typeof value === "string"), ["Skotizo's lair (no totem needed)", "Nowhere."]);
   assert.equal(checks.length + asks.length, 0);
   assert.equal(teleports.length, 0);
-  assert.deepEqual(p.messages, [NO_SHARD]);
+  assert.deepEqual(p.messages, []);
 });
 
 test("a shard lost while the menu is open is refused and the teleport does not run", () => {
@@ -520,7 +521,7 @@ test("a shard lost while the menu is open is refused and the teleport does not r
   const p = shardPlayer(1);
   hook.actions.Teleport({ player: p, objectId: 28900 });
   p.inventory.delete(SHARD, 1);
-  prompts[0].pairs[1]();
+  prompts[0].pairs[3]();
   assert.equal(teleports.length, 0);
   assert.equal(checks.length + asks.length, 0);
   assert.deepEqual(p.messages, [NO_SHARD]);
@@ -534,7 +535,7 @@ test("the shard is not spent before the teleport's confirm runs", () => {
   const { hook } = altarHook({ go: false });
   const p = shardPlayer(1);
   hook.actions.Teleport({ player: p, objectId: 28900 });
-  prompts[0].pairs[1]();
+  prompts[0].pairs[3]();
   assert.equal(p.getInventory().getAmount(SHARD), 1, "still carried while asking");
   assert.equal(teleports.length, 0, "not teleported while asking");
   asks[0].callback();
@@ -550,7 +551,7 @@ test("a failed teleport check does not spend a shard", () => {
   const { hook } = altarHook({ check: false });
   const p = shardPlayer(1);
   hook.actions.Teleport({ player: p, objectId: 28900 });
-  prompts[0].pairs[1]();
+  prompts[0].pairs[3]();
   assert.equal(checks.length, 1);
   assert.equal(asks.length, 0);
   assert.equal(p.getInventory().getAmount(SHARD), 1);

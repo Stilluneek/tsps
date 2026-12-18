@@ -155,9 +155,16 @@ function arrive(player) {
 
 /** Using a dark totem on the catacombs altar. */
 function useTotem(event) {
-  const { player, object } = event;
+  if (event.objectId !== Common.DATA.locs.catacombsAltar) return false;
+  return enterLair(event.player, event.object, true);
+}
+
+/**
+ * Into the lair from the catacombs altar, as the totem does; `totem` false is ours (the altar's
+ * Teleport menu offers the fight with no totem).
+ */
+function enterLair(player, object, totem = true) {
   const { DATA, core } = Common;
-  if (event.objectId !== DATA.locs.catacombsAltar) return false;
   if (sessionOf(player) || player.getMovementQueue().isMovementBlocked()) return true;
   const { Animation, Graphic, ItemIdentifiers } = core;
   const enter = DATA.enter;
@@ -177,11 +184,11 @@ function useTotem(event) {
   });
   at(enter.fadeOutTick, () => Common.fade(player, true));
   at(enter.moveTick, () => {
-    if (!player.getInventory().contains(ItemIdentifiers.DARK_TOTEM)) {
+    if (totem && !player.getInventory().contains(ItemIdentifiers.DARK_TOTEM)) {
       Common.fade(player, false);
       return;
     }
-    player.getInventory().delete(ItemIdentifiers.DARK_TOTEM, 1);
+    if (totem) player.getInventory().delete(ItemIdentifiers.DARK_TOTEM, 1);
     arrive(player);
   });
   at(enter.fadeInTick, () => {
@@ -242,4 +249,4 @@ function attachLair(api) {
   api.onCustomEvent("slayer:task-area-match", slayerTaskArea);
 }
 
-module.exports = { attachLair, sessionOf, sessionOfNpc, arrive };
+module.exports = { attachLair, sessionOf, sessionOfNpc, arrive, enterLair };
