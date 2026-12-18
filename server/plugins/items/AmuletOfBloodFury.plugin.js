@@ -1,8 +1,8 @@
 // Inventory creation/recharging: https://oldschool.runescape.wiki/w/Transcript:Blood_shard
 // Check, the 500-hit countdown and the proc graphic: rsprox captures (docs/blood-fury.md).
 // Ours, after Arclight's Emberlight infusion: with `AmuletOfBloodFury:eternalShards` above 0, every charge the amulet
-// spends is also kept as infusion (it survives the amulet running dry and turning back into a fury), and at that many
-// shards' worth (10,000 hits a shard) it becomes the Amulet of eternal blood fury (custom item 50007 over 24780),
+// spends is also kept as infusion (it survives the amulet running dry and turning back into a fury), and once that
+// infusion and the charges it holds reach that many shards' worth (10,000 hits a shard) it becomes the Amulet of eternal blood fury (custom item 50007 over 24780),
 // which procs the same and needs no charges. Dismantle splits it into the Amulet of fury and an Eternal blood shard
 // (custom item 50008 over 24777), which makes any amulet of fury eternal again.
 let core;
@@ -80,6 +80,20 @@ function makeEternal(item) {
   return item;
 }
 
+/**
+ * Ours: the amulet is made eternal once the charges it has spent and the charges it holds reach the
+ * goal together; the hits need not all be spent first. True when it was.
+ */
+function eternalIfInfused(player, item) {
+  const goal = infusionGoal();
+  if (goal <= 0 || item?.getId?.() !== AMULET_OF_BLOOD_FURY_ID) return false;
+  if (bloodFuryInfusion(item) + bloodFuryCharges(item) < goal) return false;
+  makeEternal(item);
+  refresh(player);
+  player.sendMessage("<col=7f0000>Your Amulet of blood fury has drunk its fill. It is now an Amulet of eternal blood fury, and needs no more charges.</col>");
+  return true;
+}
+
 function getBloodFury(player) {
   const item = player?.getEquipment?.()?.get?.(Equipment.AMULET_SLOT);
   const id = item?.getId?.();
@@ -99,8 +113,8 @@ function sendChargesMessage(player, item) {
   );
   const goal = infusionGoal();
   if (goal > 0) {
-    const infusion = Math.min(goal, bloodFuryInfusion(item));
-    player.sendMessage(`Its infusion is ${infusion.toLocaleString("en-US")} / ${goal.toLocaleString("en-US")} hits (${Math.floor((infusion * 100) / goal)}%); when full, it becomes eternal.`);
+    const infusion = Math.min(goal, bloodFuryInfusion(item) + bloodFuryCharges(item));
+    player.sendMessage(`Its infusion, with the hits it holds, is ${infusion.toLocaleString("en-US")} / ${goal.toLocaleString("en-US")} hits (${Math.floor((infusion * 100) / goal)}%); when full, it becomes eternal.`);
   }
 }
 
@@ -141,6 +155,7 @@ function createBloodFury(player, furyItem) {
       setBloodFuryCharges(furyItem, BLOOD_FURY_CHARGES_PER_SHARD);
       refresh(player);
       showSuccess(player, "You have successfully created an Amulet of blood fury.");
+      eternalIfInfused(player, furyItem);
       // `blood-fury:created` { player, itemId }: a new amulet made (the league task "Create an Amulet
       // of Blood Fury"); a recharge is not one. Not "skills:produced": no skill makes it.
       pluginApi.emitCustomEvent("blood-fury:created", { player, itemId: AMULET_OF_BLOOD_FURY_ID });
@@ -165,6 +180,7 @@ function chargeBloodFury(player, amuletItem) {
     setBloodFuryCharges(amuletItem, charges + added);
     refresh(player);
     showSuccess(player, `You have successfully added ${added.toLocaleString("en-US")} hits to your Amulet of blood fury. It will now work for ${(charges + added).toLocaleString("en-US")} more hits.`);
+    eternalIfInfused(player, amuletItem);
   }
 
   confirmation(player, "Use the Blood shard to add charges to the amulet?",
@@ -250,14 +266,9 @@ function applyBloodFuryEffect(player, target, hit) {
 
   const goal = infusionGoal();
   const infusion = bloodFuryInfusion(amuletItem) + (goal > 0 ? startingCharges - charges : 0);
-  if (goal > 0 && infusion >= goal) {
-    makeEternal(amuletItem);
-    refresh(player);
-    player.sendMessage("<col=7f0000>Your Amulet of blood fury has drunk its fill. It is now an Amulet of eternal blood fury, and needs no more charges.</col>");
-    return;
-  }
   setBloodFuryCharges(amuletItem, charges, infusion);
   refresh(player);
+  if (eternalIfInfused(player, amuletItem)) return;
   if (charges <= 0) {
     player.sendMessage(goal > 0
       ? "Your amulet of blood fury has run out of charges. Its infusion is preserved."
@@ -335,6 +346,7 @@ function eternalShardOnBloodFury({ player }) {
 }
 
 function check({ player, item }) {
+  if (item.getId() === AMULET_OF_BLOOD_FURY_ID && eternalIfInfused(player, item)) return;
   if (item.getId() === AMULET_OF_BLOOD_FURY_ID) sendChargesMessage(player, item);
   if (item.getId() === ETERNAL_BLOOD_FURY_ID) player.sendMessage("Your Amulet of eternal blood fury needs no charges.");
 }

@@ -583,7 +583,7 @@ test("each charge spent is kept as infusion, through running dry and a new shard
     assert.deepEqual(amulet.getMetaValue("blood-fury"), { charges: 10000, infusion: 2 });
     player.messages.length = 0;
     itemActions.get("Amulet of blood fury").Check({ player, item: amulet });
-    assert.match(player.messages[1], /2 \/ 200,000 hits \(0%\)/);
+    assert.match(player.messages[1], /10,002 \/ 200,000 hits \(5%\)/, "the hits it holds count too");
   });
 });
 
@@ -642,4 +642,23 @@ test("Dismantle splits an eternal amulet into an amulet of fury and an Eternal b
   itemActions.get("Amulet of eternal blood fury").Dismantle({ player: full, item: kept });
   assert.equal(kept.getId(), ETERNAL, "no room: nothing happens");
   assert.match(full.messages.at(-1), /free inventory space/);
+});
+
+test("ours: the infusion and the charges held reach the goal together; the hits need not be spent", () => {
+  withEternal(2, () => {
+    const player = createPlayer();
+    // 5,000 spent and 10,000 held: a new shard's 10,000 makes 25,000, past 2 shards' 20,000.
+    const amulet = new Item(ItemIdentifiers.AMULET_OF_BLOOD_FURY, 1, { "blood-fury": { charges: 10000, infusion: 5000 } });
+    const shard = new Item(ItemIdentifiers.BLOOD_SHARD, 1);
+    player.inventory.setItem(0, amulet);
+    player.inventory.setItem(1, shard);
+    useShard(player, amulet, shard, "Blood shard>Amulet of blood fury");
+    choose(player, 1);
+    assert.equal(amulet.getId(), ETERNAL, "eternal as the shard goes in");
+    assert.match(player.messages.at(-1), /Amulet of eternal blood fury/);
+    // One that already holds enough turns eternal when checked.
+    const held = new Item(ItemIdentifiers.AMULET_OF_BLOOD_FURY, 1, { "blood-fury": { charges: 20000 } });
+    itemActions.get("Amulet of blood fury").Check({ player, item: held });
+    assert.equal(held.getId(), ETERNAL);
+  });
 });
