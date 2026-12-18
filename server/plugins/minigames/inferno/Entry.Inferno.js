@@ -145,17 +145,18 @@ function fade(player, out) {
   player.getPacketSender().sendSubInterface(OVERLAY_ATMOSPHERE_UID, FADE_OVERLAY, 1, { postScripts: [{ scriptId: FADE_SCRIPT, args }] });
 }
 
-function jumpIn({ player }) {
+/** `startWave` (the Combat Achievement start) carries through this fall only; left-click passes none. */
+function jumpIn({ player }, startWave) {
   if (!sacrificed(player)) {
     player.sendMessage("You'll need to sacrifice a fire cape to TzHaar-Ket-Keh before you can enter the Inferno.");
     return true;
   }
   if (run.sessionOf(player) || falling(player)) return true;
-  fall(player);
+  fall(player, startWave);
   return true;
 }
 
-function fall(player) {
+function fall(player, startWave) {
   const { ForceMovement, ForceMovementTask, Location, StatementDialogue, TaskManager } = core;
   const from = player.getLocation().clone();
   const token = {};
@@ -170,7 +171,7 @@ function fall(player) {
     later(ticks, () => live() && StatementDialogue.send(player, text, false));
   }
   later(FALL.fadeOutTicks, () => live() && fade(player, true));
-  later(FALL.landTicks, () => live() && run.enter(player));
+  later(FALL.landTicks, () => live() && run.enter(player, startWave));
   later(FALL.fadeInTicks, () => live() && fade(player, false));
   later(FALL.fadeCloseTicks, () => live() && player.getPacketSender().closeSubInterface(OVERLAY_ATMOSPHERE_UID));
   later(FALL.releaseTicks, () => {
