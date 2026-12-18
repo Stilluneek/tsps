@@ -66,7 +66,8 @@ function mazeSafeResult(player, object) {
   // The one drain that is not refused: at 0 Thieving there is nothing left to take.
   if (over) run.drain("THIEVING", Common.DATA.drains.mazeSafe);
   const { kitWeight, crateWeight } = Common.DATA.mazeSafe;
-  const kit = Common.randomInt(1, kitWeight + crateWeight) <= kitWeight;
+  const kit = !Common.api().getPluginConfig("RoguesDen:alwaysCrate", false)
+    && Common.randomInt(1, kitWeight + crateWeight) <= kitWeight;
   Common.give(player, kit ? Common.itemIds.rogueKit : Common.itemIds.rogueCrate, 1);
   Common.spam(player, Common.message(kit ? "mazeSafeKit" : "mazeSafeCrate"));
   Common.showBriefly(object, Common.ids.safeOpen, object.getLocation(), object.getType(), object.getFace(), SAFE.shownTicks);

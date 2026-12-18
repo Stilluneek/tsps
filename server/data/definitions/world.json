@@ -19,6 +19,7 @@
     "EchoBoots:eternalCrystals": 10,
     "Farming:plantTreeSeeds": true,
     "TombsOfAmascut:skipPuzzles": true,
+    "RoguesDen:alwaysCrate": true,
     "ReflectedDamageXp:enabled": true,
     "commands:permissions": { "bank": "NONE" }
   },
