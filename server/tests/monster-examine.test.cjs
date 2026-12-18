@@ -246,5 +246,8 @@ test('boosted rates: each row takes the viewer\'s multiplier (tertiary rules on 
   assert.equal(rate(base, 'Rare'), 1 / 512, 'no boost: the base rate');
   assert.ok(!seen.some(([name]) => name === 'Bones'), 'an always drop is not boosted');
   assert.match(boosted.rows.find(row => row.name === 'Rare').panel.rate, /9fe870/, 'a boosted rate is green');
+  // Ours: a boosted rate reads as its new one-in, never a scaled fraction.
+  assert.match(boosted.rows.find(row => row.name === 'Rare').panel.rate, /\[1\/64\]/);
+  assert.match(boosted.rows.find(row => row.name === 'Mossy key').detail, /\| 1\/75$/);
   assert.match(boosted.note, /Your chances/);
 });

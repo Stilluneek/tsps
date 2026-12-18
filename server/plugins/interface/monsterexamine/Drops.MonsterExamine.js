@@ -11,9 +11,11 @@ function rateOf(entry) {
   const weight = Number(entry.weight) > 0 ? Number(entry.weight) : 1;
   return Number(entry.out_of) > 0 ? Math.min(1, weight / Number(entry.out_of)) : null;
 }
-function rateText(rate) {
+/** `oneIn`: always as 1/N (ours: a boosted rate reads as its new one-in, 8/800 as 1/100). */
+function rateText(rate, oneIn = false) {
   if (!(rate > 0)) return 'Unknown rate';
   if (rate >= 1) return '1/1';
+  if (oneIn) return oneInText(rate);
   // Recover short ratios for presentation only. Base chances were already resolved
   // by the effective drop source; this neither rolls nor changes those chances.
   let x = rate, n0 = 0, n1 = 1, d0 = 1, d1 = 0;
@@ -25,6 +27,9 @@ function rateText(rate) {
     if (x === a) break;
     x = 1 / (x - a);
   }
+  return oneInText(rate);
+}
+function oneInText(rate) {
   const inverse = 1 / rate;
   return `1/${inverse < 100 ? Number(inverse.toFixed(2)) : Math.round(inverse).toLocaleString('en-US')}`;
 }
@@ -47,7 +52,7 @@ function ratePanel(probability, { always = false, eligible = false, missing = 'N
   const tint = always ? '80df91' : conditional || !(probability > 0) ? 'edbd6e' : boosted ? '9fe870'
     : probability <= 0.001 ? 'd6a4ff' : probability <= 0.01 ? '8dc8ff' : 'e8ded0';
   if (eligible) return '<col=edbd6e>When eligible</col>';
-  return probability > 0 ? `<col=${tint}>[${rateText(probability)}] ${percentText(probability)}</col>` : `<col=${tint}>${missing}</col>`;
+  return probability > 0 ? `<col=${tint}>[${rateText(probability, boosted)}] ${percentText(probability)}</col>` : `<col=${tint}>${missing}</col>`;
 }
 function panelInfo(name, lines) {
   const text = `<col=ffd27f>${plain(name, 90)}</col><br>${[...new Set(lines.filter(Boolean))].slice(0, 8).map(line => plain(line, 400)).join('<br>')}`;
@@ -152,7 +157,7 @@ function buildDrops(source, itemName, boost = null) {
     if (multiplier !== 1) information.push(`Boosted x${Number(multiplier.toFixed(2))} for you (base ${rateText(base)}).`);
     else if (context.group === 'shared' && !boost) information.push('Base chance before ring effects, drop boosts or encounter rewards.');
     rows.push({ id: rows.length + 1, icon: entry.item_id, name,
-      detail: `x${quantity(entry)}${entry.noted ? ' noted' : ''} | ${always ? 'Always' : `${ownReasons() ? 'Conditional; ' : ''}${boost ? '' : 'base '}${rateText(probability)}`}`,
+      detail: `x${quantity(entry)}${entry.noted ? ' noted' : ''} | ${always ? 'Always' : `${ownReasons() ? 'Conditional; ' : ''}${boost ? '' : 'base '}${rateText(probability, multiplier !== 1)}`}`,
       terms: `${GROUPS[category]} ${section} ${reasons.join(' ')}`, group: category,
       panel: { quantity: `<col=b9ab96>Qty:</col> ${quantity(entry)}${entry.noted ? '<br><col=b9ab96>noted</col>' : ''}`,
         rate: ratePanel(probability, { always, eligible, missing, conditional: ownReasons() > 0, boosted: multiplier > 1 }),
