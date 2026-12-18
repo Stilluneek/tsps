@@ -392,6 +392,14 @@ function hitRoll(roll) {
   if (Common.effect(attacker, MAX_ACCURACY) > 0 && Number.isFinite(tiles)) maxAccuracy(roll, tiles);
 }
 
+/** Prayers content keeps itself (Tormented Demons' own) ask how much of a hit gets through. */
+function prayerPenetration(request) {
+  const attacker = request?.attacker;
+  if (attacker?.isPlayer?.() !== true || !Common.isPacts(attacker) || pvp(request.target)) return;
+  const share = Math.min(100, Common.effect(attacker, PRAYER_PENETRATION)) / 100;
+  if (share > 0) request.penetration = Math.max(Number(request.penetration) || 0, share);
+}
+
 // ------------------------------------------------------------------ 76 style swap
 
 function hitRolled(event) {
@@ -482,6 +490,7 @@ module.exports = function attach(pluginApi) {
   api.onCustomEvent("league:pact-heal", pactHeal);
   api.onCustomEvent("combat-special:cost", specialCost);
   api.onCombatHitRoll(hitRoll);
+  api.onCustomEvent("combat:prayer-penetration", prayerPenetration);
   api.onCombatHitDamage(penetratedDamage);
   api.onCustomEvent("combat:hit-rolled", hitRolled);
   api.onCustomEvent("league:login", login);

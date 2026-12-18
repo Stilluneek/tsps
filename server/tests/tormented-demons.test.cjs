@@ -148,6 +148,23 @@ test("the prayer stops its style, but lets a third of the unshielded bonus throu
   assert.equal(land(npc, player, core.CombatType.MELEE, [0], { shielded: false, bonus: 33 }), 11);
 });
 
+test("ours: prayer penetration (the leagues' passive) lets its share through the demon's prayer", () => {
+  const npc = fakeDemon(4110);
+  const player = fakePlayer({ weaponType: "SCIMITAR", weapon: core.ItemIdentifiers.DRAGON_SCIMITAR });
+  Shared.setPrayer(npc, "melee");
+  Shared.attachApi({ core, emitCustomEvent: (name, payload) => {
+    if (name === "combat:prayer-penetration" && payload.attacker === player) payload.penetration = 0.6;
+  } });
+  try {
+    // 50 through the 20% shield is 40, then 60% of it through the prayer.
+    assert.equal(land(npc, player, core.CombatType.MELEE, [50], { shielded: true, bonus: 0 }), 24);
+    assert.equal(land(npc, player, core.CombatType.MELEE, [50], { shielded: false, bonus: 33 }), 41);
+    assert.equal(land(npc, player, core.CombatType.RANGED, [50], { shielded: false, bonus: 0 }), 50);
+  } finally {
+    Shared.attachApi({ core, emitCustomEvent: (name, payload) => events.push({ name, payload }) });
+  }
+});
+
 test("the shield cuts 20% unless the attack is demonbane or abyssal; the bonus adds on top", () => {
   const npc = fakeDemon(4101);
   Shared.setPrayer(npc, "magic");

@@ -89,6 +89,12 @@ function penetrateDamage({ attacker, target, combatType, damage }) {
   damage.setDamage(Math.floor(damage.getDamage() * damageFactor(attacker, target, combatType)));
 }
 
+/** Prayers content keeps itself (Tormented Demons' own) ask how much of a hit gets through. */
+function prayerPenetration(request) {
+  const passive = request?.attacker ? Common.passiveEffect(request.attacker, 6) : null;
+  if (passive) request.penetration = Math.max(Number(request.penetration) || 0, passive.penetration);
+}
+
 module.exports = function attach(api) {
   core = api.core;
   api.onCustomEvent("magic:rune-saving", runeSaving);
@@ -102,6 +108,7 @@ module.exports = function attach(api) {
   api.onCustomEvent("skills:restore", restore);
   api.onCombatHitRoll(penetrateRoll);
   api.onCombatHitDamage(penetrateDamage);
+  api.onCustomEvent("combat:prayer-penetration", prayerPenetration);
 };
 
 
