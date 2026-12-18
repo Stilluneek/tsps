@@ -131,8 +131,9 @@
       ]
     },
     "41": {
-      "_note": "Was \"Complete floor 5 of The Hallowed Sepulchre\" (user's choice): now a lap of the Ardougne Rooftop Course, its reward the cache's.",
+      "_note": "Was \"Complete floor 5 of The Hallowed Sepulchre\" (user's choice): now a lap of the Ardougne Rooftop Course, its reward the cache's. Picture: a Mark of grace (11849).",
       "name": "Complete a lap of the Ardougne Rooftop Course",
+      "icon": 11849,
       "trigger": {
         "kind": "agility-laps",
         "courses": [
