@@ -12,6 +12,8 @@
  *   300:17 for anyone with Golden God (relic 1131, which Grid Master's relic varps answer too) and
  *   reads varbit league_shop_noted_items_disabled (0: noted). The server lets the Toggle through
  *   (if_setevents op 1 on its slots), flips the varbit and keeps it (`golden-god:buy-noted`).
+ * - Ours: the jewellery enchant spells' automatic repeats carry on through walking and attacking too,
+ *   as the alchemy does ("magic:enchant-repeat").
  * Not here: the casting pauses during production skilling (the Wiki's), which needs a skilling
  * state this server does not keep.
  */
@@ -44,6 +46,11 @@ function alchemy(policy) {
   policy.coins = Math.floor((policy.coins * Math.round(effect.coinMultiplier * 100)) / 100);
   policy.keepItem = Math.random() < effect.keepChance;
   policy.recast = true;
+}
+
+/** Ours: enchanting repeats on as the relic's alchemy does, walking and attacking leaving it going. */
+function enchantRepeat(request) {
+  if (active(request.player)) request.persistent = true;
 }
 
 function coinOffering(request) {
@@ -85,6 +92,7 @@ module.exports = function attach(api) {
   core = api.core;
   effect = Common.data.effects.goldenGod;
   api.onCustomEvent("magic:alchemy-policy", alchemy);
+  api.onCustomEvent("magic:enchant-repeat", enchantRepeat);
   api.onCustomEvent("bone-altars:offering", coinOffering);
   api.onCustomEvent("shop:delivery", deliverNoted);
   api.persistAttribute(BUY_NOTED_ATTRIBUTE, true);

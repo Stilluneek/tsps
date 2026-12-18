@@ -116,12 +116,18 @@ function ticksUntilCast(player) {
 
 /**
  * Casts again after `wait` ticks, then every REPEAT_TICKS, while the jewellery lasts. Keyed to the
- * player so a walk stops it; a level-up pop-up pauses it, as it does other skilling.
+ * player so a walk stops it (unless "magic:enchant-repeat" makes it persistent); a level-up pop-up
+ * pauses it, as it does other skilling.
  */
 function keepEnchanting(player, spell, itemId, wait) {
   let remaining = wait;
+  // "magic:enchant-repeat" { player, persistent }: content may keep the repeats going through a walk or
+  // an attack, as Golden God does its alchemy (ours: the relic's automatic casting, for enchanting too).
+  const repeat = { player, spellName: spell.data.name, itemId, persistent: false };
+  pluginApi.emitCustomEvent("magic:enchant-repeat", repeat);
+  const key = repeat.persistent ? null : player.getIndex();
   const task = new (class extends core.Task {
-    constructor() { super(1, player.getIndex(), false); }
+    constructor() { super(1, key, false); }
     execute() {
       if (!player.isRegistered() || player.getHitpoints() <= 0) return this.stop();
       if (this.levelUpPaused || --remaining > 0) return;

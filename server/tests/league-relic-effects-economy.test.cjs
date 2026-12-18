@@ -1554,3 +1554,10 @@ test("Overgrown: mature quest onions keep their proof through automatic harvest 
   assert.equal(garden.onionsGrown(crop.player),true,'proof survives the replacement crop');
   assert.deepEqual(harvestEvents.get(crop.player),{},'automatic growth does not synthesize a manual harvest');
 });
+
+test("Golden God (ours): jewellery enchanting's repeats carry on through a walk, as its alchemy does; nobody else's", () => {
+  const who = cases(GOLDEN_GOD, 5);
+  const repeat = (player) => emit("magic:enchant-repeat", { player, spellName: "Lvl-1 Enchant", itemId: I.SAPPHIRE_RING, persistent: false }).persistent;
+  assert.equal(repeat(who.relic), true);
+  for (const player of others(who)) assert.equal(repeat(player), false, `${player.getUsername()}'s enchanting stops on a walk`);
+});
