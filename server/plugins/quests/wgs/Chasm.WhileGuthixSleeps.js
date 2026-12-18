@@ -35,7 +35,8 @@ module.exports=function registerChasm({api,stage,advance,held,give,val,play,repl
   }
   p.moveTo(tile);advance(p,720);sync(p);
   // These quest locs are created by OSRS scripts and have no static map placement.
-  if(!area.scenery){
+  // Ours: not after the quest. The puzzle's recesses then drew as black walls in the skulls' mouths.
+  if(!area.scenery&&stage(p)<900){
    for(const[id,x,y,z,type=10,face=0]of [[53809,4067,4600,0,22,2],[53810,4070,4605,0,22,3],[53727,4072,4604,0,10,3],[53731,4056,4602,0,10,3],[53819,4053,4589,0,10,3],[53820,4073,4588,0,10,3],[53615,4062,4554,0],[53616,4056,4557,0],[53617,4068,4557,0],[CUBE,4063,4552,2],[53625,4147,5094,0],[53627,4137,5071,0],[53629,4113,5098,0],[53830,4126,5081,0],[53831,4143,5103,0],[53832,4109,5113,0]])replace(p,id,[x,y,z],type,face);
    area.scenery=true;
   }
@@ -48,8 +49,13 @@ module.exports=function registerChasm({api,stage,advance,held,give,val,play,repl
   }
  }
  function clear(p){for(const n of actors.get(p)||[])api.removeNpc(n);actors.delete(p);}
+ const inChasm=l=>l.getX()>=4032&&l.getX()<=4095&&l.getY()>=4544&&l.getY()<=4607;
+ // Ours: after the quest, any way down (a teleport, the menu's) opens the chasm's private area, whose
+ // walls, cavities and opening answer only inside it; before, only the light creature or the
+ // Archive's way back did.
+ function arriveAfterQuest(p){const l=p.getLocation();if(stage(p)>=900&&inChasm(l)&&!sessions.has(p))enter(p,l.clone());}
  function mapChange({player:p}){
-  clear(p);const l=p.getLocation();if(stage(p)>=700&&l.getZ()===2&&l.getX()>=3200&&l.getX()<3264&&l.getY()>=9472&&l.getY()<9536){
+  clear(p);arriveAfterQuest(p);const l=p.getLocation();if(stage(p)>=700&&l.getZ()===2&&l.getX()>=3200&&l.getX()<3264&&l.getY()>=9472&&l.getY()<9536){
    actors.set(p,(stage(p)>=900?[[LIGHT,3228,9525]]:[[MOVARIO,3229,9528],[DARVE,3228,9528],[LIGHT,3228,9525]]).map(([id,x,y])=>api.spawnNpc({id,x,y,z:2,wanderRadius:0,owner:p,ownerOnly:true})));
   }sync(p);
  }
@@ -96,8 +102,9 @@ module.exports=function registerChasm({api,stage,advance,held,give,val,play,repl
   if(tiles[id])e.destination={x:tiles[id][0],y:tiles[id][1],z:0};
  }
  function climb(e){
-  const p=e.player,id=visible(e);if(!sessions.has(p))return false;const l=e.object.getLocation();
-  if(WALLS.includes(id)){p.moveTo(loc(id===WALLS[0]?4061:4060,id===WALLS[0]?4554:4552,l.getZ()+1));return true;}
+  const p=e.player,id=visible(e);arriveAfterQuest(p);if(!sessions.has(p))return false;const l=e.object.getLocation();
+  // Up onto the ledge behind the wall clicked (there are two of each).
+  if(WALLS.includes(id)){p.moveTo(loc(l.getX(),id===WALLS[0]?4554:4552,l.getZ()+1));return true;}
   if(id===WALL_DOWN){p.moveTo(loc(l.getX(),l.getZ()===2?4552:4555,l.getZ()-1));return true;}
   const index=CAVITIES.indexOf(id);if(index>=0){
    if(p.getEquipment().get(Equipment.WEAPON_SLOT)?.getId()>0||p.getEquipment().get(Equipment.SHIELD_SLOT)?.getId()>0){p.sendMessage('Unequip your weapon and shield before crawling into the cavity.');return true;}
