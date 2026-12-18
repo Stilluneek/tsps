@@ -298,13 +298,17 @@ function say(player, text) {
   player.getDialogueManager().startDialogues(new DialogueChainBuilder().add(new StatementDialogue(0, text)));
 }
 
+/** Relics whose every claim counts (set pieces), so a second tile's is no duplicate. */
+const STACKING_RELICS = new Set(["thorns-set"]);
+
 /** Why slot `slot` cannot be claimed as `reward` now, or null. */
 function refusal(player, saved, slot, reward) {
   if (saved.claimed[slot]) return Common.message("alreadyClaimed");
   if (!isEarned(saved, slot)) return Common.message("notComplete");
-  // Three tiles offer the same three tool relics: each is taken once.
+  // Three tiles offer the same three tool relics: each is taken once. A set's pieces (the Thorns set,
+  // from the Inferno and TzTok-Jad tiles) add up instead, so each tile's piece can be claimed.
   const held = new Set(claimedRewards(player).flatMap(Data.relicKeys));
-  if (Data.relicKeys(reward).some((key) => held.has(key))) {
+  if (Data.relicKeys(reward).some((key) => held.has(key) && !STACKING_RELICS.has(key))) {
     return Common.message("alreadyHaveRelic");
   }
   if (needsBank(player, reward)) return Common.message(reward.relic ? "needsBankRelic" : "needsBankItem");

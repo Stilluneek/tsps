@@ -526,6 +526,21 @@ test("one of the three tool relics cannot be taken twice", () => {
   assert.equal(Grid.claim(player, toolSlots[2], 2), true);
 });
 
+test("ours: a set's pieces (the Thorns set) from two tiles can both be claimed", () => {
+  const player = makePlayer();
+  nearBank = true;
+  for (let id = 0; id < grid.tiles.length; id++) finish(player, id);
+  const toolSlots = grid.slots.flatMap((choices, slot) => (choices?.[0]?.name === "Power Miner" ? [slot] : []));
+  const saved = toolSlots.slice(0, 2).map((slot) => grid.slots[slot][0].relics);
+  try {
+    for (const slot of toolSlots.slice(0, 2)) grid.slots[slot][0].relics = [{ key: "thorns-set" }];
+    assert.equal(Grid.claim(player, toolSlots[0], 0), true);
+    assert.equal(Grid.claim(player, toolSlots[1], 0), true, "the second piece is no duplicate");
+  } finally {
+    toolSlots.slice(0, 2).forEach((slot, i) => { grid.slots[slot][0].relics = saved[i]; });
+  }
+});
+
 test("a claimed quest completes without item rewards, as live", () => {
   const player = makePlayer();
   nearBank = true;
