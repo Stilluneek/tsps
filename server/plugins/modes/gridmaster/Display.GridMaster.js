@@ -17,6 +17,9 @@
  * New rows take ids from VIRTUAL_ROW_BASE, above the league task list's (300000 + type x 10000).
  * Sent at login and whenever the grid opens; nothing at all without a custom grid.
  *
+ * Ours: a tile in gridmaster.json's `partColours` has its pop-up's part lines coloured for the player,
+ * each part done in green and each outstanding in red (its task row, sent per player).
+ *
  * The tile pop-up's "<points> Points" line is the client script's own text (bingo_redraw_tile_details_content):
  * only the number comes from the rows.
  */
@@ -116,13 +119,39 @@ function contentRows(grid, cache) {
 }
 
 let cached = null;
+let grid = null;
+
+/** The task rows of `partColours`' tiles, coloured by `player`'s parts done (a bit each). */
+function partRows(player, cache, base, board = (grid ??= Data.load(cache)), ask = (query) => Common.api.emitCustomEvent("gridmaster:tiles", query)) {
+  const { done, outstanding, tiles } = Common.DATA.partColours ?? {};
+  if (!tiles) return [];
+  const query = { player, complete: [], parts: {} };
+  ask(query);
+  const actionTable = cache.getDbTableId("action");
+  const rows = [];
+  for (const tile of board.tiles) {
+    const config = tiles[String(tile.action)];
+    if (!config) continue;
+    const complete = query.complete.includes(tile.id);
+    const mask = Number(query.parts[tile.id] ?? 0);
+    const lines = config.parts.map((name, bit) => `<col=${complete || mask & (1 << bit) ? done : outstanding}>${name}</col>`);
+    const own = base.find((row) => row.rowId === tile.action);
+    const columns = own ? { ...own.columns } : columnsOf(cache.getDbRow(tile.action));
+    columns[String(cache.getDbColumn(actionTable, "action_display_desc"))] = detailPairs({ ...config.details, [config.heading]: lines });
+    columns[String(cache.getDbColumn(actionTable, "action_display_show_derived_desc"))] = [0];
+    rows.push({ rowId: tile.action, tableId: actionTable, columns });
+  }
+  return rows;
+}
 
 function send(player) {
   if (!Common.isPlaying(player)) return;
   const { CacheDefinitions } = Common.core;
   cached ??= contentRows(Data.load(CacheDefinitions), CacheDefinitions);
-  if (cached.length === 0) return;
-  player.getPacketSender().sendContentData("gridmaster", [{ key: "dbRowOverrides", rows: cached }]);
+  const parts = partRows(player, CacheDefinitions, cached);
+  const rows = [...cached.filter((row) => !parts.some((part) => part.rowId === row.rowId)), ...parts];
+  if (rows.length === 0) return;
+  player.getPacketSender().sendContentData("gridmaster", [{ key: "dbRowOverrides", rows }]);
 }
 
 function login({ player }) {
@@ -138,4 +167,4 @@ module.exports = function attach(api) {
   api.onCustomEvent("gridmaster:opening", opening);
 };
 
-Object.assign(module.exports, { contentRows, detailPairs, VIRTUAL_ROW_BASE });
+Object.assign(module.exports, { contentRows, detailPairs, partRows, VIRTUAL_ROW_BASE });

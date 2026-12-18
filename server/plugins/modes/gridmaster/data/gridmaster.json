@@ -283,5 +283,17 @@
     "tileComplete": "Congratulations, you've completed the Grid Tile: {name}.",
     "popupTitle": "Grid Tile Completed!",
     "popupText": "Tile Completed: <col=ffffff>{name}</col><br>"
+  },
+  "_partColours": "Ours: a bit-counted tile's pop-up lists its parts, done in green and outstanding in red. Keyed by the tile's task row (action); `parts` in the tile's bit order (tile-triggers.json), `details` the lines kept above them. Sent per player (Display.GridMaster).",
+  "partColours": {
+    "done": "00ee00",
+    "outstanding": "ee3333",
+    "tiles": {
+      "6829": {
+        "details": { "Relevant Quests": ["Desert Treasure 2"] },
+        "heading": "Relevant NPCs",
+        "parts": ["Duke Sucellus", "The Leviathan", "Vardorvis", "The Whisperer"]
+      }
+    }
   }
 }

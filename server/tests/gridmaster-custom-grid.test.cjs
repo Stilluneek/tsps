@@ -290,3 +290,19 @@ test("the shipped file: 500 total level gives a 50k XP Lamp and +200% XP in ever
   assert.equal(flow.name, "Flow State");
   assert.deepEqual(flow.relics, [{ key: "flow-state", league: 6 }]);
 });
+
+test("ours: the Awakened bosses tile lists each boss green when beaten and red when not", () => {
+  const original = { ...base(), gridRow: 6927 };
+  original.tiles[35].action = 6829;
+  const cache = fakeCache(original);
+  const ask = (parts, complete = []) => (query) => Object.assign(query, { complete, parts });
+  const lines = (rows) => rows.find((row) => row.rowId === 6829).columns["4"];
+  const some = Display.partRows(null, cache, [], original, ask({ 35: 0b0101 }));
+  assert.deepEqual(lines(some), ["Relevant Quests", "", "", "Desert Treasure 2", "Relevant NPCs", "",
+    "", "<col=00ee00>Duke Sucellus</col>", "", "<col=ee3333>The Leviathan</col>",
+    "", "<col=00ee00>Vardorvis</col>", "", "<col=ee3333>The Whisperer</col>"]);
+  assert.deepEqual(some[0].columns["5"], [0], "no derived lines under them");
+  assert.deepEqual(some[0].columns["0"], ["Tile 35"], "the row's other columns are the cache's");
+  const all = Display.partRows(null, cache, [], original, ask({ 35: 0 }, [35]));
+  assert.ok(lines(all).filter((line) => line.startsWith("<col")).every((line) => line.startsWith("<col=00ee00>")), "a completed tile is all green");
+});
