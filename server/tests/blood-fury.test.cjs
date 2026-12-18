@@ -642,7 +642,7 @@ test("at 20 shards' worth of hits the amulet becomes eternal: same proc, no char
   });
 });
 
-test("Dismantle splits an eternal amulet into an amulet of fury and an Eternal blood shard, which makes it eternal again", () => {
+test("Dismantle splits an eternal amulet into an amulet of fury and an Eternal Blood Shard, which makes it eternal again", () => {
   const player = createPlayer();
   Object.assign(player.inventory, {
     getFreeSlots: () => player.inventory.getItems().filter((item) => !item || item.getId() === -1).length,
@@ -654,7 +654,7 @@ test("Dismantle splits an eternal amulet into an amulet of fury and an Eternal b
   assert.equal(amulet.getId(), ItemIdentifiers.AMULET_OF_FURY);
   const shard = player.inventory.getItems()[1];
   assert.equal(shard.getId(), 50008);
-  itemOnItem.get("Eternal blood shard>Amulet of fury")({ player, usedItem: shard, usedWithItem: amulet });
+  itemOnItem.get("Eternal Blood Shard>Amulet of fury")({ player, usedItem: shard, usedWithItem: amulet });
   assert.equal(amulet.getId(), ETERNAL);
   assert.equal(shard.getId(), -1, "the shard is used up");
 
@@ -686,7 +686,7 @@ test("ours: the infusion and the charges held reach the goal together; the hits 
   });
 });
 
-test("ours: an Eternal blood shard makes the Amulet of the Blood Monarch, which heals from every style and dismantles back", () => {
+test("ours: an Eternal Blood Shard makes the Amulet of the Blood Monarch, which heals from every style and dismantles back", () => {
   const MONARCH = 50016;
   const MONARCHS = ItemIdentifiers.AMULET_OF_THE_MONARCHS;
   const player = createPlayer();
@@ -698,7 +698,7 @@ test("ours: an Eternal blood shard makes the Amulet of the Blood Monarch, which 
   const shard = new Item(50008, 1);
   player.inventory.setItem(0, amulet);
   player.inventory.setItem(1, shard);
-  itemOnItem.get("Eternal blood shard>Amulet of the monarchs")({ player, usedItem: shard, usedWithItem: amulet });
+  itemOnItem.get("Eternal Blood Shard>Amulet of the monarchs")({ player, usedItem: shard, usedWithItem: amulet });
   assert.equal(amulet.getId(), MONARCH);
   assert.equal(shard.getId(), -1, "the shard is used up");
 

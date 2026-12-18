@@ -3,7 +3,7 @@
 // Ours, after Arclight's Emberlight infusion: with `AmuletOfBloodFury:eternalShards` above 0, every charge the amulet
 // spends is also kept as infusion (it survives the amulet running dry and turning back into a fury), and once that
 // infusion and the charges it holds reach that many shards' worth (10,000 hits a shard) it becomes the Amulet of Eternal Blood Fury (custom item 50007 over 24780),
-// which procs the same and needs no charges. Dismantle splits it into the Amulet of fury and an Eternal blood shard
+// which procs the same and needs no charges. Dismantle splits it into the Amulet of fury and an Eternal Blood Shard
 // (custom item 50008 over 24777), which makes any amulet of fury eternal again. Set into an Amulet of the monarchs it
 // makes the Amulet of the Blood Monarch (custom item 50016 over 30376), whose heal works for every combat style.
 let core;
@@ -346,7 +346,7 @@ function chargeFromShard({ player, usedItem, usedWithItem }) {
   chargeBloodFury(player, usedItem.getId() === AMULET_OF_BLOOD_FURY_ID ? usedItem : usedWithItem);
 }
 
-/** Dismantle (inventory): the amulet becomes an Amulet of fury where it is, and an Eternal blood shard is added. */
+/** Dismantle (inventory): the amulet becomes an Amulet of fury where it is, and an Eternal Blood Shard is added. */
 function dismantle({ player, item }) {
   if (item?.getId?.() !== ETERNAL_BLOOD_FURY_ID || !player.getInventory().getItems().includes(item)) return;
   if (player.getInventory().getFreeSlots() < 1) {
@@ -357,10 +357,10 @@ function dismantle({ player, item }) {
   item.setMetaValue(BLOOD_FURY_META_KEY, undefined);
   player.getInventory().add(new core.Item(ETERNAL_BLOOD_SHARD_ID, 1));
   refresh(player);
-  player.sendMessage("You draw the eternal blood shard out of the amulet, leaving an amulet of fury.");
+  player.sendMessage("You draw the Eternal Blood Shard out of the amulet, leaving an amulet of fury.");
 }
 
-/** An Eternal blood shard on an Amulet of fury: the eternal amulet again, no charges needed. */
+/** An Eternal Blood Shard on an Amulet of fury: the eternal amulet again, no charges needed. */
 function eternalFromShard({ player, usedItem, usedWithItem }) {
   const fury = usedItem.getId() === ETERNAL_BLOOD_SHARD_ID ? usedWithItem : usedItem;
   const shard = fury === usedItem ? usedWithItem : usedItem;
@@ -371,11 +371,11 @@ function eternalFromShard({ player, usedItem, usedWithItem }) {
   makeEternal(fury);
   refresh(player);
   player.getDialogueManager().startDialogues(new core.DialogueChainBuilder().add(
-    new core.ItemStatementDialogue(0, ETERNAL_BLOOD_FURY_ID, "You set the eternal blood shard into the amulet of fury, making an Amulet of Eternal Blood Fury."),
+    new core.ItemStatementDialogue(0, ETERNAL_BLOOD_FURY_ID, "You set the Eternal Blood Shard into the amulet of fury, making an Amulet of Eternal Blood Fury."),
   ));
 }
 
-/** An Eternal blood shard on an Amulet of the monarchs: the Amulet of the Blood Monarch. */
+/** An Eternal Blood Shard on an Amulet of the monarchs: the Amulet of the Blood Monarch. */
 function monarchFromShard({ player, usedItem, usedWithItem }) {
   const amulet = usedItem.getId() === ETERNAL_BLOOD_SHARD_ID ? usedWithItem : usedItem;
   const shard = amulet === usedItem ? usedWithItem : usedItem;
@@ -386,11 +386,11 @@ function monarchFromShard({ player, usedItem, usedWithItem }) {
   amulet.setId(BLOOD_MONARCH_ID);
   refresh(player);
   player.getDialogueManager().startDialogues(new core.DialogueChainBuilder().add(
-    new core.ItemStatementDialogue(0, BLOOD_MONARCH_ID, "You set the eternal blood shard into the amulet of the monarchs, making an Amulet of the Blood Monarch."),
+    new core.ItemStatementDialogue(0, BLOOD_MONARCH_ID, "You set the Eternal Blood Shard into the amulet of the monarchs, making an Amulet of the Blood Monarch."),
   ));
 }
 
-/** Dismantle: the Amulet of the monarchs where it is, and the Eternal blood shard back. */
+/** Dismantle: the Amulet of the monarchs where it is, and the Eternal Blood Shard back. */
 function dismantleMonarch({ player, item }) {
   if (item?.getId?.() !== BLOOD_MONARCH_ID || !player.getInventory().getItems().includes(item)) return;
   if (player.getInventory().getFreeSlots() < 1) {
@@ -400,7 +400,7 @@ function dismantleMonarch({ player, item }) {
   item.setId(AMULET_OF_THE_MONARCHS_ID);
   player.getInventory().add(new core.Item(ETERNAL_BLOOD_SHARD_ID, 1));
   refresh(player);
-  player.sendMessage("You draw the eternal blood shard out of the amulet, leaving an amulet of the monarchs.");
+  player.sendMessage("You draw the Eternal Blood Shard out of the amulet, leaving an amulet of the monarchs.");
 }
 
 function eternalShardOnBloodFury({ player }) {
@@ -444,9 +444,9 @@ module.exports = {
     api.onItemOnItem("Blood shard", "Amulet of blood fury", chargeFromShard, { noted: false });
     api.onItemAction("Amulet of blood fury", { Check: check, Revert: revert });
     api.onItemAction("Amulet of Eternal Blood Fury", { Check: check, Dismantle: dismantle });
-    api.onItemOnItem("Eternal blood shard", "Amulet of fury", eternalFromShard, { noted: false });
-    api.onItemOnItem("Eternal blood shard", "Amulet of blood fury", eternalShardOnBloodFury, { noted: false });
-    api.onItemOnItem("Eternal blood shard", "Amulet of the monarchs", monarchFromShard, { noted: false });
+    api.onItemOnItem("Eternal Blood Shard", "Amulet of fury", eternalFromShard, { noted: false });
+    api.onItemOnItem("Eternal Blood Shard", "Amulet of blood fury", eternalShardOnBloodFury, { noted: false });
+    api.onItemOnItem("Eternal Blood Shard", "Amulet of the monarchs", monarchFromShard, { noted: false });
     api.onItemAction("Amulet of the Blood Monarch", { Dismantle: dismantleMonarch });
     api.onCustomEvent("item:fill-charges", fillCharges);
     api.onCustomEvent("combat:hit-queued", onHitQueued);
