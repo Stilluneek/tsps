@@ -3536,6 +3536,286 @@
       "icon": "grace",
       "description": "The start of the Colossal Wyrm Agility course.",
       "terms": "agility"
+    },
+    {
+      "key": "shilo-village",
+      "name": "Shilo Village",
+      "tab": "places",
+      "group": "Towns",
+      "tile": [
+        2852,
+        2954,
+        0
+      ],
+      "icon": "red_topaz",
+      "description": "The middle of Shilo Village, by the gem mine and the cart.",
+      "terms": "shilo karamja gem mine"
+    },
+    {
+      "key": "tai-bwo-wannai",
+      "name": "Tai Bwo Wannai",
+      "tab": "places",
+      "group": "Towns",
+      "tile": [
+        2791,
+        3066,
+        0
+      ],
+      "icon": "teleportscroll_taibwo",
+      "description": "The middle of Tai Bwo Wannai village.",
+      "terms": "tai bwo wannai karamja village trio"
+    },
+    {
+      "key": "abyss",
+      "name": "The Abyss",
+      "tab": "skilling",
+      "group": "Runecrafting",
+      "tile": [
+        3040,
+        4839,
+        0
+      ],
+      "icon": "rcu_pouch_colossal",
+      "description": "The Abyss's inner ring, among the rifts to every altar. Needs Enter the Abyss to use the rifts.",
+      "terms": "runecrafting rc abyss rifts inner ring"
+    },
+    {
+      "key": "rc-air-altar",
+      "name": "Air Altar",
+      "tab": "skilling",
+      "group": "Runecrafting",
+      "tile": [
+        2841,
+        4829,
+        0
+      ],
+      "icon": "airrune",
+      "description": "Inside the Air Altar.",
+      "terms": "runecrafting rc air altar runes"
+    },
+    {
+      "key": "rc-mind-altar",
+      "name": "Mind Altar",
+      "tab": "skilling",
+      "group": "Runecrafting",
+      "tile": [
+        2793,
+        4828,
+        0
+      ],
+      "icon": "mindrune",
+      "description": "Inside the Mind Altar.",
+      "terms": "runecrafting rc mind altar runes"
+    },
+    {
+      "key": "rc-water-altar",
+      "name": "Water Altar",
+      "tab": "skilling",
+      "group": "Runecrafting",
+      "tile": [
+        2720,
+        4831,
+        0
+      ],
+      "icon": "waterrune",
+      "description": "Inside the Water Altar.",
+      "terms": "runecrafting rc water altar runes"
+    },
+    {
+      "key": "rc-earth-altar",
+      "name": "Earth Altar",
+      "tab": "skilling",
+      "group": "Runecrafting",
+      "tile": [
+        2655,
+        4830,
+        0
+      ],
+      "icon": "earthrune",
+      "description": "Inside the Earth Altar.",
+      "terms": "runecrafting rc earth altar runes"
+    },
+    {
+      "key": "rc-fire-altar",
+      "name": "Fire Altar",
+      "tab": "skilling",
+      "group": "Runecrafting",
+      "tile": [
+        2576,
+        4846,
+        0
+      ],
+      "icon": "firerune",
+      "description": "Inside the Fire Altar.",
+      "terms": "runecrafting rc fire altar runes"
+    },
+    {
+      "key": "rc-body-altar",
+      "name": "Body Altar",
+      "tab": "skilling",
+      "group": "Runecrafting",
+      "tile": [
+        2522,
+        4833,
+        0
+      ],
+      "icon": "bodyrune",
+      "description": "Inside the Body Altar.",
+      "terms": "runecrafting rc body altar runes"
+    },
+    {
+      "key": "rc-cosmic-altar",
+      "name": "Cosmic Altar",
+      "tab": "skilling",
+      "group": "Runecrafting",
+      "tile": [
+        2162,
+        4833,
+        0
+      ],
+      "icon": "cosmicrune",
+      "description": "Inside the Cosmic Altar.",
+      "terms": "runecrafting rc cosmic altar runes"
+    },
+    {
+      "key": "rc-chaos-altar",
+      "name": "Chaos Altar",
+      "tab": "skilling",
+      "group": "Runecrafting",
+      "tile": [
+        2281,
+        4837,
+        0
+      ],
+      "icon": "chaosrune",
+      "description": "Inside the Chaos Altar.",
+      "terms": "runecrafting rc chaos altar runes"
+    },
+    {
+      "key": "rc-astral-altar",
+      "name": "Astral Altar",
+      "tab": "skilling",
+      "group": "Runecrafting",
+      "tile": [
+        2156,
+        3864,
+        0
+      ],
+      "icon": "astralrune",
+      "description": "Beside the Astral Altar on Lunar Isle.",
+      "terms": "runecrafting rc astral altar runes"
+    },
+    {
+      "key": "rc-nature-altar",
+      "name": "Nature Altar",
+      "tab": "skilling",
+      "group": "Runecrafting",
+      "tile": [
+        2400,
+        4835,
+        0
+      ],
+      "icon": "naturerune",
+      "description": "Inside the Nature Altar.",
+      "terms": "runecrafting rc nature altar runes"
+    },
+    {
+      "key": "rc-law-altar",
+      "name": "Law Altar",
+      "tab": "skilling",
+      "group": "Runecrafting",
+      "tile": [
+        2464,
+        4818,
+        0
+      ],
+      "icon": "lawrune",
+      "description": "Inside the Law Altar.",
+      "terms": "runecrafting rc law altar runes"
+    },
+    {
+      "key": "rc-death-altar",
+      "name": "Death Altar",
+      "tab": "skilling",
+      "group": "Runecrafting",
+      "tile": [
+        2208,
+        4830,
+        0
+      ],
+      "icon": "deathrune",
+      "description": "Inside the Death Altar.",
+      "terms": "runecrafting rc death altar runes"
+    },
+    {
+      "key": "rc-blood-altar",
+      "name": "Blood Altar",
+      "tab": "skilling",
+      "group": "Runecrafting",
+      "tile": [
+        3239,
+        4832,
+        0
+      ],
+      "icon": "bloodrune",
+      "description": "Inside the Blood Altar under Mort'ton.",
+      "terms": "runecrafting rc blood altar runes"
+    },
+    {
+      "key": "rc-blood-kourend-altar",
+      "name": "True Blood Altar",
+      "tab": "skilling",
+      "group": "Runecrafting",
+      "tile": [
+        1722,
+        3826,
+        0
+      ],
+      "icon": "bloodrune",
+      "description": "Beside the Blood Altar in Arceuus (dark essence).",
+      "terms": "runecrafting rc true blood altar runes"
+    },
+    {
+      "key": "rc-soul-altar",
+      "name": "Soul Altar",
+      "tab": "skilling",
+      "group": "Runecrafting",
+      "tile": [
+        1815,
+        3857,
+        0
+      ],
+      "icon": "soulrune",
+      "description": "Beside the Soul Altar in Arceuus (dark essence).",
+      "terms": "runecrafting rc soul altar runes"
+    },
+    {
+      "key": "rc-wrath-altar",
+      "name": "Wrath Altar",
+      "tab": "skilling",
+      "group": "Runecrafting",
+      "tile": [
+        2335,
+        4826,
+        0
+      ],
+      "icon": "wrathrune",
+      "description": "Inside the Wrath Altar.",
+      "terms": "runecrafting rc wrath altar runes"
+    },
+    {
+      "key": "rc-ourania-altar",
+      "name": "Ourania Altar",
+      "tab": "skilling",
+      "group": "Runecrafting",
+      "tile": [
+        3058,
+        5579,
+        0
+      ],
+      "icon": "lawrune",
+      "description": "Beside the Ourania Altar (ZMI) in the cave under Ourania.",
+      "terms": "runecrafting rc ourania altar runes zmi"
     }
   ]
 }
