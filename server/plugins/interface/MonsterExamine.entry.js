@@ -32,7 +32,11 @@ function examine(api, event) {
   show(api, player, npc, definition);
   event.handled = true;
 }
-function show(api, player, npc, definition, dropNpc = npc) {
+/**
+ * Opens the window on a monster; with `refresh` (the rates switch) only the drop list, its note and
+ * the switch's caption are sent again, so the window, its scroll and the search text stay as they are.
+ */
+function show(api, player, npc, definition, dropNpc = npc, refresh = false) {
   const npcId = definition.getId();
   const query = { player, npc: dropNpc, npcId, source: null };
   api.emitCustomEvent('npc-drops:describe', query);
@@ -42,8 +46,12 @@ function show(api, player, npc, definition, dropNpc = npc) {
   const display = buildDrops(query.source, id => api.core.ItemDefinition.forId(id).getName(), boosts.multiplier);
   const rows = groupRows(display.rows);
   const parts = splitRows(rows);
-  const lines = combatFacts(api.core, player, npc, definition);
   const sender = player.getPacketSender();
+  if (refresh) {
+    sendDrops(api, player, sender, rows, parts, display, boosted);
+    return;
+  }
+  const lines = combatFacts(api.core, player, npc, definition);
   player.setInterfaceId(Layout.GROUP_ID);
   player.setAttribute(CLOSE_ON_INTERFACE_CLOSE_ATTRIBUTE, true);
   sender.sendInterfaceScript(MAINMODAL_BACKGROUND_SCRIPT, [-1, EXPANDED_MODAL_SIZE]);
@@ -60,12 +68,9 @@ function show(api, player, npc, definition, dropNpc = npc) {
   sender.sendString(summary(npc, definition), Layout.uid(Layout.C.SUMMARY));
   sender.sendString(lines.join('<br>'), Layout.uid(Layout.C.FACTS));
   sender.sendString(String(12 + lines.reduce((height, line) => height + 14 * Math.max(1, Math.ceil(plain(line, 1000).length / 31)), 0)), Layout.uid(Layout.C.HEIGHT));
-  const sentRows = parts.reduce((count, rows) => count + rows.length, 0);
-  sender.sendString(`${sentRows < rows.length ? 'List capped. ' : ''}${display.note}`, Layout.uid(Layout.C.NOTE));
   player.getFrameUpdater().clear(Layout.uid(Layout.C.INPUT));
   sender.sendString('', Layout.uid(Layout.C.INPUT));
-  Layout.DATA_COMPONENTS.forEach((component, index) => sender.sendString(JSON.stringify(parts[index] ?? []), Layout.uid(component)));
-  sender.sendString(ratesLabel(api, player, boosted), Layout.uid(Layout.C.RATES_TEXT));
+  sendDrops(api, player, sender, rows, parts, display, boosted);
   viewed.set(player, npcId);
   views.set(player, { npc, definition, dropNpc });
   if (bestiaryAvailable) api.emitCustomEvent('bestiary:view', { player, npcId });
@@ -99,6 +104,13 @@ function navigation(api, event) {
   }
   event.handled = true;
 }
+/** The drop list's rows, its note and the rates switch's caption. */
+function sendDrops(api, player, sender, rows, parts, display, boosted) {
+  const sentRows = parts.reduce((count, part) => count + part.length, 0);
+  sender.sendString(`${sentRows < rows.length ? 'List capped. ' : ''}${display.note}`, Layout.uid(Layout.C.NOTE));
+  Layout.DATA_COMPONENTS.forEach((component, index) => sender.sendString(JSON.stringify(parts[index] ?? []), Layout.uid(component)));
+  sender.sendString(ratesLabel(api, player, boosted), Layout.uid(Layout.C.RATES_TEXT));
+}
 /** The switch's caption: the rates shown, and with boosts the player's drop boost (Grid Master's x8). */
 function ratesLabel(api, player, boosted) {
   if (!boosted) return 'Normal rates';
@@ -113,7 +125,7 @@ function switchRates(api, event) {
   const view = views.get(player);
   if (!view) return;
   if (normalRates.has(player)) normalRates.delete(player); else normalRates.add(player);
-  show(api, player, view.npc, view.definition, view.dropNpc);
+  show(api, player, view.npc, view.definition, view.dropNpc, true);
   event.handled = true;
 }
 function forget({ player }) { lastRequest.delete(player); viewed.delete(player); views.delete(player); }
