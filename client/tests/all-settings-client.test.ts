@@ -33,6 +33,7 @@ assert.equal(fullscreenChange(2, false), "stay", "only 1 enters fullscreen");
 assert.equal(afkLogoutMinutes(0), 5);
 assert.equal(afkLogoutMinutes(15), 15);
 assert.equal(afkLogoutMinutes(7), 5, "a value off the row stays at 5 minutes");
+assert.equal(afkLogoutMinutes(30), 120, "the longest choice lasts 2 hours");
 
 {
     const input = new InputManager();

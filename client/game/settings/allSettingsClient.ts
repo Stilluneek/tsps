@@ -18,7 +18,7 @@ import { refreshPerformancePolicy } from "../performance/PerformancePolicy";
  * (3939), always from the slider's own varc 1292. Only a click on the slider is a choice; it is
  * kept as the Performance draw distance.
  * AFK logout: script 7881 writes device option 23 as 5, 10, 15, 20, 25 or 30 minutes. 0 is the
- * 5 minute default.
+ * 5 minute default. Custom: the 30 minute choice lasts 2 hours (AFK_LOGOUT_LONGEST_MINUTES).
  * Camera zoom needs nothing here: the cache sets the range itself, and varbit 4606 (fov_clamp) is
  * the cutscenes' zoom lock. Scripts 39 (wheel) and 42 (slider) do nothing unless it is 0.
  */
@@ -39,6 +39,8 @@ export const VIEW_DISTANCE_MAX = 90;
 
 export const AFK_LOGOUT_MINUTES = [5, 10, 15, 20, 25, 30] as const;
 export const DEFAULT_AFK_LOGOUT_MINUTES = 5;
+/** Custom: the row's last choice (30) keeps the player logged in for 2 hours instead. */
+export const AFK_LOGOUT_LONGEST_MINUTES = 120;
 
 /** Enum 5926, plus 20 from the mobile Limit framerate row. 999 is Unlimited. */
 const FOREGROUND_FPS_VALUES = new Set([15, 20, 30, 60, 120, 144, 165, 180, 240, 999]);
@@ -141,10 +143,11 @@ export function fullscreenChange(value: number, active: boolean): "enter" | "exi
     return "stay";
 }
 
-/** Idle minutes. Anything outside the row's six choices is the 5 minute default. */
+/** Idle minutes. Anything outside the row's six choices is the 5 minute default; the last is 2 hours. */
 export function afkLogoutMinutes(value: number): number {
     const minutes = value | 0;
-    return (AFK_LOGOUT_MINUTES as readonly number[]).includes(minutes) ? minutes : DEFAULT_AFK_LOGOUT_MINUTES;
+    if (!(AFK_LOGOUT_MINUTES as readonly number[]).includes(minutes)) return DEFAULT_AFK_LOGOUT_MINUTES;
+    return minutes === AFK_LOGOUT_MINUTES[AFK_LOGOUT_MINUTES.length - 1] ? AFK_LOGOUT_LONGEST_MINUTES : minutes;
 }
 
 /** Whether a click on the view distance slider is among the running scripts (outermost first). */
