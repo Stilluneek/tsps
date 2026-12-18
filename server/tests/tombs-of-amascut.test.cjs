@@ -63,6 +63,22 @@ test('reward points: a 5,000 start, room points capped and added on completion, 
   assert.equal(raid.lootPoints(a), 20000 + 400 + 600, 'the 5,000 start is taken off for the loot');
 });
 
+test('ours: a skipped puzzle pays its room points, completion and MVP once per path', () => {
+  const { Raid } = require('../plugins/minigames/toa/RaidState.TombsOfAmascut');
+  const a = { name: 'a' };
+  const members = new Map([[a, { points: 5000, roomPoints: 0, roomScores: [], tallies: {} }]]);
+  const raid = Object.assign(Object.create(Raid.prototype), {
+    players: [a], members, member: (player) => members.get(player), tally() {},
+  });
+  raid.creditSkippedPuzzle('CRONDIS');
+  assert.equal(members.get(a).points, 5000 + 175 + 400 + 300, 'solo: the palm, its completion and the MVP');
+  raid.creditSkippedPuzzle('CRONDIS');
+  assert.equal(members.get(a).points, 5875, 'once a path');
+  raid.creditSkippedPuzzle('HET');
+  assert.equal(members.get(a).points, 5875 + Math.floor(119 * 2.5) + 300);
+  assert.equal(members.get(a).roomPoints, 0);
+});
+
 test('returning from a path lands on free Nexus floor, never inside its doorway', () => {
   const { RegionManager } = require('../dist/game/collision/RegionManager');
   const { Location } = require('../dist/game/model/Location');

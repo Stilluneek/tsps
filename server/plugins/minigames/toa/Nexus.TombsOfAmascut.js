@@ -107,6 +107,7 @@ class NexusRoom extends Raid.Room {
     const go = () => {
       forfeitSupplies(raid, this);
       this.selectPath(path.key);
+      if (Shared.skipsPuzzles()) raid.creditSkippedPuzzle(path.key);
       raid.enterRoom(player, Shared.pathStart(path), { leaderOnly: true });
       raid.setHudPath(player, path.hud);
       raid.broadcast(`${Shared.displayName(player)} has chosen to walk the Path of ${path.name}. Join ${Shared.pronoun(player)}...`, player);
