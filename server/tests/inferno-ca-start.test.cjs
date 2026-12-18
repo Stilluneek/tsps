@@ -25,7 +25,7 @@ test('the start wave follows the best tier unlocked', () => {
   assert.equal(caStart.caStartWave(player(['easy', 'medium', 'hard'])), 33);
   assert.equal(caStart.caStartWave(player(['hard', 'elite'])), 50);
   assert.equal(caStart.caStartWave(player(['hard', 'elite', 'master'])), 63);
-  assert.equal(caStart.caStartWave(player(['hard', 'elite', 'master', 'grandmaster'])), 67);
+  assert.equal(caStart.caStartWave(player(['hard', 'elite', 'master', 'grandmaster'])), 68);
 });
 
 test('the right-click option is sent and labelled only from Hard on', () => {

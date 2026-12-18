@@ -1,6 +1,6 @@
 // Custom: a Combat Achievement reward start for the Inferno. Left-click "Jump-in" starts at wave 1 as
 // usual; the chasm's second option, "CA Reward, Wave X Start", starts later, by the highest Combat
-// Achievement tier unlocked: Hard 33 (the rangers), Elite 50, Master 63 (the last magers), Grandmaster 67 (Jad).
+// Achievement tier unlocked: Hard 33 (the rangers), Elite 50, Master 63 (the last magers), Grandmaster 68 (the triple Jads).
 const entry = require("./Entry.Inferno");
 
 let api;
@@ -10,7 +10,7 @@ const PLACEMENT = [2493, 5124, 0];
 const CA_START_OP = 2;
 // Highest first.
 const CA_START_WAVES = [
-  { tier: "grandmaster", wave: 67 },
+  { tier: "grandmaster", wave: 68 },
   { tier: "master", wave: 63 },
   { tier: "elite", wave: 50 },
   { tier: "hard", wave: 33 },
