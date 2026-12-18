@@ -116,6 +116,9 @@ import { lazyRequire } from "../../util/LazyRequire";
 const CHATBOX_MODAL_TARGET_UID = (162 << 16) | 568;
 const CHATMODAL_UNCLAMP_VARBIT = 10670;
 const MAIN_MODAL_TARGET_UID = (161 << 16) | 16;
+/** toplevel_mainmodal_background (917 -> 2525: varc 172 colour, 173 mode); [-1, -1] is the standard modal. */
+const MAIN_MODAL_BACKGROUND_SCRIPT = 917;
+const MAIN_MODAL_BACKGROUND_DEFAULT = -1;
 /** The gameframe's side button click: selects the tab and runs its setup. */
 const TAB_SWITCH_SCRIPT = 915; // toplevel_sidebutton_switch
 /** PluginManager, loaded on first use (it imports this module, so not at load time). */
@@ -418,6 +421,11 @@ export class PacketSender {
       return this;
     }
 
+    // A modal opened over an expanded one (Monster Examine, the Bestiary: script 917 [-1, -3])
+    // would keep the whole-viewport main modal; a plain one gets the standard 512x334 back.
+    if (this.mainModalBackground !== MAIN_MODAL_BACKGROUND_DEFAULT) {
+      this.sendInterfaceScript(MAIN_MODAL_BACKGROUND_SCRIPT, [-1, MAIN_MODAL_BACKGROUND_DEFAULT]);
+    }
     return this.sendSubInterface(MAIN_MODAL_TARGET_UID, id, 0);
   }
 
@@ -1595,6 +1603,9 @@ export class PacketSender {
     options: Parameters<typeof encodeWidgetOpenSub>[3] = {}
   ): SubInterfaceMount {
     const mount = this.rememberSubInterface(targetUid, groupId, type);
+    for (const script of (options as any)?.postScripts ?? []) {
+      if (script?.scriptId === MAIN_MODAL_BACKGROUND_SCRIPT) this.noteMainModalBackground(script.args ?? []);
+    }
     // A (re)mounted group starts with its cache text, so resend everything written to it.
     this.player.getFrameUpdater().clearGroup(groupId);
     this.player.getSession().sendClientPacket(encodeWidgetOpenSub(targetUid, groupId, type, options));
@@ -1626,6 +1637,14 @@ export class PacketSender {
     const mount: SubInterfaceMount = Object.freeze({ targetUid, groupId, type });
     this.subInterfaceTargets.set(groupId, mount);
     return mount;
+  }
+
+  /** The main modal's background mode last sent (script 917's second argument; -3 expands it to the viewport). */
+  private mainModalBackground = MAIN_MODAL_BACKGROUND_DEFAULT;
+
+  private noteMainModalBackground(args: readonly unknown[]): void {
+    const mode = Number(args[1]);
+    if (Number.isFinite(mode)) this.mainModalBackground = mode;
   }
 
   getSubInterfaceAt(targetUid: number): SubInterfaceMount | undefined {
@@ -1751,6 +1770,7 @@ export class PacketSender {
     varbits?: Record<number, number>,
     inventories?: Record<number, ScriptInventorySnapshot>
   ): this {
+    if (scriptId === MAIN_MODAL_BACKGROUND_SCRIPT) this.noteMainModalBackground(args);
     this.player
       .getSession()
       .sendClientPacket(

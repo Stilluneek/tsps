@@ -388,3 +388,39 @@ test("the oathplate legs line is the transcript's, 1 with no x (Wiki Transcript:
   const legs = Common.data.lockbox.entries.find((row) => row.itemId === 30756);
   assert.equal(legs.message, "You open the forgotten lockbox and find 1 oathplate legs inside!");
 });
+
+test("ours: untradeables a domain death loses go to the Voice too, and its fee can come out of the coins it holds", () => {
+  const Domain = require("../plugins/bosses/yama/Domain.Yama");
+  const inventory = new Map();
+  const player = fakePlayer();
+  player.messages = [];
+  player.sendMessage = (text) => player.messages.push(text);
+  player.getInventory = () => ({
+    getAmount: (id) => inventory.get(id) ?? 0,
+    delete: (id, amount) => inventory.set(id, (inventory.get(id) ?? 0) - amount),
+    contains: (id) => inventory.has(id),
+    getFreeSlots: () => 20,
+    getAddableAmount: (item) => Math.min(item.amount, 2147483647 - (inventory.get(item.id) ?? 0)),
+    add: (item) => inventory.set(item.id, (inventory.get(item.id) ?? 0) + item.amount),
+    refreshItems() {},
+  });
+  const original = Domain.sessionOf;
+  Domain.sessionOf = () => ({});
+  try {
+    hooks.drop({ player, item: { getId: () => 995, getAmount: () => 100_000 }, dropEligible: true, shouldDropItems: true, handled: false });
+    hooks.drop({ player, item: { getId: () => 4151, getAmount: () => 1 }, dropEligible: true, shouldDropItems: true, handled: false });
+    const gloves = { player, item: { getId: () => 7462, getAmount: () => 1, isLostOnDeath: () => false }, dropEligible: false, kept: false, shouldDropItems: true, handled: false };
+    hooks.drop(gloves);
+    assert.equal(gloves.handled, true, "the untradeable gloves stay with the Voice");
+    const kept = { player, item: { getId: () => 11832, getAmount: () => 1 }, dropEligible: false, kept: true, shouldDropItems: true, handled: false };
+    hooks.drop(kept);
+    assert.equal(kept.handled, false, "a kept item is not taken");
+  } finally {
+    Domain.sessionOf = original;
+  }
+  // No coins carried, no bank: the 2,500 fee comes out of the 100,000 held.
+  assert.equal(hooks.npc["Voice of Yama"]["Talk-to"]({ player }), true);
+  assert.equal(inventory.get(995), 97_500);
+  assert.equal(inventory.get(4151), 1);
+  assert.equal(inventory.get(7462), 1);
+});

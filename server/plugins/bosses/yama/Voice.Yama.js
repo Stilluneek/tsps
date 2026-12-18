@@ -13,6 +13,7 @@
  */
 const Common = require("./Common.Yama");
 const Domain = require("./Domain.Yama");
+const Fees = require("../../world/gravestones/Fees.Gravestones");
 
 const COINS = 995;
 const FIRST_TIME = "standard-dialogue-first-time";
@@ -91,7 +92,9 @@ function holdForVoice(event) {
     }
     return;
   }
-  if (!event.dropEligible) return;
+  // Ours: untradeables a death loses go with the rest (as in a gravestone), not to a separate grave whose
+  // fee the coins held here would have to pay.
+  if (event.kept || event.shouldDropItems === false || event.item.isLostOnDeath?.()) return;
   const existing = heldItems(player);
   const held = existing ?? { items: [], paid: false };
   // Yama's discount is fixed at the death, as the grave's is (graveByVoice); a merge keeps the greater multiplier,
@@ -101,7 +104,12 @@ function holdForVoice(event) {
   held.items.push([item.getId(), item.getAmount(), metaOf(item)]);
   // As a gravestone's merge (Grave.Gravestones.js): new items reopen the fee for the whole lot.
   held.paid = false;
-  held.announce = true;
+  // Ours: said as the items go, once a death. The respawn's own line (Domain.respawnByVoice) runs before the
+  // drops, so on its own nothing ever told the player the Voice had their things.
+  const cycle = Common.core.World?.getProcessCycle?.() ?? 0;
+  if (held.toldAt !== cycle) player.sendMessage(`<col=ef1020>${Common.data.retrieval.heldMessage}</col>`);
+  held.toldAt = cycle;
+  held.announce = false;
   player.setAttribute(Common.HELD_ITEMS_ATTRIBUTE, held);
   event.handled = true;
 }
@@ -140,6 +148,35 @@ function voiceSays(player, text) {
   ));
 }
 
+/**
+ * The fee: the coins carried, then as a gravestone takes it (Wiki, Death: "a gravestone can take it directly from
+ * your bank"), the Coffer or the bank. Ours: failing those, out of the coins the Voice holds, so a death with the whole
+ * cash stack can still be reclaimed.
+ */
+function payFee(player, held, fee) {
+  const inventory = player.getInventory();
+  if (inventory.getAmount(COINS) >= fee) {
+    inventory.delete(COINS, fee);
+    return true;
+  }
+  let source = null;
+  try {
+    source = Fees.pay(player, fee);
+  } catch {
+    source = null; // the Gravestones plugin isn't loaded: no Coffer or bank payment
+  }
+  if (source) {
+    player.sendMessage(Fees.paymentMessage(source, fee));
+    return true;
+  }
+  const coins = held.items.find(([id, amount]) => id === COINS && amount >= fee);
+  if (!coins) return false;
+  coins[1] -= fee;
+  if (coins[1] <= 0) held.items.splice(held.items.indexOf(coins), 1);
+  player.sendMessage(`Payment has been taken from the coins the Voice holds: ${fee.toLocaleString("en-GB")} x Coins`);
+  return true;
+}
+
 /** While the Voice holds items, Talk-to is about them: the fee, then everything that fits. */
 function talkToVoice({ player }) {
   const held = heldItems(player);
@@ -148,12 +185,10 @@ function talkToVoice({ player }) {
   if (!held.paid) {
     const fee = Number.isFinite(held.feeMultiplier)
       ? retrievalFee(player, held.items, held.feeMultiplier) : retrievalFee(player, held.items);
-    const inventory = player.getInventory();
-    if (fee > 0 && inventory.getAmount(COINS) < fee) {
+    if (fee > 0 && !payFee(player, held, fee)) {
       voiceSays(player, retrieval.feeLine.replace("[fee]", fee.toLocaleString("en-GB")));
       return true;
     }
-    if (fee > 0) inventory.delete(COINS, fee);
     held.paid = true;
   }
   const { Item } = Common.core;
