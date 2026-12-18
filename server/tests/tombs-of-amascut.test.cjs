@@ -1740,3 +1740,21 @@ test('On a Diet refuses food, all but the corrupted shark (Wiki)', (t) => {
   assert.equal(eats(CacheDefinitions.getObjId('shark')), false);
   assert.equal(eats(CacheDefinitions.getObjId('event_corrupted_shark')), true);
 });
+
+test('ours: with skipPuzzles on, each path starts in its boss room; off, in its puzzle', () => {
+  const Shared = require('../plugins/minigames/toa/Shared.TombsOfAmascut');
+  const previous = Shared.api();
+  const bosses = { APMEKEN: 'APMEKEN_BOSS', SCABARAS: 'SCABARAS_BOSS', HET: 'HET_BOSS', CRONDIS: 'CRONDIS_BOSS' };
+  try {
+    for (const skip of [true, false]) {
+      Shared.bind({ core: previous?.core, getPluginConfig: (key, fallback) => (key === Shared.SKIP_PUZZLES_CONFIG ? skip : fallback) });
+      for (const path of Shared.PATHS) {
+        const start = Shared.pathStart(path);
+        assert.equal(start, skip ? bosses[path.key] : path.first, `${path.name} (skip ${skip})`);
+        assert.ok(skip ? Shared.ROOMS[start].boss : Shared.ROOMS[start].puzzle);
+      }
+    }
+  } finally {
+    if (previous) Shared.bind(previous);
+  }
+});

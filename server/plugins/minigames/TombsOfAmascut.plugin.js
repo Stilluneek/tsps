@@ -8,6 +8,12 @@
 module.exports = {
   name: "TombsOfAmascut",
   description: "Adds the Tombs of Amascut raid: the Jaltevas lobby and party board, the Nexus, four paths with their puzzles and bosses, the Wardens and rewards.",
+  config: {
+    "TombsOfAmascut:skipPuzzles": {
+      type: "boolean", label: "Skip puzzle rooms", default: false,
+      help: "Off as in OSRS. On: walking a path from the Nexus goes straight into its boss room (Kephri, Ba-Ba, Akkha or Zebak), past the puzzle. The puzzles' points and times are not earned.",
+    },
+  },
   members: true,
   register(api) {
     require("./toa/Lobby.TombsOfAmascut")(api);

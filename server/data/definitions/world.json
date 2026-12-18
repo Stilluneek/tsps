@@ -18,6 +18,7 @@
     "RingOfSuffering:eternalRecoils": 2500,
     "EchoBoots:eternalCrystals": 10,
     "Farming:plantTreeSeeds": true,
+    "TombsOfAmascut:skipPuzzles": true,
     "commands:permissions": { "bank": "NONE" }
   },
   "description": "",
