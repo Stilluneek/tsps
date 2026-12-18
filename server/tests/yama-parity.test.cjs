@@ -1153,3 +1153,27 @@ test("a shifted wave reaches a tile a column later, and the wave remembers it", 
   Hazards.wave(fight, "southEast", -1);
   assert.equal(fight.waves[0].shift, -1);
 });
+
+test("ours: prayer penetration (the leagues' passive) lets its share through the Judge's prayers", () => {
+  const CombatType = { MELEE: "melee", RANGED: "ranged", MAGIC: "magic" };
+  Common.core.CombatType = CombatType;
+  const player = { isPlayer: () => true };
+  const fight = { judge: { prayers: "meleeRanged" } };
+  const judge = { __yamaJudge: fight, setHeadIcon() {} };
+  const land = (type, amount) => {
+    const parts = [{ value: amount, getDamage() { return this.value; }, setDamage(v) { this.value = v; } }];
+    Judge._test.judgeHitModify({ npc: judge, hit: { getAttacker: () => player, getCombatType: () => type, getHits: () => parts } });
+    return parts[0].value;
+  };
+  assert.equal(land(CombatType.RANGED, 50), 0, "without it, its prayers stop the hit");
+  Common.api.emitCustomEvent = (name, request) => {
+    if (name === "combat:prayer-penetration" && request.attacker === player) request.penetration = 0.6;
+  };
+  try {
+    assert.equal(land(CombatType.RANGED, 50), 30);
+    assert.equal(land(CombatType.MELEE, 50), 30);
+    assert.equal(land(CombatType.MAGIC, 50), 50, "magic isn't prayed against yet");
+  } finally {
+    delete Common.api.emitCustomEvent;
+  }
+});

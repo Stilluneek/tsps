@@ -292,6 +292,16 @@ function judgeHitRoll(roll) {
   roll.forceMaxHit = true;
 }
 
+/**
+ * The share of a hit that gets through the Judge's prayer: none in OSRS. Ours: a modifier such as
+ * the leagues' Prayer penetration passive answers `combat:prayer-penetration` ({ attacker, target, penetration }).
+ */
+function prayerPenetration(attacker, npc) {
+  const request = { attacker, target: npc, penetration: 0 };
+  Common.api?.emitCustomEvent?.("combat:prayer-penetration", request);
+  return Math.min(1, Math.max(0, Number(request.penetration) || 0));
+}
+
 function judgeHitModify({ npc, hit }) {
   const fight = npc?.__yamaJudge;
   if (!fight?.judge) return;
@@ -303,7 +313,8 @@ function judgeHitModify({ npc, hit }) {
     || (type === CombatType.MELEE && prayers === "meleeRanged")
     || (type === CombatType.MAGIC && prayers === "rangedMagic");
   if (blocked) {
-    for (const part of hit.getHits()) part.setDamage(0);
+    const through = prayerPenetration(hit.getAttacker(), npc);
+    for (const part of hit.getHits()) part.setDamage(Math.floor(part.getDamage() * through));
     hit.updateTotalDamage?.();
   }
   const next = type === CombatType.MAGIC ? "rangedMagic" : type === CombatType.MELEE ? "meleeRanged" : prayers;
@@ -474,4 +485,4 @@ function attachJudge(api) {
   api.onNpcBeforeDeath(onJudgeDeath);
 }
 
-module.exports = { attachJudge, begin, process, cast, catchPlayer, jump, surgeCanAttack, jumpAngle, JUMP_REACH };
+module.exports = { attachJudge, begin, process, cast, catchPlayer, jump, surgeCanAttack, jumpAngle, JUMP_REACH, _test: { judgeHitModify } };
