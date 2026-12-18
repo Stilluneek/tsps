@@ -71,6 +71,7 @@ function startEntry(player) {
   Run.start(player);
   if (!Common.hasItem(player, Common.itemIds.mysticJewel)) Common.give(player, Common.itemIds.mysticJewel, 1);
   Common.spam(player, Common.message("enterMaze"));
+  require("./AutoRun.RoguesDen").begin(player);
 }
 
 function brianVariant({ player, npcId }) {

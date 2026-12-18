@@ -19,5 +19,6 @@ module.exports = {
     require("./roguesden/Interactions.RoguesDen").attach(api);
     require("./roguesden/Puzzles.RoguesDen").attach(api);
     require("./roguesden/Rewards.RoguesDen").attach(api);
+    require("./roguesden/AutoRun.RoguesDen").attach(api);
   },
 };
