@@ -622,7 +622,7 @@ test("at 20 shards' worth of hits the amulet becomes eternal: same proc, no char
     customEvents.get("combat:hit-queued")({ player, target: {}, hit });
     assert.equal(amulet.getId(), ETERNAL);
     assert.equal(amulet.getMetaValue("blood-fury"), undefined);
-    assert.match(player.messages.at(-1), /Amulet of eternal blood fury/);
+    assert.match(player.messages.at(-1), /Amulet of Eternal Blood Fury/);
     damage = 0;
     combatHitResolved({ attacker: player, hit });
     assert.equal(amulet.getId(), ETERNAL, "stays eternal");
@@ -637,8 +637,8 @@ test("at 20 shards' worth of hits the amulet becomes eternal: same proc, no char
     applied(20);
     assert.equal(player.healed, 6, "the proc heals as before");
     player.messages.length = 0;
-    itemActions.get("Amulet of eternal blood fury").Check({ player, item: amulet });
-    assert.deepEqual(player.messages, ["Your Amulet of eternal blood fury needs no charges."]);
+    itemActions.get("Amulet of Eternal Blood Fury").Check({ player, item: amulet });
+    assert.deepEqual(player.messages, ["Your Amulet of Eternal Blood Fury needs no charges."]);
   });
 });
 
@@ -650,7 +650,7 @@ test("Dismantle splits an eternal amulet into an amulet of fury and an Eternal b
   });
   const amulet = new Item(ETERNAL, 1);
   player.inventory.setItem(0, amulet);
-  itemActions.get("Amulet of eternal blood fury").Dismantle({ player, item: amulet });
+  itemActions.get("Amulet of Eternal Blood Fury").Dismantle({ player, item: amulet });
   assert.equal(amulet.getId(), ItemIdentifiers.AMULET_OF_FURY);
   const shard = player.inventory.getItems()[1];
   assert.equal(shard.getId(), 50008);
@@ -662,7 +662,7 @@ test("Dismantle splits an eternal amulet into an amulet of fury and an Eternal b
   Object.assign(full.inventory, { getFreeSlots: () => 0, add() { throw new Error("no room"); } });
   const kept = new Item(ETERNAL, 1);
   full.inventory.setItem(0, kept);
-  itemActions.get("Amulet of eternal blood fury").Dismantle({ player: full, item: kept });
+  itemActions.get("Amulet of Eternal Blood Fury").Dismantle({ player: full, item: kept });
   assert.equal(kept.getId(), ETERNAL, "no room: nothing happens");
   assert.match(full.messages.at(-1), /free inventory space/);
 });
@@ -678,7 +678,7 @@ test("ours: the infusion and the charges held reach the goal together; the hits 
     useShard(player, amulet, shard, "Blood shard>Amulet of blood fury");
     choose(player, 1);
     assert.equal(amulet.getId(), ETERNAL, "eternal as the shard goes in");
-    assert.match(player.messages.at(-1), /Amulet of eternal blood fury/);
+    assert.match(player.messages.at(-1), /Amulet of Eternal Blood Fury/);
     // One that already holds enough turns eternal when checked.
     const held = new Item(ItemIdentifiers.AMULET_OF_BLOOD_FURY, 1, { "blood-fury": { charges: 20000 } });
     itemActions.get("Amulet of blood fury").Check({ player, item: held });

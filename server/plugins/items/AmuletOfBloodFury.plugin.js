@@ -2,7 +2,7 @@
 // Check, the 500-hit countdown and the proc graphic: rsprox captures (docs/blood-fury.md).
 // Ours, after Arclight's Emberlight infusion: with `AmuletOfBloodFury:eternalShards` above 0, every charge the amulet
 // spends is also kept as infusion (it survives the amulet running dry and turning back into a fury), and once that
-// infusion and the charges it holds reach that many shards' worth (10,000 hits a shard) it becomes the Amulet of eternal blood fury (custom item 50007 over 24780),
+// infusion and the charges it holds reach that many shards' worth (10,000 hits a shard) it becomes the Amulet of Eternal Blood Fury (custom item 50007 over 24780),
 // which procs the same and needs no charges. Dismantle splits it into the Amulet of fury and an Eternal blood shard
 // (custom item 50008 over 24777), which makes any amulet of fury eternal again.
 let core;
@@ -95,7 +95,7 @@ function eternalIfInfused(player, item) {
   if (bloodFuryInfusion(item) + bloodFuryCharges(item) < goal) return false;
   makeEternal(item);
   refresh(player);
-  player.sendMessage("<col=7f0000>Your Amulet of blood fury has drunk its fill. It is now an Amulet of eternal blood fury, and needs no more charges.</col>");
+  player.sendMessage("<col=7f0000>Your Amulet of blood fury has drunk its fill. It is now an Amulet of Eternal Blood Fury, and needs no more charges.</col>");
   return true;
 }
 
@@ -366,7 +366,7 @@ function eternalFromShard({ player, usedItem, usedWithItem }) {
   makeEternal(fury);
   refresh(player);
   player.getDialogueManager().startDialogues(new core.DialogueChainBuilder().add(
-    new core.ItemStatementDialogue(0, ETERNAL_BLOOD_FURY_ID, "You set the eternal blood shard into the amulet of fury, making an Amulet of eternal blood fury."),
+    new core.ItemStatementDialogue(0, ETERNAL_BLOOD_FURY_ID, "You set the eternal blood shard into the amulet of fury, making an Amulet of Eternal Blood Fury."),
   ));
 }
 
@@ -377,7 +377,7 @@ function eternalShardOnBloodFury({ player }) {
 function check({ player, item }) {
   if (item.getId() === AMULET_OF_BLOOD_FURY_ID && eternalIfInfused(player, item)) return;
   if (item.getId() === AMULET_OF_BLOOD_FURY_ID) sendChargesMessage(player, item);
-  if (item.getId() === ETERNAL_BLOOD_FURY_ID) player.sendMessage("Your Amulet of eternal blood fury needs no charges.");
+  if (item.getId() === ETERNAL_BLOOD_FURY_ID) player.sendMessage("Your Amulet of Eternal Blood Fury needs no charges.");
 }
 
 function revert({ player, item }) {
@@ -397,12 +397,12 @@ function fillCharges(event) {
 
 module.exports = {
   name: "AmuletOfBloodFury",
-  description: "Amulet of blood fury: made from a Blood shard and amulet of fury, 30,000 charges (or the eternal infusion's goal), heals from damage dealt with its proc graphic, counts down every 500 hits, with Check and Revert; optionally infuses into the Amulet of eternal blood fury.",
+  description: "Amulet of blood fury: made from a Blood shard and amulet of fury, 30,000 charges (or the eternal infusion's goal), heals from damage dealt with its proc graphic, counts down every 500 hits, with Check and Revert; optionally infuses into the Amulet of Eternal Blood Fury.",
   members: true,
   config: {
     [ETERNAL_SHARDS_CONFIG]: {
       type: "number", label: "Eternal blood fury (shards)", default: 0, min: 0, integer: true,
-      help: "0 as in OSRS. Above 0: every charge an Amulet of blood fury spends is kept as infusion (it survives the amulet running dry), and at this many Blood shards' worth (10,000 hits each) the amulet becomes the Amulet of eternal blood fury, which needs no charges.",
+      help: "0 as in OSRS. Above 0: every charge an Amulet of blood fury spends is kept as infusion (it survives the amulet running dry), and at this many Blood shards' worth (10,000 hits each) the amulet becomes the Amulet of Eternal Blood Fury, which needs no charges.",
     },
   },
   register(api) {
@@ -410,7 +410,7 @@ module.exports = {
     api.onItemOnItem("Blood shard", "Amulet of fury", createFromShard, { noted: false });
     api.onItemOnItem("Blood shard", "Amulet of blood fury", chargeFromShard, { noted: false });
     api.onItemAction("Amulet of blood fury", { Check: check, Revert: revert });
-    api.onItemAction("Amulet of eternal blood fury", { Check: check, Dismantle: dismantle });
+    api.onItemAction("Amulet of Eternal Blood Fury", { Check: check, Dismantle: dismantle });
     api.onItemOnItem("Eternal blood shard", "Amulet of fury", eternalFromShard, { noted: false });
     api.onItemOnItem("Eternal blood shard", "Amulet of blood fury", eternalShardOnBloodFury, { noted: false });
     api.onCustomEvent("item:fill-charges", fillCharges);
