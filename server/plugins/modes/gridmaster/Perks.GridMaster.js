@@ -8,11 +8,11 @@
  *  - Spiky Aura: a share of the damage taken is reflected, besides any other recoil
  *  - The Thorns set (the custom grid's Inferno and TzTok-Jad tiles), after Demonic Pacts' Thorns pacts
  *    (modes/leaguepacts Melee), its bonuses by the pieces owned, whichever tiles gave them: one -
- *    with a shield (or a wielded bulwark), a Fire cape or an Infernal cape on, every hitsplat of an
- *    NPC's attack, a 0 too, hits the attacker back for 3; two - plus 1% of the wearer's total
- *    defence bonuses (stab, slash, crush, magic and ranged added up, rounded down); three - a second
- *    hit of half that (rounded down). A worn recoil ring and worn echo boots count one piece each
- *    (data `thorns.worn`). As the pact's, it counts as the wearer's damage and gives
+ *    every hitsplat of an NPC's attack, a 0 too, hits the attacker back for 3; two - plus 1% of the
+ *    wearer's total defence bonuses (stab, slash, crush, magic and ranged added up, rounded down);
+ *    three - a second hit of half that (rounded down). A worn recoil ring and worn echo boots count
+ *    one piece each (data `thorns.worn`), and so does a shield (or a wielded bulwark), a Fire cape or
+ *    an Infernal cape: one piece between them however many are worn (user's choice). As the pact's, it counts as the wearer's damage and gives
  *    melee XP, and a monster immune to recoil or fought off a Slayer task it needs takes none.
  *  - Poison Immunity (the custom grid's Zulrah tile): poison, venom and disease never take (`combat:status-apply`),
  *    nor do the poison, acid and venom floor hazards hurt (its "poison-floor" kind, combat/PoisonFloor).
@@ -130,6 +130,7 @@ function dragonfireImmunity(status) {
 /** Whether the wearer has Thorns' gear on: a shield (or a wielded bulwark), or one of its capes. */
 function wearsThornsGear(player) {
   const { Equipment, ItemDefinition } = Common.core;
+  if (!Equipment || !player?.getEquipment) return false;
   const nameIn = (slot) => {
     const item = player.getEquipment?.()?.get?.(slot);
     return item ? ItemDefinition.forId(item.getId())?.getName?.() ?? null : null;
@@ -166,11 +167,14 @@ function wornThornsPieces(player) {
   return pieces;
 }
 
-/** The Thorns set's pieces: one claimed reward's each, in any order, and one for each piece worn. */
+/**
+ * The Thorns set's pieces: one claimed reward's each, in any order, one for each piece worn, and one
+ * for a shield or Thorns cape (both together still one).
+ */
 function thornsPieces(player) {
   if (!Common.isPlaying(player)) return 0;
   const claimed = Grid.claimedRewards(player).filter((reward) => (reward.relics ?? []).some((relic) => relic.key === "thorns-set")).length;
-  return claimed + wornThornsPieces(player);
+  return claimed + wornThornsPieces(player) + (wearsThornsGear(player) ? 1 : 0);
 }
 
 /** The set's hits for a wearer: 3, + 1% of the total defence bonuses with two pieces, then half that with three. */
@@ -187,7 +191,7 @@ function thornsHits(player) {
 
 /** `combat:hit-resolved`: Thorns, once for each hitsplat of an NPC's attack on the wearer. */
 function thorns({ attacker, target, hit }) {
-  if (!target?.isPlayer?.() || !attacker?.isNpc?.() || thornsPieces(target) < 1 || !wearsThornsGear(target)) return;
+  if (!target?.isPlayer?.() || !attacker?.isNpc?.() || thornsPieces(target) < 1) return;
   const { HitDamage, HitMask, CombatFactory } = Common.core;
   if (!CombatFactory.canReceiveRecoil(attacker)) return;
   const request = { player: target, npc: attacker, refused: false };

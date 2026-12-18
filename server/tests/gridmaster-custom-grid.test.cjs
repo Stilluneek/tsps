@@ -162,7 +162,7 @@ test("the shipped file: Kill Brutus takes Bryophyta's mastery tier, Bryophyta De
   assert.deepEqual(at(26).map((choice) => [choice.name, choice.masteries]), [["+1 All Combat Masteries", [3, 1, 4, 1, 5, 1]]]);
   assert.deepEqual(at(38).map((choice) => [choice.name, choice.relics, choice.objects, choice.icon]), [["Minion", [{ key: "minion", league: 6 }], [28769, 1], 28769]]);
   assert.deepEqual(at(13).map((choice) => [choice.name, choice.relics, choice.icon]), [["Thorns set", [{ key: "thorns-set", league: null }], 21295]]);
-  assert.match(at(13)[0].description, /Infernal cape equipped you gain the Thorns effect/);
+  assert.match(at(13)[0].description, /1 piece: you gain the Thorns effect. A shield, Fire cape or Infernal cape equipped counts as one more piece/);
 });
 
 test("the shipped file: minigame points x5, farming x8, combat XP 1.5x, no end date", () => {

@@ -183,7 +183,7 @@ test("a boss's scripted blow (combat:scripted-hit, Sol Heredit's attacks) is ref
   assert.deepEqual(reflected, [6]);
 });
 
-test("the Thorns set: one piece hits an attacking NPC for 3 per hitsplat, 0s too, with a shield, Fire cape or Infernal cape on; two add 1% of total defence; three a half hit", () => {
+test("the Thorns set: one piece hits an attacking NPC for 3 per hitsplat, 0s too; a shield, Fire cape or Infernal cape is one more piece; two add 1% of total defence; three a half hit", () => {
   const xp = [];
   // Pieces from any tiles, in any order: each claimed reward with the set's key is one.
   let pieces = 1;
@@ -229,33 +229,39 @@ test("the Thorns set: one piece hits an attacking NPC for 3 per hitsplat, 0s too
     const tiles = grid.slots.flat().filter((reward) => (reward.relics ?? []).some((relic) => relic.key === "thorns-set"));
     assert.equal(tiles.length, 2, "the Inferno and TzTok-Jad tiles each give a piece");
     // 21295 Infernal cape, 21285 Infernal max cape, 6570 Fire cape.
-    const one = fight(21295, { defence: [150, 160, 170, 120, 180] });
-    assert.deepEqual(one.map((hit) => hit.damage), [3], "one piece: 3, a 0 hit too, no scaling or second hit");
+    const one = fight(null, { defence: [150, 160, 170, 120, 180] });
+    assert.deepEqual(one.map((hit) => hit.damage), [3], "one piece, nothing worn: 3, a 0 hit too, no scaling or second hit");
     assert.equal(one[0].reflected && one[0].credits, true);
     assert.deepEqual(xp, [["STRENGTH", 12], ["HITPOINTS", 4]]);
-    assert.equal(fight(21295, { splats: 3 }).length, 3, "once per hitsplat");
-    assert.equal(fight(21285).length, 1);
-    assert.equal(fight(6570).length, 1, "a Fire cape counts");
-    assert.equal(fight(null).length, 0, "nothing worn: no Thorns");
+    assert.equal(fight(null, { splats: 3 }).length, 3, "once per hitsplat");
+    // With one piece, the gear makes two: the defence scaling. 780 total defence: 3 + 7 = 10.
+    const def = [150, 160, 170, 120, 180];
+    const two = (cape, extra = {}) => fight(cape, { defence: def, ...extra }).map((hit) => hit.damage);
+    assert.deepEqual(two(21295), [10], "an Infernal cape is a piece");
+    assert.deepEqual(two(21285), [10]);
+    assert.deepEqual(two(6570), [10], "a Fire cape counts");
     // 1201 Rune kiteshield, 12954 Dragon defender (no shield), 21015 Dinh's bulwark (wielded), 4151 Abyssal whip.
-    assert.equal(fight(null, { shield: 1201 }).length, 1, "a shield counts");
-    assert.equal(fight(null, { shield: 12954 }).length, 0, "a defender is no shield");
-    assert.equal(fight(null, { weapon: 21015 }).length, 1, "a bulwark is a two-handed shield");
-    assert.equal(fight(null, { weapon: 4151 }).length, 0);
+    assert.deepEqual(two(null, { shield: 1201 }), [10], "a shield counts");
+    assert.deepEqual(two(6570, { shield: 1201 }), [10], "a cape and a shield together are still one piece");
+    assert.deepEqual(two(null, { shield: 12954 }), [3], "a defender is no shield");
+    assert.deepEqual(two(null, { weapon: 21015 }), [10], "a bulwark is a two-handed shield");
+    assert.deepEqual(two(null, { weapon: 4151 }), [3]);
     assert.equal(fight(21295, { reflectable: false }).length, 0);
     assert.equal(fight(21295, { refused: true }).length, 0);
     assert.equal(fight(21295, { npc: false }).length, 0, "not against players");
 
     // Total defence 150 + 160 + 170 + 120 + 180 = 780: 3 + 7 = 10 with the scaling.
     pieces = 2;
-    assert.deepEqual(fight(21295, { defence: [150, 160, 170, 120, 180] }).map((hit) => hit.damage), [10]);
-    assert.deepEqual(fight(21295, { defence: [-30, -30, -30, -30, -30] }).map((hit) => hit.damage), [3], "negative bonuses never lower it");
+    assert.deepEqual(fight(null, { defence: def }).map((hit) => hit.damage), [10]);
+    assert.deepEqual(fight(null, { defence: [-30, -30, -30, -30, -30] }).map((hit) => hit.damage), [3], "negative bonuses never lower it");
+    assert.deepEqual(fight(21295, { defence: def }).map((hit) => hit.damage), [10, 5], "two pieces and a cape: the whole set");
     pieces = 3;
-    assert.deepEqual(fight(21295, { defence: [150, 160, 170, 120, 180] }).map((hit) => hit.damage), [10, 5], "three pieces: the whole set");
-    assert.equal(fight(21295, { splats: 3 }).length, 6, "both hits once per hitsplat");
-    assert.equal(fight(21295, { splats: 3, hitpoints: 4 }).length, 2, "no more than it has left to take: 3, then 1");
+    assert.deepEqual(fight(null, { defence: def }).map((hit) => hit.damage), [10, 5], "three pieces: the whole set");
+    assert.equal(fight(null, { splats: 3 }).length, 6, "both hits once per hitsplat");
+    assert.equal(fight(null, { splats: 3, hitpoints: 4 }).length, 2, "no more than it has left to take: 3, then 1");
     pieces = 0;
-    assert.equal(fight(21295).length, 0, "no piece, no Thorns");
+    assert.equal(fight(null).length, 0, "no piece, no Thorns");
+    assert.deepEqual(fight(21295).map((hit) => hit.damage), [3], "a cape alone is one piece");
   } finally {
     Grid.claimedRewards = claimedRewards;
   }
