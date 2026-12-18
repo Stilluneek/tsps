@@ -179,3 +179,15 @@ test("a null area hook changes nothing: the base Area answers null for the overr
   const base = new core.Area([]);
   assert.equal(base.npcAggressionOverride(human(at(2734, 2793)), null), null);
 });
+
+test("ours: after Monkey Madness II the island's own data-aggressive monkeys (Monkey Archer 5272) leave a human alone too", (t) => {
+  const archer = core.NpcIdentifiers.MONKEY_ARCHER;
+  mm2Complete = false;
+  const before = hunts(human(at(2788, 2779), { level: 3 }), npc(t, archer, at(2788, 2778)));
+  assert.equal(before, true, "aggressive in its data before MM2");
+  mm2Complete = true;
+  try {
+    assert.equal(hunts(human(at(2788, 2779), { level: 3 }), npc(t, archer, at(2788, 2778))), false, "after MM2");
+    assert.equal(hunts(human(at(2704, 9105)), npc(t, SPIDER, at(2704, 9104))), false, "the dungeon's flipped spider follows its own gate");
+  } finally { mm2Complete = false; }
+});
