@@ -212,7 +212,11 @@ test("each awakened boss sets its own part of the four", () => {
   const player = makePlayer();
   const parts = FILE.tiles.find((entry) => entry.tile === 35).parts;
   const tasks = Common.catalog(Common.GRID_TYPE).tasks.filter((task) => task.tile === 35);
-  assert.deepEqual(parts.map((part) => part.task), ["Duke Sucellus Sleeper", "Leviathan Sleeper", "Vardorvis Sleeper", "Whisperer Sleeper"]);
+  assert.deepEqual(parts.map((part) => part.task), ["Duke Sucellus Sleeper", "Leviathan Sleeper", "Vardorvis Sleeper", "Whispered"]);
+  // Each part is the name its boss awards on an awakened kill, else the part can never fire.
+  const fs = require("node:fs");
+  for (const [task, file] of [["Duke Sucellus Sleeper", "dukesucellus/Fight.DukeSucellus.js"], ["Leviathan Sleeper", "leviathan/Rewards.Leviathan.js"], ["Vardorvis Sleeper", "vardorvis/CombatAchievements.Vardorvis.js"], ["Whispered", "whisperer/Fight.Whisperer.js"]])
+    assert.ok(fs.readFileSync(require.resolve(`../plugins/bosses/${file}`), "utf8").includes(task), `${file} awards ${task}`);
   const Complete = require("../plugins/modes/leaguetasks/Complete.LeagueTasks");
   Complete.complete(player, tasks[2].id);
   Complete.complete(player, tasks[2].id);

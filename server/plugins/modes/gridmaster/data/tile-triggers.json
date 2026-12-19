@@ -71,7 +71,7 @@
     {"tile":32,"action":6807,"name":"Witness the gemstone Crab burrow away","trigger":{"kind":"deed","event":"gemstone-crab:burrowed","count":1}},
     {"tile":33,"action":6788,"name":"Make a Zamorak Brew while wearing Zamorak Monk Robes at the Varrock Chaos Altar","trigger":{"kind":"produce","items":["Zamorak brew"],"count":1,"wearingAll":["Zamorak monk top","Zamorak monk bottom"],"place":"gm-south-east-varrock","near":{"objects":["Chaos altar"],"distance":6}}},
     {"tile":34,"action":6839,"name":"Defeat TzTok-Jad","trigger":{"kind":"kill","npcs":["TzTok-Jad"],"count":1}},
-    {"tile":35,"action":6829,"name":"Defeat all 4 Awakened bosses","parts":[{"kind":"ca-complete","task":"Duke Sucellus Sleeper"},{"kind":"ca-complete","task":"Leviathan Sleeper"},{"kind":"ca-complete","task":"Vardorvis Sleeper"},{"kind":"ca-complete","task":"Whisperer Sleeper"}]},
+    {"tile":35,"action":6829,"name":"Defeat all 4 Awakened bosses","parts":[{"kind":"ca-complete","task":"Duke Sucellus Sleeper"},{"kind":"ca-complete","task":"Leviathan Sleeper"},{"kind":"ca-complete","task":"Vardorvis Sleeper"},{"kind":"ca-complete","task":"Whispered"}]},
     {"tile":36,"action":6820,"name":"Defeat Kalphite Queen","trigger":{"kind":"kill","npcs":["Kalphite Queen"],"count":1}},
     {"tile":37,"action":6850,"name":"Equip a unique item from the God Wars Dungeon","trigger":{"kind":"equip","items":[11826,11828,11830,11802,20368,11832,11834,11836,11804,20370,11838,11785,11806,20372,11787,12795,11789,12796,11824,11889,22978,11791,12902,12904,24144,22296,11808,20374,26235,26374,26382,26384,26386,26233,28254,28256,28258]}},
     {"tile":38,"action":6836,"name":"Open Bryophyta's Chest","trigger":{"kind":"open-chest","chests":["Bryophyta's chest"],"count":1}},
