@@ -257,12 +257,45 @@ function componentIdOf(parent: WidgetNode, parentUid: number): number {
     return typeof own === "number" && own > 0 ? own | 0 : parentUid;
 }
 
-function findNestedDynamicChild(widget: WidgetNode, childIndex: number): WidgetNode | null {
+/**
+ * Each searched widget's nested children by child index (the first in depth-first order, as a
+ * search finds it), kept for one client cycle and until any dynamic children change. Timer scripts
+ * look nested children up many times a cycle: the Grid Master grid's tile glow (script 8187) ran
+ * 80 times a cycle with rewards unclaimed, each walking a tree of 2,000 widgets.
+ */
+const nestedChildIndexes = new WeakMap<WidgetNode, { clock: number; version: number; byIndex: Map<number, WidgetNode> }>();
+
+function findNestedDynamicChild(widget: WidgetNode, childIndex: number, ctx?: HandlerContext): WidgetNode | null {
+    if (!Array.isArray(widget.children)) return null;
+    const version = (ctx?.widgetManager as any)?.dynamicChildrenVersion;
+    if (typeof version !== "number") return searchNestedDynamicChild(widget, childIndex);
+    const clock = getClientClock();
+    let index = nestedChildIndexes.get(widget);
+    if (!index || index.clock !== clock || index.version !== version) {
+        const byIndex = new Map<number, WidgetNode>();
+        indexNestedChildren(widget, byIndex);
+        index = { clock, version, byIndex };
+        nestedChildIndexes.set(widget, index);
+    }
+    return index.byIndex.get(childIndex) ?? null;
+}
+
+function indexNestedChildren(widget: WidgetNode, byIndex: Map<number, WidgetNode>): void {
+    if (!Array.isArray(widget.children)) return;
+    for (const child of widget.children) {
+        if (!child) continue;
+        const index = (child.childIndex ?? -1) | 0;
+        if (!byIndex.has(index)) byIndex.set(index, child);
+        indexNestedChildren(child, byIndex);
+    }
+}
+
+function searchNestedDynamicChild(widget: WidgetNode, childIndex: number): WidgetNode | null {
     if (!Array.isArray(widget.children)) return null;
     for (const child of widget.children) {
         if (!child) continue;
         if (((child.childIndex ?? -1) | 0) === childIndex) return child;
-        const nested = findNestedDynamicChild(child, childIndex);
+        const nested = searchNestedDynamicChild(child, childIndex);
         if (nested) return nested;
     }
     return null;
@@ -326,7 +359,7 @@ function initWidgetQuery(
     }
 
     const anchor =
-        anchorWidget ?? (anchorIndex === -1 ? root : findNestedDynamicChild(root, anchorIndex));
+        anchorWidget ?? (anchorIndex === -1 ? root : findNestedDynamicChild(root, anchorIndex, ctx));
     if (anchor) collect(anchor, mode === 2);
     return query;
 }
@@ -359,7 +392,7 @@ function getWidgetByUidAndChild(
     if (parent.children && childIndex >= 0) {
         const child =
             (parent.children[childIndex] as WidgetNode | null) ??
-            findNestedDynamicChild(parent, childIndex);
+            findNestedDynamicChild(parent, childIndex, ctx);
         if (child) return child;
     }
 
@@ -561,7 +594,7 @@ export function registerWidgetOps(handlers: HandlerMap): void {
             // Direct index lookup - this is how OSRS works
             // Static widgets from cache are at their array index
             // Dynamic widgets created via CC_CREATE also go at their specified index
-            w = parent.children[childIndex] ?? findNestedDynamicChild(parent, childIndex);
+            w = parent.children[childIndex] ?? findNestedDynamicChild(parent, childIndex, ctx);
         }
 
         //  (class28): only update scriptActiveWidget/scriptDotWidget on success.
@@ -3430,7 +3463,7 @@ export function registerWidgetOps(handlers: HandlerMap): void {
         const w =
             slot === -1 || !parent
                 ? parent
-                : (parent.children?.[slot] ?? findNestedDynamicChild(parent, slot));
+                : (parent.children?.[slot] ?? findNestedDynamicChild(parent, slot, ctx));
         if (!w) {
             throw new Error("RuntimeException");
         }

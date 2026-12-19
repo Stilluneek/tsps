@@ -1622,7 +1622,11 @@ export class WidgetManager {
         }
     }
 
+    /** Bumped whenever a widget's dynamic children change: cached lookups of them go stale. */
+    dynamicChildrenVersion = 0;
+
     invalidateDynamicChildrenCache(parent: number | WidgetNode | null | undefined): void {
+        this.dynamicChildrenVersion++;
         const node = typeof parent === "number" ? this.widgetByUid.get(parent | 0) : parent;
         if (node?._dynamicChildren) node._dynamicChildren = undefined;
     }
@@ -1741,6 +1745,7 @@ export class WidgetManager {
      * Unregister all child widgets recursively (for CC_DELETEALL)
      */
     unregisterWidgetTree(widget: WidgetNode): void {
+        this.dynamicChildrenVersion++;
         if (!widget) return;
         this.maybeInvalidateDynamicChildrenCache(widget);
         if (typeof widget.uid === "number") {
