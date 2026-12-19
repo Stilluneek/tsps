@@ -458,7 +458,11 @@ function onSlayerTask(player, names) {
   const query = { player, task: null };
   pluginApi.emitCustomEvent("slayer:current-task", query);
   const task = String(query.task?.name ?? "").toLowerCase();
-  return names.some((name) => task.includes(name));
+  if (names.some((name) => task.includes(name))) return true;
+  // Ours: content that counts every Slayer monster as on task (the Slayer Master relic) passes too.
+  const always = { player, npc: null, npcId: -1, name: names[0] ?? "", onTask: false };
+  pluginApi.emitCustomEvent("slayer:always-on-task", always);
+  return always.onTask === true;
 }
 
 /** A quest the loc needs done (`{ quest: key }`), answered by the quest system. */
