@@ -1854,8 +1854,8 @@ export function registerWidgetOps(handlers: HandlerMap): void {
         if (w) {
             if (w.transparency !== trans) {
                 w.transparency = trans;
-                // repaint only (no layout invalidation).
-                invalidateWidgetRender(ctx, w);
+                // repaint only (no layout invalidation), of the widget's own rect.
+                ctx.widgetManager.invalidateWidgetPaint(w);
             }
         }
     });
@@ -1867,7 +1867,7 @@ export function registerWidgetOps(handlers: HandlerMap): void {
         if (w) {
             if (w.transparency !== trans) {
                 w.transparency = trans;
-                invalidateWidgetRender(ctx, w);
+                ctx.widgetManager.invalidateWidgetPaint(w);
             }
         }
     });

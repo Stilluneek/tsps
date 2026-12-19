@@ -764,6 +764,23 @@ export class WidgetManager {
         // resolves to a tracked root index. Unresolved widgets are ignored here.
     }
 
+    /**
+     * A repaint of one drawn widget alone (its transparency): only its own rect is redrawn, not
+     * its whole root. The Grid Master grid pulses its tiles' glow every client tick (script 8187,
+     * ten tiles); marking the root redrew the whole screen each frame. A widget not drawn yet has
+     * no rect and marks its root as before.
+     */
+    invalidateWidgetPaint(w: WidgetNode | null | undefined): void {
+        if (!w) return;
+        const drawn = w as any;
+        const placed = [drawn._absX, drawn._absY, drawn._absWidth, drawn._absHeight].every((v) => Number.isFinite(Number(v)));
+        if (!placed || (this.childRebuilds.size > 0 && this.isInChildRebuild(w))) {
+            this.invalidateWidgetRender(w);
+            return;
+        }
+        this.preciseDirtyWidgets.add(w);
+    }
+
     invalidateWidgetRect(w: WidgetNode | null | undefined): void {
         if (!w) return;
         this.preciseDirtyWidgets.add(w);
