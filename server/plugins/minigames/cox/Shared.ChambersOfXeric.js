@@ -94,7 +94,7 @@ const VARBIT = {
 };
 
 const VARP = {
-  /** The recruiting board: -1 when your chat-channel has no party, 0 when it has one. */
+  /** The recruiting board: -1 when you have no party, 0 when you have one. */
   BOARD_HAS_PARTY: 1427,
   RAID_STATE: 1431,
   /** raids_playerscore: the points overlay's personal score. */
@@ -261,30 +261,6 @@ function fadeMove(player, action) {
 
 function sound(player, id, delay = 0) {
   player.getPacketSender().sendSound(id, 1, delay);
-}
-
-/** The chat-channel a player is in, from the friends chat plugin (or null). */
-function channelOf(player) {
-  const request = { player, channel: null, ranks: null };
-  api().emitCustomEvent("friends-chat:channel", request);
-  return request.channel ? { ...request.channel, ranks: request.ranks } : null;
-}
-
-/** A chat-channel by its key (its owner's name), or null if no one is in it. */
-function channelByKey(key) {
-  const request = { key, channel: null, ranks: null };
-  api().emitCustomEvent("friends-chat:channel", request);
-  return request.channel ? { ...request.channel, ranks: request.ranks } : null;
-}
-
-function joinChannel(player, owner) {
-  const request = { player, owner, joined: false };
-  api().emitCustomEvent("friends-chat:join", request);
-  return request.joined;
-}
-
-function leaveChannel(player) {
-  api().emitCustomEvent("friends-chat:leave", { player });
 }
 
 /**
@@ -599,7 +575,7 @@ module.exports = {
   OUTSIDE, MOUNT_QUIDAMORTEM, OBJECT, NPC, INTERFACE, VARBIT, VARP, SCRIPT, BOARD_ROWS, MAX_RAIDERS,
   MAX_POINTS, PARTY_SKILLS, ATTR, OVERLAY_UID, MAIN_MODAL_UID, EVENT,
   LAYOUT_POOL, LAYOUT_NAMES, isRaidItem, restoreStats, loc, inBox, onMount, cycle, later, repeat, statement, options, raidNotice, raidMessage, fadeMove, sound,
-  channelOf, channelByKey, joinChannel, leaveChannel, formatTicks, displayName,
+  formatTicks, displayName,
   balanceWalk, crossFire, random, randomOf, shuffle, gfx, graphicAt, areaSound, healSplat, damage, isProtected, projectile, besideFootprint, walkStraight, styleMethod, strike,
   onObjectIds, replaceObject, action, stopAction, level, baseLevel, addXp, has, wielding, give, animate, axeOf, pickaxeOf,
 };

@@ -12,8 +12,8 @@
  *   (Challenge Mode, plane 1), 4 the Olm reached. Each announces "<Floor> level complete!
  *   Duration: mm:ss" and moves the respawn to that floor's start.
  * - The overlay (513) shows total and personal points; the party tab (500) the raiders.
- * - The raid ends when no one left inside can lead it: the leader, or a raider who can kick
- *   from the chat-channel.
+ * - Ours: a leader who leaves hands the raid to another raider inside, so it ends only when
+ *   everyone has left.
  * Wiki:
  * - Deaths are safe. A death costs 40% of the player's points, or 5% of the team's total if
  *   the player had under 5% of it; raid-only items drop where the player died.
@@ -106,6 +106,18 @@ class Room {
   /** Combat points the room can give (5 x its NPCs' hitpoints, an unverified +5%). */
   combatPoints() {
     return 0;
+  }
+
+  /**
+   * Ours: the points the room gives a party that skips it for the Great Olm, as if it were
+   * cleared: its combat points (a room with no cap of its own counts its monsters), and a
+   * puzzle room adds its own.
+   */
+  skipPoints() {
+    const cap = Number(this.pointsCap);
+    if (Number.isFinite(cap) && cap > 0 && cap < Number.MAX_SAFE_INTEGER) return Math.floor(cap);
+    const hitpoints = [...this.npcs].reduce((sum, npc) => sum + (Number(npc.getMaxHitpoints?.()) || 0), 0);
+    return Math.floor(POINTS_PER_DAMAGE * hitpoints * 1.05);
   }
 
   enter() {}
@@ -404,6 +416,35 @@ class Raid {
     this.refreshTabs();
   }
 
+  /**
+   * Ours: the party goes straight to the Great Olm, each room's points shared out among the
+   * raiders as if they had cleared it (Room.skipPoints). Started like any raid first.
+   */
+  skipToOlm() {
+    if (this.stage !== STAGE.STARTED || this.destroyed || !this.map?.olmEntrance) return 0;
+    let total = 0;
+    for (const room of this.rooms) {
+      if (room === this.olmRoom) continue;
+      try {
+        total += Math.max(0, room.skipPoints());
+      } catch (error) {
+        console.warn("[cox] skip points failed", room.key, error);
+      }
+      room.cleanup?.();
+      room.completed = true;
+    }
+    this.skippedToOlm = true;
+    const raiders = [...this.players];
+    const share = raiders.length ? Math.floor(total / raiders.length) : 0;
+    const landing = this.map.landing(this.map.olmEntrance);
+    for (const player of raiders) {
+      this.addPoints(player, share);
+      Shared.raidMessage(player, `Your party skips ahead to the Great Olm, with ${total.toLocaleString()} points for the rooms passed.`);
+      Shared.fadeMove(player, () => player.moveTo(landing));
+    }
+    return total;
+  }
+
   /** What the monsters scale by, fixed when the raid starts (Wiki: the party's highest stats). */
   scalingInputs() {
     const { Skill } = Shared.core();
@@ -553,9 +594,7 @@ class Raid {
       sender.sendClientScript(Shared.SCRIPT.TAB_MEMBER, index,
         `<col=${colour}>${Shared.displayName(member)}</col>|${skills.getCombatLevel()}|${skills.getTotalLevel()}`);
     });
-    const channel = this.party.channel(player);
-    const canKick = channel && channel.rankOf(player) >= channel.kickRank;
-    sender.sendClientScript(Shared.SCRIPT.TAB_KICKABLE, canKick ? this.players.size : 0);
+    sender.sendClientScript(Shared.SCRIPT.TAB_KICKABLE, this.party.isLeader(player) ? this.players.size : 0);
   }
 
   /**
@@ -661,13 +700,9 @@ class Raid {
     else if (!this.hasLeader()) this.destroy("no-leader");
   }
 
-  /** Someone inside can run the raid: the leader, or a raider who can kick from the channel. */
+  /** Someone inside can run the raid: its leader (a leader leaving hands it to a raider inside). */
   hasLeader() {
-    for (const player of this.players) {
-      if (this.party.isLeader(player)) return true;
-      const channel = this.party.channel(player);
-      if (channel && channel.rankOf(player) >= channel.kickRank) return true;
-    }
+    for (const player of this.players) if (this.party.isLeader(player)) return true;
     return false;
   }
 
@@ -681,7 +716,7 @@ class Raid {
     raids.delete(this);
     if (this.party.raid === this) this.party.raid = null;
     for (const player of [...this.players]) {
-      if (reason === "no-leader") player.sendMessage("As there is no one else eligible to kick players from this channel, the raid has been destroyed.");
+      if (reason === "no-leader") player.sendMessage("As there is no one left to lead the party, the raid has been destroyed.");
       this.removePlayer(player, false);
       Shared.fadeMove(player, () => {
         if (this.map?.contains?.(player.getLocation())) this.map.leave(player, false);

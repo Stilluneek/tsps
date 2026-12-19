@@ -6,8 +6,9 @@
  * Not on the Wiki (to check against a capture):
  * - The board (499) lists up to 40 advertised parties (script 1566 a row: leader, members,
  *   preferred size, combat and total, Challenge Mode, age in ticks); its buttons are Refresh,
- *   Make party and View party. Making a party needs a chat-channel and the rank of Recruit.
- * - The party page (507) lists the channel's members on the mountain (script 1517: name,
+ *   Make party and View party. Ours: Make party makes one at once, with no chat-channel, and
+ *   Join on a party's page puts you in it (Parties.ChambersOfXeric).
+ * - The party page (507) lists the party's members (script 1517: name,
  *   combat, total, kill count, 23 skills), then its header (script 1524: title, your state -
  *   0 outsider, 1 member, 2 leader - advertised, adverts left).
  * - rsprox captures 820, 843, 3389 and enum 1539: its buttons are Join/Leave, Advertise/Delist,
@@ -16,7 +17,7 @@
  *   generate?" Small, Large or Full). Fifteen adverts are left in every capture (the cache has
  *   raids_daily_adverts); they are taken here as a daily allowance (estimate).
  * - The entrance warns once, then lets a party member in; the raid is built on first entry,
- *   and no one can enter once it has started.
+ *   and no one can enter once it has started. A player with no party gets one of their own.
  */
 
 const Shared = require("./Shared.ChambersOfXeric");
@@ -75,21 +76,7 @@ function readBoard(event) {
 }
 
 function makeParty(player) {
-  const channel = Shared.channelOf(player);
-  if (!channel) {
-    Shared.statement(player, "You must be in a chat-channel to create a party.");
-    return;
-  }
-  const existing = Parties.partyForChannel(channel.key);
-  if (existing) {
-    openParty(player, existing);
-    return;
-  }
-  if (channel.rankOf(player) < channel.ranks.Recruit) {
-    Shared.statement(player, "Only players with the rank of Recruit can create a party.");
-    return;
-  }
-  openParty(player, Parties.create(player, channel));
+  openParty(player, Parties.create(player));
 }
 
 function clickBoardButton(event) {
@@ -121,7 +108,7 @@ function killCount(player, challenge) {
   return Number(player.getAttribute(challenge ? Shared.ATTR.CHALLENGE_KILLS : Shared.ATTR.KILLS)) || 0;
 }
 
-/** The party page, from the viewer's side: who is on the mountain in its channel, and the settings. */
+/** The party page, from the viewer's side: its members, and the settings. */
 function openParty(player, party) {
   const sender = player.getPacketSender();
   const { Skill } = Shared.core();
@@ -129,8 +116,7 @@ function openParty(player, party) {
   sender.sendVarbit(Shared.VARBIT.PARTY_LEADER, party.isLeader(player) ? 1 : 0);
   sender.sendInterface(Shared.INTERFACE.PARTY);
   sender.sendVarbit(Shared.VARBIT.CHALLENGE_MODE, party.challenge ? 1 : 0);
-  const viewerChannel = party.channel(player);
-  const members = party.members().filter((member) => Shared.onMount(member));
+  const members = party.members();
   for (const member of members) {
     const skills = member.getSkillManager();
     const levels = Shared.PARTY_SKILLS.map((name) => skills.getMaxLevel(Skill[name]));
@@ -139,7 +125,7 @@ function openParty(player, party) {
       killCount(member, party.challenge), ...levels, "",
     ].join("|"));
   }
-  const state = !viewerChannel ? 0 : party.isLeader(player) ? 2 : 1;
+  const state = !party.has(player) ? 0 : party.isLeader(player) ? 2 : 1;
   sender.sendClientScript(Shared.SCRIPT.PARTY_HEADER, `Raiding Party of ${party.leader} (${members.length})`,
     state, party.isAdvertised() ? 1 : 0, advertsLeft(player));
   sender.sendInterfaceFlagsRange(uid(Shared.INTERFACE.PARTY, PARTY.BUTTONS), 0, PARTY.LAST_BUTTON, Shared.EVENT.CONTINUE);
@@ -150,10 +136,10 @@ function openParty(player, party) {
     .sendVarbit(Shared.VARBIT.LAYOUT_POOL, party.layout);
 }
 
-/** Refreshes the page for everyone in the channel who has it open. */
-function refreshPartyViewers(party) {
-  for (const member of party.members()) {
-    if (member.getAttribute(ATTR_VIEWING) === party) openParty(member, party);
+/** Refreshes the page for everyone who has it open: its members, and whoever last viewed it. */
+function refreshPartyViewers(party, ...others) {
+  for (const viewer of new Set([...party.members(), ...others])) {
+    if (viewer.getAttribute(ATTR_VIEWING) === party) openParty(viewer, party);
   }
 }
 
@@ -162,11 +148,15 @@ function viewedParty(player) {
   return party && Parties.all().includes(party) ? party : null;
 }
 
-/** The party of the viewer's own channel, for the leader's buttons; null with a reason given. */
+/** The party the viewer leads, for the leader's buttons; null with a reason given. */
 function ownParty(player) {
   const party = Parties.partyOf(player);
   if (!party) {
     Shared.statement(player, "That party is no longer recruiting.");
+    return null;
+  }
+  if (!party.isLeader(player)) {
+    player.sendMessage("Only the party leader can do that.");
     return null;
   }
   return party;
@@ -174,24 +164,31 @@ function ownParty(player) {
 
 function joinOrLeave(player) {
   const party = viewedParty(player);
-  const channel = Shared.channelOf(player);
-  if (party && !channel) {
-    Shared.joinChannel(player, party.channelKey);
-    refreshPartyViewers(party);
+  const own = Parties.partyOf(player);
+  if (own && (!party || party === own)) {
+    Parties.leave(own, player);
+    player.sendMessage("You have left the party.");
+    refreshPartyViewers(own);
+    openBoard(player);
     return;
   }
-  if (party && channel && channel.key !== party.channelKey) {
-    player.sendMessage("You need to leave your clan channel before joining another one.");
-    return;
-  }
-  if (!channel) {
+  if (!party) {
     Shared.statement(player, "That party is no longer recruiting.");
     return;
   }
-  const own = Parties.partyForChannel(channel.key);
-  Shared.leaveChannel(player);
-  if (own) refreshPartyViewers(own);
-  openBoard(player);
+  if (own) {
+    player.sendMessage("You need to leave your current party before joining another one.");
+    return;
+  }
+  if (party.raid && party.raid.stage !== 0) {
+    player.sendMessage("That party has already started its raid.");
+    return;
+  }
+  Parties.join(party, player);
+  for (const member of party.members()) {
+    if (member !== player && Shared.onMount(member)) Shared.raidMessage(member, `${Shared.displayName(player)} has joined the party.`);
+  }
+  refreshPartyViewers(party, player);
 }
 
 function toggleAdvert(player) {
@@ -336,43 +333,22 @@ function enterChambers(event) {
     return true;
   }
   if (!Storage.canEnter(player)) return true;
-  const channel = Shared.channelOf(player);
-  if (!channel) {
-    player.sendMessage("You need to be in a clan chat to do this.");
-    return true;
-  }
-  const party = Parties.partyForChannel(channel.key);
-  if (!party) {
-    player.sendMessage("You need to make a raid party first.");
-    return true;
-  }
+  // No party yet: a party of one, as Make party would make.
+  const party = Parties.partyOf(player) ?? Parties.create(player);
   party.raid ??= new Raid(party);
   if (party.raid.stage !== 0) {
     player.sendMessage("The raid has already been started.");
-    return true;
-  }
-  if (!party.isLeader(player) && !party.raid.players.size && channel.rankOf(player) < channel.ranks.General) {
-    Shared.statement(player, "Only Generals and above may enter the raid before the party leader.");
     return true;
   }
   party.raid.enter(player);
   return true;
 }
 
-// ---------------------------------------------------------------- leaving the channel
+// ---------------------------------------------------------------- logging in
 
-/** A raider who leaves the chat-channel leaves the party (and the raid, if inside it). */
-function leftChannel({ player, channelKey }) {
-  const party = Parties.partyForChannel(channelKey);
-  if (!party) return;
-  if (party.raid?.players.has(player)) {
-    party.raid.leave(player);
-    return;
-  }
-  if (!party.isLeader(player)) return;
-  if (Parties.appointLeader(party, player)) return;
-  if (Shared.onMount(player)) Shared.raidMessage(player, "You are no longer eligible to lead the party.");
-  Parties.disband(party);
+/** A member logging back in is still in their party, as the player they are now. */
+function loggedIn({ player }) {
+  Parties.relink(player);
 }
 
 module.exports = function registerCoxLobby(api) {
@@ -388,7 +364,7 @@ module.exports = function registerCoxLobby(api) {
   api.onInterfaceActionButton(uid(Shared.INTERFACE.RECRUITING_BOARD, BOARD.BUTTONS), clickBoardButton);
   api.onInterfaceActionButton(uid(Shared.INTERFACE.RECRUITING_BOARD, BOARD.ROWS), viewListedParty);
   api.onInterfaceActionButton(uid(Shared.INTERFACE.PARTY, PARTY.BUTTONS), clickPartyButton);
-  api.onCustomEvent("friends-chat:left", leftChannel);
+  api.onPlayerLogin(loggedIn);
 };
 
 module.exports.openBoard = openBoard;
@@ -396,4 +372,4 @@ module.exports.openParty = openParty;
 module.exports.enterChambers = enterChambers;
 module.exports.makeParty = makeParty;
 module.exports.clickPartyButton = clickPartyButton;
-module.exports.leftChannel = leftChannel;
+module.exports.joinOrLeave = joinOrLeave;

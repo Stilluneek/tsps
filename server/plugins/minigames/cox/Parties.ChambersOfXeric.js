@@ -1,14 +1,14 @@
 "use strict";
 
 /**
- * Raiding parties. A party belongs to a chat-channel: whoever makes it leads it, the
- * channel's members on Mount Quidamortem are its raiders, and leaving the channel leaves the
- * party. A party can be advertised on the recruiting board.
+ * Raiding parties. Ours, not live's: a party is made straight from the recruiting board and
+ * holds its own members, with no chat-channel. Whoever makes it leads it; others join it from
+ * the board (an advertised party) and leave it from its page. A leader who leaves hands the
+ * party to another member (a raider inside first), or else disbands it.
  *
- * Not on the Wiki (to check against a capture): one party per chat-channel, made by a Recruit or above; the board lists 40;
- * the preferred size, combat level and skill total are only shown, never enforced; Challenge
- * Mode is a party setting that can't change once the party is inside; a leader leaving hands
- * the party to the highest-ranked raider who can kick, or else disbands it.
+ * Not on the Wiki (to check against a capture): the board lists 40; the preferred size, combat
+ * level and skill total are only shown, never enforced; Challenge Mode is a party setting that
+ * can't change once the party is inside.
  * rsprox captures 820, 843 and 3389: the party also has a scale (a number of players to scale the
  * raid by, 0 for none) and a map layout (Small, Large or Full; Challenge Mode is always Full).
  * The maker's last scale and layout are remembered for their next party.
@@ -19,10 +19,14 @@ const Shared = require("./Shared.ChambersOfXeric");
 const parties = new Map();
 const advertised = [];
 
+const nameOf = (player) => String(player.getUsername()).toLowerCase();
+
 class Party {
-  constructor(leader, channel) {
+  constructor(leader) {
     this.leader = leader.getUsername();
-    this.channelKey = channel.key;
+    this.key = nameOf(leader);
+    /** Members by lowercase name: the player as last seen (a login puts the new one in). */
+    this.roster = new Map([[this.key, leader]]);
     this.created = Shared.cycle();
     this.preferredSize = 0;
     this.preferredCombat = 0;
@@ -42,15 +46,13 @@ class Party {
     return this.leader.toLowerCase() === player.getUsername().toLowerCase();
   }
 
-  /** The party's chat-channel as one of its members is in it, or null if they aren't. */
-  channel(player) {
-    const channel = player ? Shared.channelOf(player) : null;
-    return channel?.key === this.channelKey ? channel : null;
+  has(player) {
+    return !!player && this.roster.has(nameOf(player));
   }
 
-  /** Everyone in the party's chat-channel. */
+  /** The members online. */
   members() {
-    return Shared.channelByKey(this.channelKey)?.members ?? [];
+    return [...this.roster.values()].filter((member) => member.isRegistered?.() !== false);
   }
 
   isAdvertised() {
@@ -64,18 +66,44 @@ class Party {
 }
 
 function partyOf(player) {
-  const channel = Shared.channelOf(player);
-  return channel ? parties.get(channel.key) ?? null : null;
+  if (!player) return null;
+  for (const party of parties.values()) if (party.has(player)) return party;
+  return null;
 }
 
-function partyForChannel(key) {
-  return parties.get(key) ?? null;
+/** A party by its maker's name. */
+function partyByKey(key) {
+  return parties.get(String(key).toLowerCase()) ?? null;
 }
 
-function create(player, channel) {
-  const party = new Party(player, channel);
-  parties.set(channel.key, party);
+/** A new party led by `player`, or the one they are already in. */
+function create(player) {
+  const existing = partyOf(player);
+  if (existing) return existing;
+  const party = new Party(player);
+  parties.set(party.key, party);
   return party;
+}
+
+/** Into the party; false if they are in another one. */
+function join(party, player) {
+  const current = partyOf(player);
+  if (current && current !== party) return false;
+  party.roster.set(nameOf(player), player);
+  return true;
+}
+
+/** Out of the party; a leader's goes to another member, or the party disbands. */
+function leave(party, player) {
+  if (!party.has(player)) return;
+  const leading = party.isLeader(player);
+  party.roster.delete(nameOf(player));
+  if (leading && !appointLeader(party, player)) disband(party);
+}
+
+/** A member logging back in is the one the party knows. */
+function relink(player) {
+  partyOf(player)?.roster.set(nameOf(player), player);
 }
 
 function advertise(party) {
@@ -92,36 +120,25 @@ function delist(party) {
 
 function disband(party) {
   delist(party);
-  if (parties.get(party.channelKey) === party) parties.delete(party.channelKey);
+  if (parties.get(party.key) === party) parties.delete(party.key);
   party.raid?.destroy("disbanded");
   party.raid = null;
 }
 
 /**
- * Hands the party to the best-ranked raider (one who can kick from the channel) when its
- * leader leaves; false if there is none.
+ * Hands the party to another member when its leader leaves: a raider still inside first, else
+ * anyone online in it; false if there is no one.
  */
 function appointLeader(party, leaving) {
-  const raid = party.raid;
-  if (!raid) return false;
-  const candidates = [...raid.players].filter((player) => player !== leaving);
-  let best = null;
-  let bestRank = -Infinity;
-  for (const player of candidates) {
-    const channel = party.channel(player);
-    if (!channel) continue;
-    const rank = channel.rankOf(player);
-    if (rank >= channel.kickRank && rank > bestRank) {
-      best = player;
-      bestRank = rank;
-    }
-  }
+  const raiders = party.raid ? [...party.raid.players] : [];
+  const best = [...raiders, ...party.members()].find((player) => player !== leaving && party.has(player));
   if (!best) return false;
   party.leader = best.getUsername();
-  for (const player of raid.players) {
+  for (const player of party.raid?.players ?? []) {
     Shared.raidMessage(player, player === best ? "You are the new party leader." : `${Shared.displayName(best)} is your new party leader.`);
   }
-  raid.refreshTabs();
+  if (!party.raid) for (const player of party.members()) if (Shared.onMount(player)) Shared.raidMessage(player, player === best ? "You are the new party leader." : `${Shared.displayName(best)} is your new party leader.`);
+  party.raid?.refreshTabs();
   return true;
 }
 
@@ -138,4 +155,4 @@ function clear() {
   advertised.length = 0;
 }
 
-module.exports = { Party, partyOf, partyForChannel, create, advertise, delist, disband, appointLeader, all, listed, clear };
+module.exports = { Party, partyOf, partyByKey, create, join, leave, relink, advertise, delist, disband, appointLeader, all, listed, clear };

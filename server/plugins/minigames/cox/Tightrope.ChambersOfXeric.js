@@ -63,6 +63,11 @@ function counts(raiders) {
 }
 
 class TightropeRoom extends Raid.Room {
+  /** Skipped for the Olm: the barrier opened as well. */
+  skipPoints() {
+    return super.skipPoints() + BARRIER_POINTS;
+  }
+
   constructor(raid, record) {
     super(raid, record);
     this.guards = [];

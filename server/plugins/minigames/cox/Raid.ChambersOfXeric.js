@@ -46,8 +46,10 @@ function startRaid({ player }) {
     return true;
   }
   if (!mayStart(raid, player, true)) return true;
+  // Ours: the third option skips every room for the Great Olm, their points given (RaidState.skipToOlm).
   Shared.options(player, "No-one may join the party after the raid begins.",
     "Begin the raid.", () => beginRaid(raid, player),
+    "Begin the raid and skip to the Great Olm.", () => beginRaid(raid, player, true),
     "Don't begin the raid yet.", () => {});
   return true;
 }
@@ -67,11 +69,12 @@ function mayStart(raid, player, confirms) {
   return false;
 }
 
-function beginRaid(raid, player) {
+function beginRaid(raid, player, toOlm = false) {
   if (raid.stage !== Raid.STAGE.WAITING || !mayStart(raid, player, false)) return;
   raid.start();
   if (raid.stage !== Raid.STAGE.STARTED) return;
   Shared.api().emitCustomEvent("group-pvm:started", { players: [...raid.players], activity: "the Chambers of Xeric" });
+  if (toOlm) raid.skipToOlm();
 }
 
 // ---------------------------------------------------------------- moving around
