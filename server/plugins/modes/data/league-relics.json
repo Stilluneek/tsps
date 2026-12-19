@@ -49,6 +49,7 @@
     "notEnoughPoints": { "text": "You don't have enough League Points to unlock that tier yet.", "source": "ours" },
     "alreadyChosen": { "text": "You have already chosen a relic for that tier.", "source": "ours" },
     "needsBank": { "text": "You need to be in a bank to unlock this relic, as it gives you an item.", "source": "ours" },
+    "prodigyExtra": { "text": "<col=007f00>{amount} x {item} was sent to your {place}.</col>", "source": "ours, as remembered from live (green, '3 x Ruby was sent to your bank'); no capture" },
     "noRoom": { "text": "You need room in your inventory or bank for this relic's items.", "source": "ours" },
     "relicUsage": { "text": "Use ::relic <tier 1-8> <slot 1-3>, or ::relic reset.", "source": "ours" },
     "relicList": { "text": "{league} relics: {relics}", "source": "ours" },
@@ -103,7 +104,6 @@
     "stashUnit": { "text": "{tier} STASH {number} ({x}, {y})", "source": "ours" },
     "noClueStep": { "text": "You haven't read a clue you still carry.", "source": "ours" },
     "clueStepKill": { "text": "The compass can't lead you to something you must kill.", "source": "ours" },
-    "clueStepHidden": { "text": "The compass can't find where this clue's treasure lies.", "source": "ours" },
     "memoriesNothing": { "text": "The crystal has no memory of a teleport to take you back to.", "source": "ours" },
     "memoriesCooling": { "text": "The crystal is still recharging: {minutes} {unit} left.", "source": "ours" },
     "memoriesRub": { "text": "You rub the Crystal of memories and it takes you back to where you last teleported from.", "source": "ours" },
@@ -193,7 +193,8 @@
     },
     "lumberjack": {
       "league": 5, "key": "lumberjack", "tool": "ECHO_AXE", "toolName": "Echo axe", "secondChance": 0.5,
-      "modes": ["burn", "fletch", "off"], "modeText": { "burn": "burn the logs you chop", "fletch": "fletch the logs you chop into arrow shafts", "off": "leave the logs as they are" }
+      "modes": ["burn", "fletch", "both", "off"], "modeText": { "burn": "burn the logs you chop", "fletch": "fletch the logs you chop into arrow shafts", "both": "burn and fletch the logs you chop, banking the arrow shafts", "off": "leave the logs as they are" },
+      "_both": "Ours (Grid Master request): each log is both burnt and fletched, for both skills' XP, with only the shafts banked."
     },
     "animalWrangler": {
       "league": 5, "key": "animal-wrangler", "tool": "ECHO_HARPOON", "toolName": "Echo harpoon", "harpoonBonus": 135, "secondChance": 0.5, "cookChance": 0.5, "ticksFaster": 1,
@@ -208,7 +209,15 @@
       "batch": {
         "SMITHING": ["smelt", "smith", "cannonballs"], "FLETCHING": ["logs", "shields", "stringing", "chisel", "boltTips"], "HERBLORE": ["clean", "mix"], "COOKING": ["cook", "wine"],
         "CRAFTING": ["leather", "jewellery", "battlestaves", "pottery", "gems", "glassblowing", "spinning"]
-      }
+      },
+      "_gridMaster": "Grid Master's Production Prodigy (Wiki 'Production Prodigy', the Grid Master unlock) adds headless arrows, arrows, bolts, darts and javelins, capped at 10x the regular amount per action. Grid Master characters take league 5's effects (Common.GRID_EFFECT_LEAGUE).",
+      "leagueBatch": { "5": {
+        "batch": {
+          "SMITHING": ["smelt", "smith", "cannonballs"], "FLETCHING": ["logs", "shields", "stringing", "chisel", "boltTips", "arrows", "bolts", "tipped", "darts", "javelins"], "HERBLORE": ["clean", "mix"], "COOKING": ["cook", "wine"],
+          "CRAFTING": ["leather", "jewellery", "battlestaves", "pottery", "gems", "glassblowing", "spinning"]
+        },
+        "capped": { "arrows": 10, "bolts": 10, "tipped": 10, "darts": 10, "javelins": 10 }
+      } }
     },
     "productionMaster": {
       "league": [2, 5], "key": "production-master", "maxActions": 28,
@@ -306,7 +315,7 @@
       "_comment": "Wiki 'Crystal of Echoes' (past appearances: Trailblazer Reloaded) and 'Trailblazer Reloaded League/Relics' tier 3: handed out with the tier 3 relic, whichever is chosen, it teleports back to where the player last teleported from (not from an instance), with a 6 minute cooldown less 1 minute for every 300 total levels (none at 1,800). Custom item 50006 over the Crystal of Echoes; the lines and Teleport-back as its only option are ours."
     },
     "totalRecall": { "league": 5, "key": "total-recall", "toolName": "Crystal of Echoes" },
-    "grimoire": { "league": [5, 6], "key": "grimoire", "_prayersLeagues": "Demonic Pacts' Grimoire also unlocks every prayer (Wiki, cache text): `prayer:unlocks-bypass`.", "prayersLeagues": [6], "_arceuusLeagues": "Demonic Pacts' Grimoire (struct 1132) also opens the Arceuus book without Tyss: the cache proc arceuus_spellbook_unlocked checks league_relic_active for it.", "arceuusLeagues": [6] },
+    "grimoire": { "league": [5, 6], "key": "grimoire", "_prayersLeagues": "Demonic Pacts' Grimoire also unlocks every prayer (Wiki, cache text): `prayer:unlocks-bypass`.", "prayersLeagues": [6], "_gridPrayers": "Grid Master's Grimoire (Wiki: Grimoire (Grid Master)) gives every prayer too, Deadeye, Mystic Vigour and Zeal (ours) among them.", "gridPrayers": true, "_arceuusLeagues": "Demonic Pacts' Grimoire (struct 1132) also opens the Arceuus book without Tyss: the cache proc arceuus_spellbook_unlocked checks league_relic_active for it.", "arceuusLeagues": [6] },
     "bankHeist": { "league": [5, 6], "key": "bank-heist", "toolName": "Banker's briefcase", "lastVarp": "league_bank_heist_last_destination" },
     "reloaded": { "league": [5, 6], "key": "reloaded", "tiers": [0, 1, 2], "_leagueTiers": "Demonic Pacts' Reloaded is tier 7: any relic of tiers 1-6 (cache, Wiki).", "leagueTiers": { "6": [0, 1, 2, 3, 4, 5] } },
     "_demonicPactsComment": "Demonic Pacts (league 6) relics (docs/leagues.md): the catalog is the cache's (struct 6436), so each relic's key is its cache name slugged; its item is the relic struct's param 2049 and is handed out in a bank or near the Leagues Tutor (237/01102). Numbers are the Wiki's and the cache's relic text unless marked ours.",
@@ -787,7 +796,7 @@
           "relics": [
             { "key": "corner-cutter", "name": "Corner Cutter", "icon": 6, "description": "- Agility actions always succeed, courses count twice with 25% bonus XP, and marks of grace come with 10,000 coins.<br><br>- Grants Sage's greaves, which give Agility XP while you run.", "grants": [50002] },
             { "key": "friendly-forager", "name": "Friendly Forager", "icon": 7, "description": "- Grants the forager's pouch: gathering may find a grimy herb within your Herblore level + 25.<br><br>- Secondary ingredients have a 90% chance not to be used, and potions are made with 4 doses.", "grants": ["FORAGERS_POUCH"], "requiresBank": false },
-            { "key": "dodgy-deals", "name": "Dodgy Deals", "icon": 8, "description": "- Pickpocketing hits every matching NPC within 5 tiles, always succeeds, repeats itself and notes the loot.<br><br>- Your coin pouch holds three times as much and stalls never run out.", "grants": [] }
+            { "key": "dodgy-deals", "name": "Dodgy Deals", "icon": 8, "description": "- Pickpocketing hits every matching NPC within 5 tiles, always succeeds, repeats itself and notes the loot.<br><br>- Your coin pouch holds three times as much and stalls never run out.<br><br>- Stall loot is noted, and guards never catch you stealing from a stall.", "grants": [] }
           ]
         },
         {

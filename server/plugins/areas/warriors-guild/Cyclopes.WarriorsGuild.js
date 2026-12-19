@@ -5,6 +5,8 @@
  * Top-floor cyclopes drop the next defender after the best one the player had when they walked
  * in (1/50); basement cyclopes, behind Lorelai's door that a rune defender unlocks, drop the
  * dragon defender (1/100). The guild's cyclopes and animated armour only take melee damage.
+ * With the world setting `WarriorsGuild:autoNextDefender` (off as in OSRS) a top-floor defender's drop
+ * moves the room on to the next tier at once, with no walk out and back in.
  */
 const Guild = require("./Common.WarriorsGuild");
 const Animator = require("./Animator.WarriorsGuild");
@@ -20,6 +22,8 @@ const EARNED_ATTRIBUTE = "warriors-guild:defender";
 const LORELAI_ATTRIBUTE = "warriors-guild:basement-unlocked";
 /** The room a player is inside and its clock, kept current so any save (autosave, shutdown, logout) can resume it ({} when outside). */
 const ROOM_ATTRIBUTE = "warriors-guild:room";
+/** World setting: a dropped defender moves the top room on to the next one (off as in OSRS). */
+const AUTO_NEXT_CONFIG = "WarriorsGuild:autoNextDefender";
 
 /** Kamfreena's double door on the top floor (west edge of x 2847) and her lobby beside it. */
 const TOP_DOORS = { x: 2847, ys: [3540, 3541], z: 2 };
@@ -352,7 +356,12 @@ function dropDefenders({ player, npc, npcId, drops }) {
   if (!state || state.room !== (top ? "top" : "basement") || npc.getLocation().getZ() !== player.getLocation().getZ()) return;
   const Items = Guild.core.ItemIdentifiers;
   const defender = top ? DEFENDERS[state.tier] : Items.DRAGON_DEFENDER;
-  if (Guild.random(1, top ? DEFENDER_CHANCE : DRAGON_DEFENDER_CHANCE) <= defenderBoost(player, defender)) drops.push({ itemId: defender, amount: 1 });
+  if (Guild.random(1, top ? DEFENDER_CHANCE : DRAGON_DEFENDER_CHANCE) > defenderBoost(player, defender)) return;
+  drops.push({ itemId: defender, amount: 1 });
+  if (top && state.tier < METALS.length - 1 && api.getPluginConfig?.(AUTO_NEXT_CONFIG, false) === true) {
+    state.tier += 1;
+    writeRoom(player, state);
+  }
 }
 
 /**
@@ -393,3 +402,5 @@ module.exports = function attachCyclopes(pluginApi) {
   api.onCustomEvent("npc-drops:roll", dropDefenders);
   api.onNpcHitModify(meleeOnly);
 };
+
+module.exports.AUTO_NEXT_CONFIG = AUTO_NEXT_CONFIG;

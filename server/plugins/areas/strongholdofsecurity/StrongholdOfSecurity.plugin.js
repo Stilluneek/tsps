@@ -14,6 +14,12 @@ const Travel = require("./Travel.StrongholdOfSecurity");
 module.exports = {
   name: "StrongholdOfSecurity",
   description: "Stronghold of Security: its doors and security questions, ladders, ropes, portals, reward rooms, the dead explorer, the Stronghold notes and the skull sceptre.",
+  config: {
+    "StrongholdOfSecurity:portalsOpen": {
+      type: "boolean", label: "Stronghold portals always open", default: false,
+      help: "Off as in OSRS (a floor's portal opens once its reward is claimed, or at combat 26, 51 and 76 on floors 1-3). On: every portal leads to its treasure room at once.",
+    },
+  },
   register(api) {
     Doors.bind(api);
     Explorer.bind(api);

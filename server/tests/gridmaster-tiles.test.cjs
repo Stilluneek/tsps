@@ -102,11 +102,13 @@ test("a main character's deeds complete nothing", () => {
   assert.deepEqual(done(player), []);
 });
 
-test("skilling deeds: maple logs, gold ore, a fruit tree, a magic totem, Tempoross", () => {
+test("skilling deeds: maple logs, gold ore, a tree planted, a magic totem, Tempoross", () => {
   const player = makePlayer();
   emit("woodcutting:success", { player, logId: objId("maple_logs") ?? 1517, logAmount: 1 });
   emit("mining:success", { player, itemId: 444 });
   emit("farming:check-health", { player, type: "FRUIT_TREE", cropType: "FRUIT_TREE", crop: "APPLE" });
+  assert.deepEqual(done(player), [17, 31], "checking a grown fruit tree no longer counts");
+  emit("farming:planted", { player, crop: "APPLE", seedId: 0, patch: { type: "FRUIT_TREE" } });
   emit("vale-totems:decorated", { player, wood: "yew" });
   assert.deepEqual(done(player), [17, 31, 39]);
   emit("vale-totems:decorated", { player, wood: "magic" });
@@ -149,13 +151,34 @@ test("a boss's rare drop or reward completes its tile", () => {
   assert.ok(!done(player).includes(28));
 });
 
-test("Vorkath's tile: a draconic visage only from Vorkath", () => {
+test("Vorkath's and the King Black Dragon's tiles: a kill, not a rare drop", () => {
   const player = makePlayer();
-  emit("npc-drops:roll", { player, npcId: 239, drops: [{ itemId: 11286, amount: 1 }] }); // King Black Dragon
-  emit("collection-log:obtain", { player, itemId: 11286, amount: 1 });
-  assert.deepEqual(done(player), []);
+  const kill = (name) => {
+    for (const death of hooks.get("onNpcDeath") ?? []) death({ killer: player, npcId: 0, npc: { getDefinition: () => ({ getName: () => name }) }, damagers: [player] });
+  };
   emit("npc-drops:roll", { player, npcId: 8061, drops: [{ itemId: 11286, amount: 1 }] });
+  assert.deepEqual(done(player), [], "a draconic visage alone no longer does it");
+  kill("The Hueycoatl");
+  assert.deepEqual(done(player), []);
+  kill("Vorkath");
   assert.deepEqual(done(player), [28]);
+  kill("King Black Dragon");
+  assert.deepEqual(done(player), [9, 28]);
+});
+
+test("the tree tile: any tree planted, in any tree patch, not grown or checked", () => {
+  const player = makePlayer();
+  const plant = (type, crop) => emit("farming:planted", { player, crop, seedId: 0, patch: { type } });
+  plant("HERB", "RANARR");
+  plant("ALLOTMENT", "POTATO");
+  assert.ok(!done(player).includes(39), "not a herb or an allotment");
+  plant("HARDWOOD_TREE", "TEAK");
+  assert.ok(done(player).includes(39), "a teak in a hardwood patch");
+  for (const [type, crop] of [["TREE", "OAK"], ["FRUIT_TREE", "APPLE"], ["CALQUAT", "CALQUAT"]]) {
+    const other = makePlayer();
+    emit("farming:planted", { player: other, crop, seedId: 0, patch: { type } });
+    assert.ok(done(other).includes(39), type);
+  }
 });
 
 test("the Doom needs depth 8, and the Inferno 30 minutes or less", () => {
@@ -179,7 +202,9 @@ test("deeds the content announces: gnomeball, the gemstone crab, the throne, a m
   assert.deepEqual(done(player), [23, 32]);
   emit("construction:furniture-built", { player, key: "DEMONIC_THRONE" });
   emit("construction:item-stored", { player, hotspot: "CAPE_RACK", itemId: 9808 }); // the trimmed Woodcutting cape, "Woodcut. cape(t)"
-  emit("hunter:barehand-caught", { player, name: "moonlight moth" });
+  emit("hunter:barehand-caught", { player, name: "moonlight moth" }); // the custom grid takes a sunlight moth only
+  assert.deepEqual(done(player), [23, 32, 43, 44]);
+  emit("hunter:barehand-caught", { player, name: "sunlight moth" });
   assert.deepEqual(done(player), [23, 29, 32, 43, 44]);
 });
 
@@ -187,7 +212,11 @@ test("each awakened boss sets its own part of the four", () => {
   const player = makePlayer();
   const parts = FILE.tiles.find((entry) => entry.tile === 35).parts;
   const tasks = Common.catalog(Common.GRID_TYPE).tasks.filter((task) => task.tile === 35);
-  assert.deepEqual(parts.map((part) => part.task), ["Duke Sucellus Sleeper", "Leviathan Sleeper", "Vardorvis Sleeper", "Whisperer Sleeper"]);
+  assert.deepEqual(parts.map((part) => part.task), ["Duke Sucellus Sleeper", "Leviathan Sleeper", "Vardorvis Sleeper", "Whispered"]);
+  // Each part is the name its boss awards on an awakened kill, else the part can never fire.
+  const fs = require("node:fs");
+  for (const [task, file] of [["Duke Sucellus Sleeper", "dukesucellus/Fight.DukeSucellus.js"], ["Leviathan Sleeper", "leviathan/Rewards.Leviathan.js"], ["Vardorvis Sleeper", "vardorvis/CombatAchievements.Vardorvis.js"], ["Whispered", "whisperer/Fight.Whisperer.js"]])
+    assert.ok(fs.readFileSync(require.resolve(`../plugins/bosses/${file}`), "utf8").includes(task), `${file} awards ${task}`);
   const Complete = require("../plugins/modes/leaguetasks/Complete.LeagueTasks");
   Complete.complete(player, tasks[2].id);
   Complete.complete(player, tasks[2].id);
@@ -216,6 +245,18 @@ test("the login checks complete what the character already meets", () => {
   player.getSkillManager = () => manager;
   emit("tasks:login", { player, league: Common.GRID_TYPE });
   assert.ok(done(player).includes(10), "500 total level");
-  assert.ok(!done(player).includes(46), "not 1,500");
+  assert.ok(!done(player).includes(46), "not 1,250");
   assert.ok(done(player).includes(40), "the fury worn");
+  const high = makePlayer();
+  high.getSkillManager = () => ({ ...manager, getMaxLevel: () => 55 }); // 23 skills: 1,265
+  emit("tasks:login", { player: high, league: Common.GRID_TYPE });
+  assert.ok(done(high).includes(46), "1,250 total level");
+});
+
+test("ours: Grid Master's total level tiles count Sailing, as the total level the player sees", () => {
+  const player = makePlayer();
+  // 24 skills at 84: 2,016 with Sailing, 1,932 without.
+  player.getSkillManager = () => ({ getMaxLevel: () => 84, getExperience: () => 0, getCombatLevel: () => 3, getTotalLevel: () => 2016 });
+  emit("tasks:login", { player, league: Common.GRID_TYPE });
+  assert.ok(done(player).includes(7), "2,000 total level");
 });

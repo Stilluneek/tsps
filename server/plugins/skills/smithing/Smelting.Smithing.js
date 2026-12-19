@@ -330,7 +330,8 @@ function fillFurnaceIds() {
 /**
  * "smithing:bar-for-ore": the bar an ore smelts into and its XP, for content that smelts as it mines (a
  * league relic): the furnace recipe whose main ore it is (its first ingredient), so coal, a steel bar's
- * second ingredient, smelts into nothing. An optional outputId selects that bar's recipe.
+ * second ingredient, smelts into nothing. An optional outputId selects that bar's recipe. With the player
+ * given, the XP is what a furnace pays them: goldsmith gauntlets or the Smithing cape count for gold.
  */
 function answerBarForOre(request) {
   const recipe = Data.SMELTING_RECIPES.find((candidate) =>
@@ -338,7 +339,7 @@ function answerBarForOre(request) {
     (request.outputId == null || candidate.barId === request.outputId));
   if (!recipe) return;
   request.barId = recipe.barId;
-  request.xp = recipe.xp;
+  request.xp = request.player && Core.api ? smeltingXp(request.player, recipe) : recipe.xp;
 }
 
 module.exports = function attach(api) {

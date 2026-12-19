@@ -19,6 +19,8 @@
  * - Mosol Rei: the undead he points out (t826-832, t1097-1100) and, after the quest, his way into the
  *   village (Talk-to's Yes t5392-5397, Follow t5430-5433: a box, a fade, the player inside at 2866,2952).
  */
+const PoisonFloor = require("../../combat/PoisonFloor");
+
 module.exports = function attachVillage(api, sv) {
   const { ObstacleRunner, STAGE, MECH, NPC, LOC } = sv;
   const { Graphic, Location, Area, Boundary } = api.core;
@@ -399,6 +401,8 @@ module.exports = function attachVillage(api, sv) {
         for (const player of [viewer, ...(viewer.getLocalPlayers?.() ?? [])]) {
           const at = player.getLocation();
           if (at.getZ() !== z || Math.abs(at.getX() - x) > 1 || Math.abs(at.getY() - y) > 1) continue;
+          // A poisonous mist: content may make the player immune (combat/PoisonFloor).
+          if (PoisonFloor.immune(api.core, player)) continue;
           if (!told.has(player)) {
             told.add(player);
             player.sendMessage(MIST_LINE);

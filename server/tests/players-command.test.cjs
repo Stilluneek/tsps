@@ -5,6 +5,9 @@ const { Server } = require("../dist/Server");
 Server.installProductionPathResolver();
 const PlayerCommands = require("../plugins/commands/PlayerCommands.plugin");
 const { PluginManager } = require("../dist/plugins/PluginManager");
+// OSRS's Wilderness teleport limits; a world may turn them off (Wilderness:teleportLimits).
+PluginManager.getPluginConfig("Wilderness:teleportLimits");
+PluginManager.pluginConfigCache = { ...PluginManager.pluginConfigCache, "Wilderness:teleportLimits": true };
 const core = PluginManager.getCoreApi();
 
 function register(players = [], overrides = {}) {

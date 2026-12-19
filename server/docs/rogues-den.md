@@ -48,6 +48,19 @@ rewards. Plugin: `plugins/minigames/RoguesDen.plugin.js`; data:
 | Cleanup | A disarmed trap is the searching player's own and re-arms when they leave its tile; temporary lobby traps deregister after 30 ticks; nothing from the maze but the reward leaves it. |
 | Mosaic door | Four different tiles lie on the floor: Tile 5568 at 3018,5080 and Tiles 5569 at 3011,5082, 5570 at 3013,5090, 5571 at 3018,5086 (rsprox captures local 1001704 tick 5271). Open on door 7234 opens the cache's roguesden_mosaic (688) modal; clientscript 4119 shows each Select (688:5-8) only while its tile is held. Only Tile 5568 fits (Wiki: Tiles (Rogues' Den)). On its Select, busy (varbit 12393) is set; the next tick sends "A perfect match!", animation 2243 (roguesden_player_enchant_door), the door's loc animation 2205 (rogue_magic_door), the tile is taken, the modal closes and synth 1235 plays; two ticks later busy clears and the player steps from the door tile 3023,5082 to 3024,5082 (local 1001658 ticks 19511-19523, local 1001704 ticks 5300-5311). |
 
+## Custom: auto-run
+
+Ours, not OSRS. Entering the maze starts `roguesden/AutoRun.RoguesDen.js` (`::rogueauto` turns it
+off and on). Whenever the player stands still it looks up their tile in `Route.RoguesDen.js` and
+sends the click they would through their own client dispatch, so every obstacle, drain, trap and
+guard plays by the rules above. 80 Thieving takes the shortcut doors. Flash powder is picked up
+before the last guards (the first guard room is passed without it) and thrown at any guard in range and sight. A tile with no step, or a step
+that fails three times, hands the run back with a message. The route table was planned offline by
+playing every clickable obstacle (and every pendulum/blade stop) from every tile reached, with the
+plugin's own handlers, then keeping each tile's step on the cheapest way (ticks plus drained levels)
+to the last pendulum, walking included; a click whose walk already crossed the obstacle is kept as
+the walk alone. `LANDINGS` records where each step landed for the tests.
+
 ## Known gaps / follow-ups
 
 - The gear door (7232) uses a small chat-menu stand-in rather than the cache's puzzle

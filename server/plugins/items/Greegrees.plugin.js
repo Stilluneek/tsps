@@ -270,9 +270,16 @@ function createGreegreeArea() {
       return false;
     }
 
-    /** "In monkey form, monsters on the island become non-aggressive" (Wiki). */
-    npcAggression(player) {
-      return player.getAttribute(FORM_ATTRIBUTE) ? false : null;
+    /**
+     * "In monkey form, monsters on the island become non-aggressive" (Wiki); so are nearly all of them once Monkey
+     * Madness II is complete (Wiki: Aggressiveness), the island's own data-aggressive ones (Monkey Archers) included.
+     * The dungeons beneath keep theirs.
+     */
+    npcAggression(player, npc) {
+      if (player.getAttribute(FORM_ATTRIBUTE)) return false;
+      const at = npc?.getLocation?.();
+      if (at && within(at, APE_ATOLL) && questComplete(player, "monkey_madness_ii")) return false;
+      return null;
     }
 
     /**

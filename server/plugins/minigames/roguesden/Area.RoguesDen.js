@@ -6,6 +6,7 @@
  */
 const Common = require("./Common.RoguesDen");
 const Run = require("./Run.RoguesDen");
+const AutoRun = require("./AutoRun.RoguesDen");
 
 let AreaClass = null;
 
@@ -34,7 +35,9 @@ function areaClass() {
     process(mobile) {
       if (!mobile.isPlayer?.()) return;
       const player = mobile.getAsPlayer();
-      if (Run.runOf(player)) Run.tick(player);
+      if (!Run.runOf(player)) return;
+      Run.tick(player);
+      AutoRun.tick(player);
     }
 
     postEnter(mobile) {

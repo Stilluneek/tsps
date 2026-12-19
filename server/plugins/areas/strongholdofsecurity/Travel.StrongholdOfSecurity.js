@@ -5,7 +5,8 @@
  *   cws_warning_4, shown by the WarningScreens plugin) - unless the player ticked "Don't ask
  *   me this again" - then the climb animation, and a tick later the next floor;
  * - the portal near each floor's start leads to its treasure room once the floor's reward is
- *   claimed, or (Wiki) from combat level 26, 51 and 76 on floors 1-3;
+ *   claimed, or (Wiki) from combat level 26, 51 and 76 on floors 1-3; with the world setting
+ *   `StrongholdOfSecurity:portalsOpen` (off as in OSRS) every portal opens at once;
  * - a floor's ropes and chains (floor 1's spikey chain, floor 2's ropes, floor 3's goo covered vine)
  *   climb back to the start of their own floor (the Stronghold notes: "All ropes and chains will
  *   take you to the start of the level that you are on."), as floor 4's bone chain does, its two spam
@@ -28,6 +29,8 @@ const Data = require("./Data.StrongholdOfSecurity");
 
 /** cws_warning_4: "Are you sure you want to climb down?" (579). */
 const LADDER_WARNING = 4;
+/** World setting: every floor's portal opens without the floor cleared (off as in OSRS). */
+const PORTALS_OPEN_CONFIG = "StrongholdOfSecurity:portalsOpen";
 const CLIMB = new Animation(828);
 const BONE_CHAIN = 23732;
 const BONE_CHAIN_LINES = [
@@ -147,7 +150,8 @@ function usePortal(event) {
   // Wiki: floors 1-3 also allow the portal at a high enough combat level before the reward is
   // claimed (26, 51, 76), so the first portal opening "right away" at 26+ is intended.
   const highEnough = floor.portalCombat != null && player.getSkillManager().getCombatLevel() >= floor.portalCombat;
-  if (!Data.isClaimed(player, floor) && !highEnough) {
+  const open = pluginApi.getPluginConfig?.(PORTALS_OPEN_CONFIG, false) === true;
+  if (!open && !Data.isClaimed(player, floor) && !highEnough) {
     // Floors 1-3: a player's report on the Wiki (Talk:Portal (Stronghold of Security), revision 14995018).
     player.sendMessage(floor.portalCombat != null
       ? "You are not of sufficient experience to take the shortcut through this level."
@@ -159,4 +163,4 @@ function usePortal(event) {
   return true;
 }
 
-module.exports = { bind, enter, climbDown, climbUp, climbRope, usePortal, descend };
+module.exports = { bind, enter, climbDown, climbUp, climbRope, usePortal, descend, PORTALS_OPEN_CONFIG };

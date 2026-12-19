@@ -1,7 +1,8 @@
 /**
  * Specialist (https://oldschool.runescape.wiki/w/Specialist_(Raging_Echoes_League)), Raging
  * Echoes' tier 8 relic: every special attack costs 20% energy and rolls accuracy twice as high, a
- * special that misses returns 10% energy, and killing any NPC restores 15%.
+ * special that misses returns 10% energy, and killing any NPC restores 15% (a scripted kill too:
+ * `npc:scripted-death`, the Doom's larvae).
  */
 const Common = require("./Common.LeagueRelics");
 
@@ -38,4 +39,6 @@ module.exports = function attach(api) {
   api.registerMagicAttackAccuracyModifier(specialAccuracy);
   api.onPlayerDealtDamage(missRefund);
   api.onNpcDeath(killRestore);
+  // An NPC a boss's script kills without the usual death (the Doom's larvae).
+  api.onCustomEvent("npc:scripted-death", killRestore);
 };

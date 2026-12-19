@@ -684,6 +684,27 @@ test('a deposit gives its 3 ore a tick after the swing and every 3 ticks after, 
   }
 });
 
+test('Endless Harvest: twice the ore, into the inventory, and the deposit never runs out', () => {
+  bindPrep();
+  // The relic's answers (EndlessHarvest.LeagueRelics), for this test only.
+  let relic = true;
+  const stub = PluginManager.createApi('GauntletEndlessHarvestStub');
+  stub.onCustomEvent('gathering:deplete-node', (request) => { if (relic) request.handled = true; });
+  stub.onCustomEvent('gathering:carried-catch', ({ player, itemId, amount }) => { if (relic) player.getInventory().adds(itemId, amount); });
+  const { player, run } = startedRun('Endless', { random: seeded(23) });
+  try {
+    const deposit = placeNode(run, 36064);
+    Resources.gather(run, player, deposit, noShards);
+    ticks(13);
+    assert.equal(player.inventory.getAmount(23877), 10, '5 yields, 2 ore each');
+    assert.equal(nodeAt(run, deposit)?.getId(), 36064, 'the deposit still stands');
+    assert.ok(player.__gauntletGathering, 'still mining');
+  } finally {
+    relic = false;
+    run.end('exit', { fade: false });
+  }
+});
+
 test('phren roots: the area chop sound each bark, and the captured last-bark line and sound', () => {
   bindPrep();
   const { player, run } = startedRun('Chopper', { random: seeded(22) });

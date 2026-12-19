@@ -7,8 +7,10 @@
  * points (`minigame:xp-reward`).
  */
 const Common = require("./Common.GridMaster");
+const Data = require("./Data.GridMaster");
 
-const { rates } = Common.DATA;
+/** The data's rates, with the world's custom grid's (`rates`) over them. */
+const rates = Data.rates(Common.DATA.rates);
 
 /** `farming:growth-rate`: asked once at startup, for the world (a world's own setting still wins). */
 function growthRate(request) {
@@ -40,9 +42,15 @@ function dropBoost(query) {
   query.multiplier = rates.drops;
 }
 
-/** `shop:keep-stock`: a purchase leaves the shop's stock as it was, and a sale adds none. */
+/**
+ * `shop:keep-stock`: a purchase leaves the shop's stock as it was, and a sale adds none. Unlimited: a Buy X
+ * of an item the shop stocks itself buys the whole amount, not just what the shop shows.
+ */
 function keepStock(request) {
-  if (Common.isPlaying(request?.player)) request.keep = true;
+  if (Common.isPlaying(request?.player)) {
+    request.keep = true;
+    request.unlimited = true;
+  }
 }
 
 function refuseXpReward(claim) {

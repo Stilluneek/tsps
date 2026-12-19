@@ -129,7 +129,7 @@ test('only a palm-tree health check in Lletya credits the palm task', () => {
 test('the Ape Atoll teleport landing credits, another landing does not', () => {
   reset();
   const who = player();
-  fire('teleport:landed', { player: who, to: new core.Location(2796, 2798, 0) });
+  fire('teleport:landed', { player: who, to: new core.Location(2796, 2798, 1) });
   assert.deepEqual(tasks(), [T.apeAtollTeleport]);
   reset();
   fire('teleport:landed', { player: who, to: new core.Location(3222, 3218, 0) });

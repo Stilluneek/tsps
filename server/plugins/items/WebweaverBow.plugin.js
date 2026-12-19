@@ -6,6 +6,7 @@ const { PlayerDeathTask } = require("../../src/main/typescript/elvarg/game/task/
 // Uncharge asks on the destroy prompt first; Dismantle on the (u) asks, then splits it into
 // Craw's bow (u) and the Fangs of Venenatis (Wiki: Fangs of Venenatis).
 const { restricted, plainAmount, takePlain, PRESET_TEXT, ETHER_PROMPT, UNCHARGE_SOUND, askFirst } = require("./PoweredStaff");
+const { answerCharges } = require("./ItemCharges");
 
 const CHARGES_META = "webweaver-bow:charges";
 // Set only when addEther takes the activation ether: a charged bow from a shop, spawn or
@@ -207,6 +208,7 @@ module.exports = {
   members: true,
   _test: { CHARGES_META, DEPOSIT_META, ACTIVATION_ETHER, MAX_CHARGES, chargesOf, addEther, chargeWithEther, uncharge, dismantle, checkAmmo, decrementAmmo, boost, damageBoost, addToSlayerBonus, deathItemDrop },
   register(pluginApi) {
+    answerCharges(pluginApi, isBow, chargesOf);
     api = pluginApi;
     core = pluginApi.core;
     pluginApi.onItemOnItem(chargeWithEther, { noted: false });

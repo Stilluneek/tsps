@@ -1,7 +1,9 @@
 /**
  * Lvl-1 to Lvl-7 Enchant on jewellery (docs/jewellery.md). One cast enchants the first
  * piece of that jewellery in the inventory, in its own slot, then repeats every 7 ticks while
- * more of it is carried (Wiki); a cast clicked during the 3-tick delay waits for it.
+ * more of it is carried (Wiki); a cast clicked during the 3-tick delay waits for it. Ours: a
+ * cast on noted jewellery enchants one from the stack into noted results, and repeats while the
+ * stack lasts.
  */
 const { pauseForLevelUp, actionInterval } = require("./SkillActions");
 
@@ -37,9 +39,28 @@ function resolveRecipe(player, spell, itemId) {
   return recipe;
 }
 
-/** One cast on the first `itemId` in the inventory; false when nothing was enchanted. */
+/** The unnoted id of `itemId` (ours: enchanting works on noted jewellery too). */
+function unnoted(itemId) {
+  const definition = core.ItemDefinition.forId(itemId);
+  return definition?.isNoted?.() ? definition.unNote() : itemId;
+}
+
+/** The noted form of `itemId`, or -1 when it has none. */
+function notedForm(itemId) {
+  const definition = core.ItemDefinition.forId(itemId);
+  const note = definition?.getNoteId?.() ?? -1;
+  return note >= 0 && core.ItemDefinition.forId(note)?.isNoted?.() ? note : -1;
+}
+
+/**
+ * One cast on the first `itemId` in the inventory; false when nothing was enchanted. Ours: on a
+ * noted stack it takes the pieces from the stack and gives the enchanted jewellery noted (or
+ * unnoted into free slots when it has no noted form).
+ */
 function enchant(player, spell, itemId) {
-  const recipe = resolveRecipe(player, spell, itemId);
+  const baseId = unnoted(itemId);
+  const noted = baseId !== itemId;
+  const recipe = resolveRecipe(player, spell, baseId);
   if (recipe.declined) {
     if (recipe.message) player.sendMessage(recipe.message);
     return false;
@@ -47,23 +68,40 @@ function enchant(player, spell, itemId) {
   if (recipe.resultId === undefined) return false;
   const inventory = player.getInventory();
   const slot = inventory.getItems().findIndex((item) => item?.getId() === itemId);
-  if (slot < 0 || !spell.canCast(player, true)) return false;
-  const look = spell.looks.get(itemId) ?? spell.data;
+  if (slot < 0) return false;
+  const notedResult = noted ? notedForm(recipe.resultId) : -1;
+  if (noted && notedResult < 0 && inventory.getFreeSlots() < 1 && inventory.getAmount(itemId) > 1) {
+    player.sendMessage("You don't have enough inventory space.");
+    return false;
+  }
+  if (!spell.canCast(player, true)) return false;
+  const look = spell.looks.get(baseId) ?? spell.data;
   player.performAnimation(new core.Animation(look.animation));
   player.performGraphic(new core.Graphic(look.graphic, 0, GRAPHIC_HEIGHT));
   player.getPacketSender().sendSound(look.sound);
   // Content may enchant more than one piece a cast ("magic:enchant-pieces", a league fragment), each with its XP.
-  const pieces = { player, spellName: spell.data.name, itemId, pieces: 1 };
+  const pieces = { player, spellName: spell.data.name, itemId: baseId, pieces: 1 };
   pluginApi.emitCustomEvent("magic:enchant-pieces", pieces);
   const count = Math.max(1, Math.min(inventory.getAmount(itemId), pieces.pieces | 0));
-  for (let piece = 0; piece < count; piece++) {
-    const at = piece === 0 ? slot : inventory.getItems().findIndex((item) => item?.getId() === itemId);
-    if (at < 0) break;
-    inventory.setItem(at, new core.Item(recipe.resultId, 1));
-    player.getSkillManager().addExperiences(core.Skill.MAGIC, spell.baseExperience());
+  let done = 0;
+  if (noted) {
+    for (; done < count; done++) {
+      const left = inventory.getAmount(itemId);
+      if (left < 1) break;
+      if (notedResult < 0 && left > 1 && inventory.getFreeSlots() < 1) break;
+      inventory.delete(itemId, 1);
+      inventory.add(new core.Item(notedResult >= 0 ? notedResult : recipe.resultId, 1), false);
+    }
+  } else {
+    for (; done < count; done++) {
+      const at = done === 0 ? slot : inventory.getItems().findIndex((item) => item?.getId() === itemId);
+      if (at < 0) break;
+      inventory.setItem(at, new core.Item(recipe.resultId, 1));
+    }
   }
+  for (let piece = 0; piece < done; piece++) player.getSkillManager().addExperiences(core.Skill.MAGIC, spell.baseExperience());
   inventory.refreshItems();
-  pluginApi.emitCustomEvent("magic:enchanted", { player, spellName: spell.data.name, itemId, productId: recipe.resultId });
+  pluginApi.emitCustomEvent("magic:enchanted", { player, spellName: spell.data.name, itemId: baseId, productId: recipe.resultId });
   pluginApi.emitCustomEvent("magic:enchant-item-cast", recipe);
   if (recipe.message) player.sendMessage(recipe.message);
   return true;
@@ -78,12 +116,18 @@ function ticksUntilCast(player) {
 
 /**
  * Casts again after `wait` ticks, then every REPEAT_TICKS, while the jewellery lasts. Keyed to the
- * player so a walk stops it; a level-up pop-up pauses it, as it does other skilling.
+ * player so a walk stops it (unless "magic:enchant-repeat" makes it persistent); a level-up pop-up
+ * pauses it, as it does other skilling.
  */
 function keepEnchanting(player, spell, itemId, wait) {
   let remaining = wait;
+  // "magic:enchant-repeat" { player, persistent }: content may keep the repeats going through a walk or
+  // an attack, as Golden God does its alchemy (ours: the relic's automatic casting, for enchanting too).
+  const repeat = { player, spellName: spell.data.name, itemId, persistent: false };
+  pluginApi.emitCustomEvent("magic:enchant-repeat", repeat);
+  const key = repeat.persistent ? null : player.getIndex();
   const task = new (class extends core.Task {
-    constructor() { super(1, player.getIndex(), false); }
+    constructor() { super(1, key, false); }
     execute() {
       if (!player.isRegistered() || player.getHitpoints() <= 0) return this.stop();
       if (this.levelUpPaused || --remaining > 0) return;
@@ -118,7 +162,7 @@ function handleSpellOnItem(event) {
   if (!spell) return;
   event.handled = true;
   const { player, itemId, slot } = event;
-  const recipe = resolveRecipe(player, spell, itemId);
+  const recipe = resolveRecipe(player, spell, unnoted(itemId));
   if (recipe.declined) {
     if (recipe.message) player.sendMessage(recipe.message);
     return;

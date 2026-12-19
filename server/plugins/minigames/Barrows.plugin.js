@@ -103,6 +103,8 @@ const MAP_USED_ATTRIBUTE = "his-faithful-servants:crypt-map-studied";
 const WARNINGS_VARBIT = 12434;
 const WARNINGS_ATTRIBUTE = "barrows:warnings-condensed";
 const TUNNEL_PROMPT = "You've found a hidden tunnel, do you want to enter?";
+/** Ours: where the hidden tunnel lands, the tile south of the chest (20973, 2x2 at 3551,9695). */
+const TUNNEL_ARRIVAL = new Location(3551, 9694, 0);
 // His transcripts' warning branches: the Strange Old Man page's conditions and screams, and the
 // His Faithful Servants page's two "If the warnings are ..." directions and its scream.
 const WARNINGS_PAGE_SCREAM = { "Strange Old Man": "AAAAAAAAARRRRRRGGGGGHHHHHHHH?", "His Faithful Servants": "AAAAAAAAARRRRRRGGGGGHHHHHHHH!" };
@@ -492,8 +494,9 @@ function enterTunnel(player, run, brother) {
   if (liveBrother(state)) queueFarewell(state, FAREWELL_MOVE_TICKS);
   cleanupNpcs(player, true);
   player.getPacketSender().sendInterfaceRemoval();
-  const ladder = getTunnelMap().ladders.find((object) => roomAt(new Location(object.x, object.y)) === run.exitRoom);
-  player.moveTo(new Location(ladder.x, ladder.y - 1));
+  // Ours (this world): straight to the front of the chest in the middle room, not the corner room
+  // under the ladder that live drops the player in (TUNNEL_ARRIVAL).
+  player.moveTo(TUNNEL_ARRIVAL.clone());
   syncTunnels(player, run);
 }
 

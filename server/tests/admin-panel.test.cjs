@@ -570,6 +570,12 @@ test("Testing opens only the actor's bank and obeys its command permission", asy
   let opened = 0; f.actor.getBank = () => ({ open() { opened++; f.actor.setInterfaceId(12); } });
   f.select("Open bank"); f.action(0); await f.settle(); assert.equal(opened, 1); assert.equal(f.actor.getInterfaceId(), 12);
   f.open(); f.choose("TargetOne"); f.tab(TAB.TESTING); assert.ok(!f.rows().some(row => row.name === "Open bank"));
+  // A world.json "commands:permissions" rank for bank would outrank the plugin override; test without it.
+  PluginManager.getPluginConfig("commands:permissions");
+  const savedConfig = PluginManager.pluginConfigCache;
+  const { "commands:permissions": _worldPermissions, ...worldConfig } = savedConfig;
+  PluginManager.pluginConfigCache = worldConfig; PluginManager.commandPermissionsCache = null;
+  t.after(() => { PluginManager.pluginConfigCache = savedConfig; PluginManager.commandPermissionsCache = null; });
   PluginManager.setCommandRights("bank", Rights.DEVELOPER);
   t.after(() => PluginManager.setCommandRights("bank", Rights.OWNER));
   f.click(C.SELF_BUTTON); assert.ok(!f.rows().some(row => row.name === "Open bank"));

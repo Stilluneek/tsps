@@ -17,6 +17,8 @@ const { Player } = require("../dist/game/entity/impl/player/Player");
 let hitResolved, core;
 before(async () => {
   await CachePipeline.initialize(require("node:path").resolve(__dirname, ".."));
+  // custom-items.json: the eternal rings.
+  require("../plugins/items/ItemDefinitionLoader.plugin").register({ log() {}, registerContentEndpoint() {}, onPlayerLogin() {} });
   const api = PluginManager.createApi("RingOfSufferingRegression");
   core = api.core;
   const registerHit = api.onCombatHitResolved;
@@ -265,6 +267,8 @@ test("named inventory and worn hooks open settings before changing recoil", () =
   }
   click(3214, 4, "check");
   // rsprox: "Your ring currently has N recoil charges remaining. The recoil effect is currently enabled."
+  // (This world's eternal ring adds an infusion line after it.)
+  if (messages.at(-1).startsWith("Its infusion")) messages.pop();
   assert.equal(messages.pop(), "Your ring currently has 80 recoil charges remaining. The recoil effect is currently enabled.");
   click(3214, 5, "recoil settings");
   const menu = f.player.getDialogueManager().getCurrent();
@@ -277,6 +281,7 @@ test("named inventory and worn hooks open settings before changing recoil", () =
   f.player.getInventory().setItem(0, new core.Item(-1));
   f.player.getEquipment().set(core.Equipment.RING_SLOT, f.ring);
   click(core.Equipment.INVENTORY_INTERFACE_ID, 2, "Check");
+  if (messages.at(-1).startsWith("Its infusion")) messages.pop();
   assert.equal(messages.pop(), "Your ring currently has 80 recoil charges remaining. The recoil effect is currently disabled.");
   click(core.Equipment.INVENTORY_INTERFACE_ID, 3, "Recoil Settings");
   f.player.getDialogueManager().getCurrent().execute(1);
@@ -313,4 +318,47 @@ test("Discard from settings clears only the selected owned ring and preserves pr
     assert.equal(RingOfSuffering._test.charges(other),80);
     assert.equal(other.getId(),charged);
   }
+});
+
+// Ours: this world's RingOfSuffering:eternalRecoils (2,500 in world.json).
+const T = RingOfSuffering._test;
+
+test("2,500 rings of recoil loaded, at once or over time, make the ring eternal; an imbued ring the (i)", () => {
+  for (const [ringId, eternal] of [[ItemIds.RING_OF_SUFFERING, T.ETERNAL_SUFFERING], [ItemIds.RING_OF_SUFFERING_I_, T.ETERNAL_SUFFERING_I]]) {
+    const f = chargingFixture(ringId, true);
+    f.player.getInventory().setItem(1, new core.Item(f.recoilId, 3000));
+    useRecoil(f, false, 1000);
+    assert.equal(T.infusion(f.ring), 1000);
+    T.discharge({ player: f.player, item: f.ring });
+    assert.equal(T.infusion(f.ring), 1000, "discharging keeps the infusion");
+    useRecoil(f, false, 3000);
+    assert.equal(f.ring.getId(), eternal);
+    assert.equal(f.player.getInventory().getAmount(f.recoilId), 500, "only the 1,500 still needed are used");
+    assert.equal(T.charges(f.ring), Infinity);
+  }
+});
+
+test("an eternal ring recoils without spending anything, and dismantles into its ring and an icon piece", () => {
+  const ring = new core.Item(T.ETERNAL_SUFFERING);
+  const player = createPlayer({ ring });
+  const from = attacker();
+  hitResolved({ attacker: { ...from, isNpc: () => true, getAsNpc() { return this; }, getId: () => 1, getSize: () => 1 }, target: player, hit: { getTotalDamage: () => 50 } });
+  assert.equal(from.pending[0]?.getDamage(), 6);
+  assert.equal(ring.getId(), T.ETERNAL_SUFFERING);
+
+  const f = chargingFixture(T.ETERNAL_SUFFERING_I, false);
+  T.dismantle({ player: f.player, item: f.ring });
+  assert.equal(f.ring.getId(), ItemIds.RING_OF_SUFFERING_I_);
+  assert.equal(f.player.getInventory().getAmount(T.ICON_PIECE), 1);
+});
+
+test("the icon piece makes an Emperor ring into the Emperor's Suffering, with its extra stats", () => {
+  const f = chargingFixture(core.ItemIdentifiers.EMPEROR_RING, false);
+  f.player.getInventory().setItem(1, new core.Item(T.ICON_PIECE));
+  T.setIcon({ player: f.player, usedItem: f.player.getInventory().get(1), usedWithItem: f.ring });
+  assert.equal(f.ring.getId(), T.EMPERORS_SUFFERING);
+  assert.equal(f.player.getInventory().getAmount(T.ICON_PIECE), 0);
+  assert.deepEqual(core.ItemDefinition.forId(T.EMPERORS_SUFFERING).getBonuses(), [30, 30, 30, 30, 30, 35, 35, 35, 35, 35, 15, 15, 5, 12]);
+  assert.deepEqual(core.ItemDefinition.forId(T.ETERNAL_SUFFERING).getBonuses().slice(5, 10), [15, 15, 15, 15, 15]);
+  assert.equal(core.ItemDefinition.forId(T.ETERNAL_SUFFERING_I).getBonuses()[13], 6);
 });

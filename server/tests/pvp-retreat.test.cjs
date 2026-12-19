@@ -320,9 +320,9 @@ test('PvP worlds allow a configurable unlevelled range and keep the +15 Wilderne
 
   for (const difference of [8, 25, 0]) {
     module.exports.register(new Proxy({
-      getPluginConfig(key) {
-        assert.equal(key, 'Wilderness:pvpWorldLevelDifference');
-        return difference;
+      getPluginConfig(key, fallback) {
+        // Other Wilderness settings (teleport limits) keep their defaults.
+        return key === 'Wilderness:pvpWorldLevelDifference' ? difference : fallback;
       },
     }, { get: (target, key) => target[key] ?? (() => {}) }));
 

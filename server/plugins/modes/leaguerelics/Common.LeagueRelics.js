@@ -40,6 +40,18 @@ function gridPerks(player) {
   return Array.isArray(query.keys) ? query.keys : null;
 }
 
+/**
+ * The league whose version of relic `key` the player has: the character's league, or the one a
+ * Grid Master custom grid named for that perk (`gridmaster:relic-league`), else null.
+ */
+function relicLeague(player, key) {
+  const own = leagueOf(player);
+  if (own !== null) return own;
+  const query = { player, relic: key, league: null };
+  api.emitCustomEvent("gridmaster:relic-league", query);
+  return query.league;
+}
+
 /** The league whose per-league effect settings apply: the character's, or Grid Master's. */
 function effectLeague(player) {
   return leagueOf(player) ?? (gridPerks(player) ? GRID_EFFECT_LEAGUE : null);
@@ -173,9 +185,12 @@ function effectActive(player, effect) {
   const league = leagueOf(player);
   const keys = [effect.key, ...(effect.aliases ?? [])];
   // A Grid Master perk is its relic's effect, whichever league the effect is listed under.
+  // Where the custom grid names the league's version it gave (Reloaded's Treasure Seeker), only that one.
   if (league === null) {
     const perks = gridPerks(player);
-    return perks !== null && keys.some((key) => perks.includes(key));
+    if (perks === null || !keys.some((key) => perks.includes(key))) return false;
+    const named = relicLeague(player, effect.key);
+    return named === null || named === undefined || [].concat(effect.league).includes(named);
   }
   if (![].concat(effect.league).includes(league)) return false;
   return keys.some((key) => hasRelic(player, key));
@@ -303,7 +318,7 @@ function message(key, values = {}, type = null) {
 }
 
 module.exports = {
-  init, leagueOf, effectLeague, gridPerks, GRID_EFFECT_LEAGUE, catalog, league, relic, chosen, points, highestTier, hasRelic, effectActive, reloadedPick,
+  init, leagueOf, relicLeague, effectLeague, gridPerks, GRID_EFFECT_LEAGUE, catalog, league, relic, chosen, points, highestTier, hasRelic, effectActive, reloadedPick,
   RELOADED_ATTRIBUTE, reloadedTiers, cacheLeague, slug, ids, message, maxHitFor, restoreSpecial, bankHasRoom, bank, noted, multipliable,
   multipliedLoot, isPotion, hasStackableSecondary, batchActions, derivedHit, isBuildingDerivedHit,
   RELICS_ATTRIBUTE, structIds,

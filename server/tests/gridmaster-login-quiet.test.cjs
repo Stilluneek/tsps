@@ -1,4 +1,6 @@
 "use strict";
+// The 2025 grid as the cache has it, without this world's custom-grid.json (gridmaster-custom-grid.test.cjs covers that).
+process.env.GRIDMASTER_CUSTOM_GRID = "off";
 // A new Grid Master character's first login: the auto-completed quests come with their one line and nothing
 // else (rsprox 3275 t0: "We've Auto-completed 30 quests for you!"; no per-quest, music or reward lines).
 const assert = require("node:assert/strict");

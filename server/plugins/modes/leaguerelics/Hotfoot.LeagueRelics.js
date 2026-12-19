@@ -45,14 +45,14 @@ function wearsBoots(player) {
 }
 
 /** The cooked fish or the bar, with its skill and XP; null when the item has none. */
-function processed(skill, itemId) {
+function processed(skill, itemId, player) {
   if (skill === core.Skill.FISHING) {
     const cooked = { rawId: itemId, cookedId: null, xp: null };
     api.emitCustomEvent("cooking:cooked", cooked);
     return cooked.cookedId ? { itemId: cooked.cookedId, skill: core.Skill.COOKING, xp: cooked.xp } : null;
   }
   if (skill === core.Skill.MINING) {
-    const bar = { oreId: itemId, outputId: oreBars.get(itemId) ?? null, barId: null, xp: null };
+    const bar = { player, oreId: itemId, outputId: oreBars.get(itemId) ?? null, barId: null, xp: null };
     api.emitCustomEvent("smithing:bar-for-ore", bar);
     return bar.barId ? { itemId: bar.barId, skill: core.Skill.SMITHING, xp: bar.xp } : null;
   }
@@ -62,7 +62,7 @@ function processed(skill, itemId) {
 function process(request) {
   const { player, amount } = request;
   if (request.stored >= amount || !wearsBoots(player)) return;
-  const result = processed(request.skill, request.itemId);
+  const result = processed(request.skill, request.itemId, request.player);
   if (!result) return;
   const inventory = player.getInventory();
   const bank = player.getBank(core.Bank.getTabForItem(player, result.itemId));
@@ -212,7 +212,7 @@ module.exports = function attach(pluginApi) {
  * worn, otherwise null. No side effects: a container answering `storage:room` asks it, so its room
  * is judged on the item it will actually be handed (Knapsack.StorageItems).
  */
-module.exports.product = (player, skill, itemId) => (wearsBoots(player) ? processed(skill, itemId)?.itemId ?? null : null);
+module.exports.product = (player, skill, itemId) => (wearsBoots(player) ? processed(skill, itemId, player)?.itemId ?? null : null);
 module.exports.runTick = runTick;
 module.exports.watchRuns = watchRuns;
 module.exports.runWatch = runWatch;

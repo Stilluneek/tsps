@@ -175,6 +175,14 @@ export function parseOsrsMarkup(
                 continue;
             }
 
+            // Handle <str=XXXXXX> strikethrough with color (the Grid Master rewards' crossed-out lines)
+            if (tagContent.startsWith("str=")) {
+                const parsed = parseInt(tagContent.slice(4), 16);
+                currentStrikethrough = !isNaN(parsed) ? parsed : 0x800000;
+                i = tagEnd + 1;
+                continue;
+            }
+
             // Handle <str> strikethrough
             if (tagContent === "str") {
                 currentStrikethrough = 0x800000; // Default RS strikethrough color (dark red)

@@ -314,3 +314,23 @@ test("a league character is only offered rumours in their unlocked areas", () =>
     assert.ok(["Grey chinchompa", "Herbiboar"].includes(offered), offered);
   }
 });
+
+test("hunter:rumour-choice lets the player pick the rumour from the eligible ones, four to a page", () => {
+  const p = Object.assign(player(), { isRegistered: () => true, getHitpoints: () => 99 });
+  const emit = C.H.api.emitCustomEvent;
+  C.H.api.emitCustomEvent = (name, payload) => { emit(name, payload); if (name === "hunter:rumour-choice") payload.choose = true; };
+  Rumours.assign(p, 3, NPC.ACO);
+  const menu = () => sent.dialogues.at(-1).entries[0];
+  const pool = Rumours.tasks.filter((task) => task.masters.includes(3));
+  assert.deepEqual(Rumours.state(p).assignments, {}, "nothing is assigned before a pick");
+  assert.deepEqual(menu().options, [...pool.slice(0, 4).map((task) => task.name), ...(pool.length > 4 ? ["More..."] : [])]);
+  if (pool.length > 4) {
+    menu().pick(5);
+    assert.equal(menu().options[0], pool[4].name);
+  }
+  const picked = menu().options[0];
+  menu().pick(1);
+  const state = Rumours.state(p);
+  assert.equal(Rumours.tasks[state.assignments[3].task].name, picked);
+  assert.ok(said().includes(picked.toLowerCase()), said());
+});

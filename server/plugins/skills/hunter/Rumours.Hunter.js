@@ -109,10 +109,29 @@ function assign(player, index, npcId = masters()[index][0]) {
   const pool = tasks.map((task,i)=>[task,i]).filter(([task,i])=> task.masters.includes(index) && eligible(player,task)
     && !blocked.includes(i) && (s.repeat !== false || i !== s.previous));
   if (!pool.length) { player.sendMessage("No eligible rumours remain. Switch hunters or clear your assignments with Gilman."); return; }
-  const [task,id] = pool[C.roll(0,pool.length-1)];
+  // "hunter:rumour-choice" { player, choose }: content may let the player pick the rumour from the
+  // eligible pool (a Grid Master reward); otherwise one is rolled, as live.
+  const choice = { player, choose: false };
+  H.api?.emitCustomEvent?.("hunter:rumour-choice", choice);
+  if (choice.choose === true) { pickRumour(player, index, npcId, pool); return; }
+  give(player, index, npcId, pool[C.roll(0,pool.length-1)]);
+}
+function give(player, index, npcId, [task, id]) {
+  const s = state(player);
+  if (s.assignments[index]) return;
   s.assignments[index] = { task:id, count:0, found:false }; s.active = index;
   const { creature, part } = target(task);
   say(player, npcId, OFFERS[C.roll(0,OFFERS.length-1)].replace("{creature}", creature).replace("{part}", part));
+}
+const CHOICES_PER_PAGE = 4;
+/** The eligible rumours as a menu, four to a page with "More..." (ours: live rolls one). */
+function pickRumour(player, index, npcId, pool, offset = 0) {
+  const page = pool.slice(offset, offset + CHOICES_PER_PAGE).map((entry) => [entry[0].name, () => give(player, index, npcId, entry)]);
+  if (pool.length > CHOICES_PER_PAGE) {
+    const next = offset + CHOICES_PER_PAGE < pool.length ? offset + CHOICES_PER_PAGE : 0;
+    page.push(["More...", () => pickRumour(player, index, npcId, pool, next)]);
+  }
+  C.choose(player, page);
 }
 function interact({player,npcId,npc}) {
   const index=masters().findIndex(m=>m[0]===npcId);

@@ -458,7 +458,11 @@ function onSlayerTask(player, names) {
   const query = { player, task: null };
   pluginApi.emitCustomEvent("slayer:current-task", query);
   const task = String(query.task?.name ?? "").toLowerCase();
-  return names.some((name) => task.includes(name));
+  if (names.some((name) => task.includes(name))) return true;
+  // Ours: content that counts every Slayer monster as on task (the Slayer Master relic) passes too.
+  const always = { player, npc: null, npcId: -1, name: names[0] ?? "", onTask: false };
+  pluginApi.emitCustomEvent("slayer:always-on-task", always);
+  return always.onTask === true;
 }
 
 /** A quest the loc needs done (`{ quest: key }`), answered by the quest system. */
@@ -635,9 +639,20 @@ function useLoc(event) {
   if (play(event.player, event.object, event.clickType)) event.handled = true;
 }
 
+/**
+ * "map-warps:extra-actions" { rows }: other plugins' own right-click options on a world loc placement
+ * ({ id, op, from: [x, y, z], actionLabel }) for `player` (absent for none in particular), sent with the warps' (the Fight Cave's Fight TzTok-Jad). Their
+ * plugin answers the click and its "object:menu-options".
+ */
+function extraMenuActions(player) {
+  const request = { player, rows: [] };
+  pluginApi.emitCustomEvent("map-warps:extra-actions", request);
+  return request.rows;
+}
+
 function sendWarpMenuActions({ player }) {
   if (!player.getSession?.() || !player.getPacketSender()?.sendContentData) return;
-  const rows = warpMenuActions();
+  const rows = [...warpMenuActions(), ...extraMenuActions(player)];
   // Content packets have a 65,535-byte frame. Publish the list in bounded batches.
   for (let start = 0; start < Math.max(rows.length, 1); start += 250) {
     player.getPacketSender().sendContentData("server", [{

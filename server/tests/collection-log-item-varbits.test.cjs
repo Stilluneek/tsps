@@ -6,6 +6,7 @@ const { Server } = require("../dist/Server");
 Server.installProductionPathResolver();
 const { CachePipeline } = require("../dist/game/cache/CachePipeline");
 const { PluginManager } = require("../dist/plugins/PluginManager");
+const { CacheDefinitions } = require("../dist/game/cache/CacheDefinitions");
 const core = PluginManager.getCoreApi();
 const Data = require("../plugins/achievements/collectionlog/Data.CollectionLog");
 const Progress = require("../plugins/achievements/collectionlog/Progress.CollectionLog");
@@ -52,9 +53,17 @@ function player(items = {}) {
   };
 }
 
-test("the unambiguous page flags cover the current categories", () => {
-  assert.equal(ItemVarbits.pageFlags.length, 31);
-  assert.ok(ItemVarbits.pageFlags.some((flag) => flag.category.name === "Volcanic Mine"));
+test("every category has its completed flag, as script 4103 maps them (the list draws a set one green)", () => {
+  const categories = Data.tabs().flatMap((tab) => tab.categories);
+  const flagged = new Set(ItemVarbits.pageFlags.map((flag) => flag.category));
+  // The cache's script has no case (and no varbit) for The Fractured Archive yet: it never draws green.
+  assert.deepEqual(categories.filter((category) => !flagged.has(category)).map((category) => category.name), ["The Fractured Archive"]);
+  assert.equal(ItemVarbits.pageFlags.length, flagged.size);
+  const names = CacheDefinitions.getVarbitNames();
+  const flagOf = (name) => names.get(ItemVarbits.pageFlags.find((flag) => flag.category.name === name).varbit);
+  assert.equal(flagOf("Vorkath"), "collection_bosses_vorkath_completed");
+  assert.equal(flagOf("Volcanic Mine"), "collection_other_volcanic_mine_completed");
+  for (const { varbit } of ItemVarbits.pageFlags) assert.match(names.get(varbit), /^collection_.+_completed$/);
   assert.equal(ItemVarbits.itemFlags.length, 64);
 });
 

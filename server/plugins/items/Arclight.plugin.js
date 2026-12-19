@@ -1,4 +1,5 @@
 /** Wiki Arclight: altar creation, shard charges and per-sword infusion for Emberlight. */
+const { answerCharges } = require("./ItemCharges");
 const ARC_META = 'arclight';
 const MAX_CHARGES = 10000;
 let core;
@@ -123,6 +124,7 @@ function attach(api) {
   pluginApi = api;
   api.onItemOnObject('Darklight', 'Altar', enhance, { noted: false });
   api.onItemOnItem(charge, { noted: false });
+  answerCharges(api, (item) => item.getId() === core.ItemIdentifiers.ARCLIGHT, (item) => state(item).charges);
   api.onItemAction('Arclight', { Check: check });
   api.onItemAction('Arclight (inactive)', { Check: check });
   api.onCombatHitResolved(hitResolved);

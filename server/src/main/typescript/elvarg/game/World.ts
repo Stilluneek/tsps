@@ -709,9 +709,8 @@ export class World {
         // Always process every online player's active follower pet even if its previous region went
         // inactive (e.g. after teleporting away alone or leaving a barred area).
         World.players.forEach((player) => {
-            const pet = player?.getAttribute?.("pets:current") as NPC | undefined;
-            if (pet && pet.isRegistered()) {
-                activeNpcs.add(pet);
+            for (const pet of World.ownedFollowers(player)) {
+                if (pet.isRegistered()) activeNpcs.add(pet);
             }
         });
         return Array.from(activeNpcs).sort((a, b) => a.getIndex() - b.getIndex());
@@ -956,6 +955,19 @@ export class World {
         return player.getNpcViewDistance?.() ?? 15;
     }
 
+    /**
+     * The NPCs that follow a player as their own: the pet ("pets:current") and a summon a plugin keeps beside them
+     * ("summons:current", the Minion relic's imp). Both stay processed and in view however the regions go.
+     */
+    private static ownedFollowers(player: Player): NPC[] {
+        const followers: NPC[] = [];
+        for (const key of ["pets:current", "summons:current"]) {
+            const npc = player?.getAttribute?.(key) as NPC | undefined;
+            if (npc != null && !followers.includes(npc)) followers.push(npc);
+        }
+        return followers;
+    }
+
     private static updateLocalNpcs(player: Player, nearbyNpcs: NPC[]): void {
         const localNpcs = player.getLocalNpcs();
         const viewDistance = World.npcViewDistance(player);
@@ -985,8 +997,8 @@ export class World {
 
         // Keep the owner's active pet in their local NPC list even when normal candidate
         // scans are noisy, to avoid a "spawned but invisible" pet.
-        const currentPet = player.getAttribute("pets:current") as NPC | undefined;
-        if (currentPet != null && !localIndexes.has(currentPet.getIndex()) &&
+        for (const currentPet of World.ownedFollowers(player)) {
+        if (!localIndexes.has(currentPet.getIndex()) &&
             World.getNpcs().get(currentPet.getIndex()) === currentPet &&
             currentPet.isRegistered() && currentPet.isVisible() &&
             currentPet.getOwner() === player &&
@@ -999,6 +1011,7 @@ export class World {
             }
             localNpcs.push(currentPet);
             localIndexes.add(currentPet.getIndex());
+        }
         }
 
         for (const npc of nearbyNpcs) {

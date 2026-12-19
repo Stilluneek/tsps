@@ -2,8 +2,8 @@
  * Minion (https://oldschool.runescape.wiki/w/Minion_(Demonic_Pacts_League)), Demonic Pacts' tier 8
  * relic: the Minion whistle's Blow summons the minion beside its owner for 30 minutes, with the
  * melee spawn the recordings show; Banish sends it away. It follows its owner and fights the NPC
- * its owner fights (or, with none, the NPC fighting its owner), never a player, Yama or the
- * Gemstone Crab (Wiki),
+ * its owner fights (or, with none, the NPC fighting its owner), never a player or the Gemstone
+ * Crab (Wiki; the Wiki spares Yama too, which this server's minion fights),
  * every 3 ticks (1.8 s) in the style the target is weakest to (the lowest of its melee, ranged and
  * magic defence rolls; a change of style shows the style's spotanim and turns it into that style's
  * imp), with an
@@ -24,15 +24,24 @@
  * fights, unless its owner goes too far), and Looting (items, noted, a minimum value). Check says
  * the time left. No recording of Rules or Check, so their lines are ours.
  *
- * Not here, and why: the AoE in multicombat (no source gives its reach: the recordings show up to
- * five targets 0 to 7 tiles apart) and the automatic looting (nothing records where the loot goes
- * or when it is picked up); their Rules settings are stored for them. Its other messages (no
- * recording of the whistle in use on a Demonic Pacts world; Grid Master's guardian lines name
- * another relic).
+ * Area of effect (ours, as no source gives its reach: the recordings show up to five targets 0 to
+ * 7 tiles apart): with the rule on, in multi-combat, its ranged and magic attacks also hit up to
+ * four other NPCs within 3 tiles of the target, and its melee cleaves those within a tile, each
+ * its own roll, as the Guardian relic's do.
+ * Looting (ours, as nothing records where the loot goes): while it is out, with Pick up items on,
+ * its owner's kills' drops worth at least the minimum value go into the pack, noted with Pick up
+ * noted on; what does not fit lands on the floor noted.
+ * Demonic bosses (ours): +1 to its min and max hit for each demonic boss whose collection log
+ * page its owner has completed (data/league-minion.json `demonicBosses`); Check says its hits.
+ *
+ * Not here: its other messages (no recording of the whistle in use on a Demonic Pacts world;
+ * Grid Master's guardian lines name another relic).
  */
 const Common = require("./Common.LeagueRelics");
 const Teleports = require("./Teleports.LeagueRelics");
 const DATA = require("../data/league-minion.json");
+/** The player attribute the world reads for an owner's summon (World.ownedFollowers). */
+const SUMMON_ATTRIBUTE = "summons:current";
 
 const ITEMS_ATTRIBUTE = "league:minion-items";
 /** The Rules' settings: each a varbit's 'disabled' flag (0 on), and the loot value. */
@@ -63,8 +72,27 @@ function given(player) {
   return Array.isArray(saved) ? saved : [];
 }
 
+/**
+ * Ours, at its owner's request: the demonic bosses (DATA.demonicBosses, each its collection log
+ * category) whose log page its owner has completed, every slot filled (the page's green name).
+ */
+function completedDemonicBosses(player) {
+  return DATA.demonicBosses.filter((category) => {
+    const query = { player, category, count: 0, total: 0 };
+    api?.emitCustomEvent?.("collection-log:slots", query);
+    return query.total > 0 && query.count >= query.total;
+  });
+}
+
+/** 3, plus 1 for each completed demonic boss. */
+function minHit(player) {
+  return DATA.minHit + DATA.hitPerDemonicBoss * completedDemonicBosses(player).length;
+}
+
+/** 10, plus 2 for each Zamorak item and 1 for each completed demonic boss. */
 function maxHit(player) {
-  return DATA.maxHit + DATA.maxHitPerItem * Math.min(DATA.maxItems, given(player).length);
+  return DATA.maxHit + DATA.maxHitPerItem * Math.min(DATA.maxItems, given(player).length)
+    + DATA.hitPerDemonicBoss * completedDemonicBosses(player).length;
 }
 
 function seq(name) {
@@ -139,19 +167,27 @@ function hitChance(attack, defence) {
   return attack > defence ? 1 - (defence + 2) / (2 * (attack + 1)) : attack / (2 * (defence + 1));
 }
 
-/** One attack at the target: the style's animation, projectile and a hit 3 to the max, landing as the projectile does. */
-function attack(player, minion, target) {
+/** One attack: the style's animation, then a projectile and hit at the target and, with Area of effect, its neighbours. */
+function attack(player, minion, target, random = Math.random) {
   const look = DATA.styles[minion.style];
   const npc = minion.npc;
   npc.performAnimation(new core.Animation(seq(look.attack)));
+  for (const victim of volley(player, minion, target)) strike(player, minion, victim, random);
+}
+
+/** The style's projectile at one victim and its hit, 3 to the max, landing as the projectile does. */
+function strike(player, minion, target, random = Math.random) {
+  const look = DATA.styles[minion.style];
+  const npc = minion.npc;
   if (look.projectile) {
     const shot = look.projectile;
     core.Projectile.createProjectile(npc, target, spotanim(shot.id), shot.delay, shot.end, shot.startHeight, shot.endHeight)
       .withAngle(shot.angle).sendProjectile();
   }
-  const accurate = Math.random() < hitChance(DATA.attackRoll, defenceRoll(target, minion.style));
+  const accurate = random() < hitChance(DATA.attackRoll, defenceRoll(target, minion.style));
+  const min = minHit(player);
   const max = maxHit(player);
-  const damage = accurate ? DATA.minHit + Math.floor(Math.random() * (max - DATA.minHit + 1)) : 0;
+  const damage = accurate ? min + Math.floor(random() * (max - min + 1)) : 0;
   const land = () => {
     if (!target.isRegistered?.() || target.getHitpoints() <= 0) return;
     const hit = new core.HitDamage(damage, damage > 0 ? core.HitMask.RED : core.HitMask.BLUE).setSource(player)
@@ -162,6 +198,69 @@ function attack(player, minion, target) {
   };
   if (look.hitDelayTicks <= 1) land();
   else core.TaskManager.submit(new core.CountdownTask(npc, look.hitDelayTicks - 1, land));
+}
+
+/**
+ * The target, and with Area of effect on, in multi-combat, in ranged or magic, the other NPCs
+ * within `area.radius` tiles of it that its owner may hit there too (up to `area.targets` in
+ * all), as the Guardian relic's volley picks them; never a spared NPC.
+ */
+function volley(player, minion, target) {
+  if (!ruleOn(player, "aoe") || !api.getAreaManager?.()?.inMulti?.(target)) return [target];
+  // Ours: ranged and magic reach `area.radius` tiles round the target; melee cleaves `area.meleeRadius`.
+  const radius = minion.style === "melee" ? DATA.area.meleeRadius ?? 0 : DATA.area.radius;
+  if (radius <= 0) return [target];
+  const centre = target.getLocation();
+  const near = (npc) => npc !== target && npc !== minion.npc && npc.isRegistered?.() !== false && npc.getHitpoints() > 0
+    && !npc.isUntargetable?.() && !DATA.spared.includes(npc.getDefinition?.()?.getName?.())
+    && npc.getLocation().getZ() === centre.getZ()
+    && Math.abs(npc.getLocation().getX() - centre.getX()) <= radius
+    && Math.abs(npc.getLocation().getY() - centre.getY()) <= radius
+    && core.CombatFactory.canAttackSecondaryTarget(player, target, npc);
+  return [target, ...[...player.getLocalNpcs()].filter(near)].slice(0, DATA.area.targets);
+}
+
+/** A drop's worth for the minimum value: the stack's Grand Exchange value (else its store value). */
+function dropValue(itemId, amount) {
+  const definition = core.ItemDefinition.forId(itemId);
+  const each = Math.max(0, Math.floor(definition?.getGrandExchangeValue?.() || definition?.getValue?.() || 0));
+  return each * amount;
+}
+
+/** Its note's id, when the item has a real note; else -1. */
+function noteOf(itemId) {
+  const noteId = core.ItemDefinition.forId(itemId)?.getNoteId?.() ?? -1;
+  return noteId >= 0 && core.ItemDefinition.forId(noteId)?.isNoted?.() ? noteId : -1;
+}
+
+/**
+ * "npc-drops:generated": while its owner has a minion out, the kill's loot (the minion's hits
+ * count as its owner's, so its kills are its owner's) goes into the pack when Pick up items is
+ * on and the stack is worth at least the minimum value: noted when Pick up noted is on (or the
+ * table drops it noted) and it has a note. What does not fit stays in the drops, made noted
+ * where it can be, and lands on the floor as usual.
+ */
+function collectDrops(event) {
+  const { player, drops } = event ?? {};
+  if (!player || !Array.isArray(drops) || event.handled || !minions.has(player) || !active(player)) return;
+  if (!ruleOn(player, "items")) return;
+  const minimum = pickupValue(player);
+  const inventory = player.getInventory();
+  for (const drop of drops) {
+    if (!Number.isInteger(drop?.itemId) || !Number.isSafeInteger(drop.amount) || drop.amount <= 0) continue;
+    if (dropValue(drop.itemId, drop.amount) < minimum) continue;
+    const noteId = noteOf(drop.itemId);
+    const asNote = noteId >= 0 && (drop.noted || ruleOn(player, "noted"));
+    const itemId = asNote ? noteId : drop.itemId;
+    const fits = Math.min(drop.amount, inventory.getAddableAmount(new core.Item(itemId, drop.amount)));
+    if (fits > 0) {
+      inventory.adds(itemId, fits);
+      drop.amount -= fits;
+    }
+    // A full pack: the rest lands on the floor noted.
+    if (drop.amount > 0 && noteId >= 0) drop.noted = true;
+  }
+  for (let i = drops.length - 1; i >= 0; i--) if (drops[i]?.amount <= 0) drops.splice(i, 1);
 }
 
 /**
@@ -227,6 +326,27 @@ function approach(minion, target, reach = minion.style === "melee" ? MELEE_REACH
   return true;
 }
 
+/**
+ * Ours: an imp standing on its owner's tile is hidden under them, so between attacks it steps out to a free tile
+ * beside them (a random one, the walkable tiles first).
+ */
+function stepOutFromUnder(minion, player, target = null) {
+  const npc = minion.npc;
+  const here = npc.getLocation?.();
+  if (!here || !here.equals?.(player.getLocation()) || npc.getMovementQueue().size?.() > 0) return false;
+  const area = player.getPrivateArea?.() ?? null;
+  const reach = minion.style === "melee" ? MELEE_REACH : RANGED_REACH;
+  // In a fight, only a tile from which the target stays in reach.
+  const inReach = (tile) => !target || Math.max(Math.abs(tile.getX() - target.getLocation().getX()), Math.abs(tile.getY() - target.getLocation().getY())) <= reach;
+  const free = (player.outterTiles?.() ?? []).filter((tile) => !core.RegionManager.blocked(tile, area) && inReach(tile));
+  if (!free.length) return false;
+  const tile = free[Math.floor(Math.random() * free.length)];
+  npc.setFollowing(null);
+  npc.setAttribute(PURSUIT_ATTRIBUTE, null);
+  core.PathFinder.calculateGroundItemRoute(npc, tile);
+  return true;
+}
+
 /** A tick of the minion's life: away when time is up, else follow or fight. */
 function tick(player, minion) {
   if (minions.get(player) !== minion) return false;
@@ -237,12 +357,18 @@ function tick(player, minion) {
   if (minion.attackIn > 0) minion.attackIn--;
   const target = targetOf(player);
   if (!target) {
-    follow(minion, player);
+    // With Follow off it stays where it is, under its owner or not.
+    if (!ruleOn(player, "follow") || !stepOutFromUnder(minion, player)) follow(minion, player);
     return true;
   }
   const style = weakestStyle(target);
   if (style !== minion.style) setStyle(minion, style, true);
-  if (!approach(minion, target) || minion.attackIn > 0) return true;
+  if (!approach(minion, target)) return true;
+  if (minion.attackIn > 0) {
+    // Between attacks, out from under its owner when it stands on their tile and the target stays in reach.
+    if (minion.attackIn > 1) stepOutFromUnder(minion, player, target);
+    return true;
+  }
   attack(player, minion, target);
   minion.attackIn = DATA.attackTicks;
   return true;
@@ -251,6 +377,7 @@ function tick(player, minion) {
 function dismiss(player) {
   const minion = minions.get(player);
   minions.delete(player);
+  if (minion && player.getAttribute?.(SUMMON_ATTRIBUTE) === minion.npc) player.setAttribute(SUMMON_ATTRIBUTE, null);
   if (minion?.npc?.isRegistered?.()) api.removeNpc(minion.npc);
   if (player.isRegistered?.()) sendActive(player, false);
 }
@@ -264,9 +391,14 @@ function summon(player) {
   // Ours: a summon keeps passing NPCs and players, unlike a follower pet.
   npc.setFlag?.("movement:walk-through-entities");
   npc.setUntargetable(true);
+  // Ours: it runs (two tiles a tick), so it keeps up with its owner and reaches a target in melee.
+  npc.setMovementSteps?.(DATA.movementSteps);
   npc.setFollowing(player);
   const minion = { npc, ticksLeft: DATA.durationTicks, style: "melee", attackIn: 0 };
   minions.set(player, minion);
+  // The world keeps an owner's summon processed and in their view as it does their pet (World.ownedFollowers):
+  // without it the imp was dropped from view among many NPCs, and left behind (unprocessed) after a teleport.
+  player.setAttribute(SUMMON_ATTRIBUTE, npc);
   setStyle(minion, "melee", false);
   npc.performAnimation(new core.Animation(seq(DATA.spawn.animation)));
   npc.performGraphic(new core.Graphic(spotanim(DATA.spawn.graphic), 0, 0));
@@ -290,6 +422,8 @@ function check(player) {
   }
   const minutes = Math.floor(minion.ticksLeft / TICKS_PER_MINUTE);
   player.sendMessage(minutes < 1 ? DATA.check.lastMinute : DATA.check.left.replace("{minutes}", minutes));
+  player.sendMessage(DATA.check.hits.replace("{min}", minHit(player)).replace("{max}", maxHit(player))
+    .replace("{bosses}", completedDemonicBosses(player).length).replace("{of}", DATA.demonicBosses.length));
 }
 
 /** The Looting menu: items and noted on or off, and the minimum value. */
@@ -358,10 +492,31 @@ function feed(event) {
   event.handled = true;
   const player = event.player;
   const items = given(player);
-  if (items.includes(other) || items.length >= DATA.maxItems) return;
+  if (items.includes(other)) {
+    player.sendMessage(DATA.feed.already);
+    return;
+  }
+  if (items.length >= DATA.maxItems) {
+    player.sendMessage(DATA.feed.full.replaceAll("{max}", DATA.maxItems));
+    return;
+  }
   if (player.getInventory().getItems()[slot]?.getId() !== other) return;
   player.getInventory().deleteAtSlot(slot, 1);
   player.setAttribute(ITEMS_ATTRIBUTE, [...items, other]);
+  const name = core.ItemDefinition.forId(other)?.getName?.() ?? "item";
+  player.sendMessage(DATA.feed.fed.replace("{item}", name).replace("{count}", items.length + 1).replace("{max}", DATA.maxItems));
+}
+
+/**
+ * `gauntlet:starting-kit` (ours, at the owner's request, as Leagues let relic tools into the Gauntlet):
+ * a character with the relic starts a run with a Minion whistle, carried in or not.
+ */
+function gauntletKit({ player }) {
+  if (!player || !active(player)) return;
+  const whistle = core.ItemIdentifiers.MINION_WHISTLE;
+  if (player.getInventory().contains(whistle)) return;
+  player.getInventory().adds(whistle, 1);
+  player.getInventory().refreshItems();
 }
 
 function login({ player }) {
@@ -387,10 +542,12 @@ module.exports = function attach(pluginApi) {
   api.onItemAction(DATA.whistle, { Blow: only(summon), Banish: only(dismiss), Rules: onlyEvent(rules), Check: only(check) });
   api.onItemOnItem(feed);
   api.onCustomEvent("league:login", login);
+  api.onCustomEvent("npc-drops:generated", collectDrops);
+  api.onCustomEvent("gauntlet:starting-kit", gauntletKit);
   api.onPlayerLogout(logout);
 };
 
 Object.assign(module.exports, {
   ITEMS_ATTRIBUTE, AOE_DISABLED_ATTRIBUTE, FOLLOW_DISABLED_ATTRIBUTE, ITEMS_DISABLED_ATTRIBUTE, NOTED_DISABLED_ATTRIBUTE, PICKUP_VALUE_ATTRIBUTE,
-  minions, tick, maxHit, weakestStyle, hitChance, summon, dismiss, ruleOn, defenceRoll, targetOf, follow, approach,
+  minions, tick, attack, volley, stepOutFromUnder, collectDrops, gauntletKit, maxHit, minHit, completedDemonicBosses, weakestStyle, hitChance, summon, dismiss, ruleOn, defenceRoll, targetOf, follow, approach,
 });

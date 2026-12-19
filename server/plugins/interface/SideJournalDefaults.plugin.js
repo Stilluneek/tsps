@@ -44,6 +44,8 @@ const ROW_ACHIEVEMENTS = 4;
 const ROW_COMBAT_TASKS = 5;
 const ROW_COLLECTION_LOG = 6;
 const ROW_PLAYTIME = 7;
+// The client's own row under Time Played (client/rs/cs2/summaryBestiaryRow.ts).
+const ROW_BESTIARY = 8;
 // Same flags sent once at login bootstrap (ClientProtocol.ts) - the client
 // purges these on unmount, so they must be resent every time 712 remounts,
 // not just on the very first login. This was the root cause of account
@@ -90,6 +92,7 @@ function mountSideJournalContent(player, groupId, tabIndex) {
     player.getPacketSender().sendInterfaceFlagsRange(ACCOUNT_SUMMARY_ENTRY_LIST_UID, ROW_COMBAT_TASKS, ROW_COMBAT_TASKS, FLAGS_OP1_4);
     player.getPacketSender().sendInterfaceFlagsRange(ACCOUNT_SUMMARY_ENTRY_LIST_UID, ROW_COLLECTION_LOG, ROW_COLLECTION_LOG, FLAGS_OP1_2);
     player.getPacketSender().sendInterfaceFlagsRange(ACCOUNT_SUMMARY_ENTRY_LIST_UID, ROW_PLAYTIME, ROW_PLAYTIME, FLAGS_OP1);
+    player.getPacketSender().sendInterfaceFlagsRange(ACCOUNT_SUMMARY_ENTRY_LIST_UID, ROW_BESTIARY, ROW_BESTIARY, FLAGS_OP1);
   }
   pluginApi?.emitCustomEvent("side-journal:mounted", { player, groupId, tabIndex });
 }
@@ -228,6 +231,17 @@ function nativeSummaryClicked({ player, slot }) {
     case ROW_PLAYTIME:
       togglePlayTime(player);
       return true;
+    case ROW_BESTIARY: {
+      // The Bestiary is a Plugin Hub install: without it nothing answers.
+      const request = { player, handled: false };
+      pluginApi.emitCustomEvent("bestiary:open", request);
+      if (request.handled) return true;
+      const installed = pluginApi.getRegisteredCommands?.(player)?.some(({ command }) => command === "bestiary");
+      player.getPacketSender().sendMessage(installed
+        ? "Please finish what you are doing before opening the Bestiary."
+        : "The Bestiary isn't installed on this world: add it from the server's Plugin Hub.");
+      return true;
+    }
     case ROW_COMBAT_TASKS:
       pluginApi.emitCustomEvent("combat-achievements:open", { player });
       return true;

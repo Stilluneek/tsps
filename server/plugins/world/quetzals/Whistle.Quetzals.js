@@ -63,6 +63,8 @@ function tellCharges(player, whistle) {
 
 /** Wiki: not above level 20 Wilderness, with the whistle's own two lines. */
 function tooDeep(player) {
+  // The world's "Wilderness:teleportLimits" off: any depth.
+  if (Common.api?.getPluginConfig?.("Wilderness:teleportLimits", true) === false) return false;
   if (Number(player.getWildernessLevel?.() ?? 0) <= WILDERNESS_LIMIT) return false;
   player.sendMessage(Common.message("wildernessFar"));
   player.sendMessage(Common.message("wildernessLevel"));

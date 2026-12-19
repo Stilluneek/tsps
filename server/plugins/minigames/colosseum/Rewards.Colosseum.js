@@ -73,6 +73,13 @@ function start(run) {
   run.player.getPacketSender().sendConfig(VARP_CURRENT_GLORY, 0);
 }
 
+/** A run that starts at `wave` (the teleport list's Fight Sol Heredit): nothing earned before it, its own loot to come. */
+function skipTo(run, wave) {
+  run.wave = wave - 1;
+  run.loot.future = Loot.roll(wave, run.player, run.random);
+  sendInventories(run);
+}
+
 function sendInventories(run) {
   const sender = run.player.getPacketSender();
   sender.sendInventory(INVENTORY.REWARDS, INVENTORY_SIZE, run.loot.rewards);
@@ -331,6 +338,6 @@ module.exports = function registerColosseumRewards(api) {
 
 Object.assign(module.exports, {
   INVENTORY, CHEST, MINIMUS_BY_CHEST, VARP_CURRENT_GLORY,
-  start, intermission, gloryFor, waveCompleted, keepGlory, lost, bringOutChest, bringOutMinimus, announceVictory, removeChest,
+  start, skipTo, intermission, gloryFor, waveCompleted, keepGlory, lost, bringOutChest, bringOutMinimus, announceVictory, removeChest,
   openChest, valueOf, rewardsOf,
 });

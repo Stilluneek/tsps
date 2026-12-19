@@ -1,5 +1,5 @@
 {
-  "$comment": "Minion (Demonic Pacts tier 8; leaguerelics/Minion.LeagueRelics.js). Numbers: Wiki Minion_(Demonic_Pacts_League) (30 minutes; min hit 3, max 10, +2 a unique Zamorak item up to 5; 1.8 s, 3 ticks; accuracy 45,000; never Yama or the Gemstone Crab). Live's minion is the cache's league_guardian NPC (a model of its own, named null) dressed per style in body models and a bas the recordings show other players' minions with (rev 237: 01149, 01160, 01163, 01173, 04086, 04092: models 60352-60357 in body_customisation slots 5 and 6, the leagues_6_thrall_imp_* idle and walk). The cache's debug_thrall_imp_melee / _ranged / _magic NPCs are exactly those looks (the same two models each, the style's idle and walk), so the minion is spawned as the melee one and transformed on a change of style, which every client draws. Each style's attack sequence, the projectile (map_projanim_v2 starttime 30, endtime 60, angle 25, heights /4 as the server sends them), and the spotanim on a change of style. It summons with the melee spawn (13837, spotanim 3735, three recordings) as the melee imp.",
+  "$comment": "Minion (Demonic Pacts tier 8; leaguerelics/Minion.LeagueRelics.js). Numbers: Wiki Minion_(Demonic_Pacts_League) (30 minutes; min hit 3, max 10, +2 a unique Zamorak item up to 5; 1.8 s, 3 ticks; accuracy 45,000; never the Gemstone Crab. The Wiki also spares Yama; here it fights Yama, at its owner's request). Live's minion is the cache's league_guardian NPC (a model of its own, named null) dressed per style in body models and a bas the recordings show other players' minions with (rev 237: 01149, 01160, 01163, 01173, 04086, 04092: models 60352-60357 in body_customisation slots 5 and 6, the leagues_6_thrall_imp_* idle and walk). The cache's debug_thrall_imp_melee / _ranged / _magic NPCs are exactly those looks (the same two models each, the style's idle and walk), so the minion is spawned as the melee one and transformed on a change of style, which every client draws. Each style's attack sequence, the projectile (map_projanim_v2 starttime 30, endtime 60, angle 25, heights /4 as the server sends them), and the spotanim on a change of style. It summons with the melee spawn (13837, spotanim 3735, three recordings) as the melee imp.",
   "whistle": "Minion whistle",
   "durationTicks": 3000,
   "attackTicks": 3,
@@ -8,7 +8,7 @@
   "maxHitPerItem": 2,
   "maxItems": 5,
   "attackRoll": 45000,
-  "spared": ["Yama", "Gemstone Crab"],
+  "spared": ["Gemstone Crab"],
   "activeVarbit": "league_guardian_active",
   "spawn": { "animation": "leagues_6_thrall_imp_melee_spawn", "graphic": "leagues_6_thrall_imp_melee_spawn_vfx_spotanim" },
   "styles": {
@@ -29,7 +29,7 @@
       "hitDelayTicks": 2
     }
   },
-  "_rules": "The whistle's Rules submenu (the item's subops: Area of effect, Follow, Looting) sets the cache's league_guardian_* varbits on varp 4033, each a 'disabled' flag (0 on), and varp league_guardian_pickup_value, the loot threshold in coins; all are saved and sent again at login. No recording of the whistle's Rules or Check (no capture sets these vars), so every line and the Looting menu's layout are ours. Follow off: the minion stays where it is between fights, unless its owner is more than `followLeash` tiles off or on another plane (ours, so it is never lost). The AoE and the looting are not implemented yet (Minion.LeagueRelics.js), so those settings are stored for them.",
+  "_rules": "The whistle's Rules submenu (the item's subops: Area of effect, Follow, Looting) sets the cache's league_guardian_* varbits on varp 4033, each a 'disabled' flag (0 on), and varp league_guardian_pickup_value, the loot threshold in coins; all are saved and sent again at login. No recording of the whistle's Rules or Check (no capture sets these vars), so every line and the Looting menu's layout are ours. Follow off: the minion stays where it is between fights, unless its owner is more than `followLeash` tiles off or on another plane (ours, so it is never lost). Area of effect and looting are ours (Minion.LeagueRelics.js): see `_area` and the looting there.",
   "rules": {
     "title": "Rules",
     "aoe": { "subop": "Area of effect", "varbit": "league_guardian_aoe_disabled", "on": "Your minion will now use area of effect attacks.", "off": "Your minion will no longer use area of effect attacks." },
@@ -44,8 +44,21 @@
     }
   },
   "followLeash": 15,
+  "_feed": "Ours, at the owner's request (no recording of the whistle being fed): the lines for a Zamorak item used on the whistle.",
+  "feed": {
+    "fed": "Your {item} magically disappears into the whistle. {count} out of {max} items.",
+    "already": "Your whistle has already taken one of those.",
+    "full": "Your whistle cannot take any more Zamorak items ({max} out of {max})."
+  },
+  "_movementSteps": "Ours, at the owner's request: it runs, two tiles a tick (a walk is one), so it keeps up and closes on a target in melee.",
+  "movementSteps": 2,
+  "_demonicBosses": "Ours, at the owner's request: +`hitPerDemonicBoss` to the min and max hit for each of these whose collection log page is complete (every slot filled, the page's green name). The bosses with a log page of their own whose NPC is a demon (monsters-complete attributes: Abyssal Sire, Cerberus, Doom of Mokhaiotl, Duke Sucellus, K'ril Tsutsaroth, Skotizo, Yama), named as their log categories.",
+  "demonicBosses": ["Abyssal Sire", "Cerberus", "Doom of Mokhaiotl", "Duke Sucellus", "K'ril Tsutsaroth", "Skotizo", "Yama"],
+  "hitPerDemonicBoss": 1,
+  "_area": "Ours: no source gives the AoE's reach (the recordings show up to five targets 0 to 7 tiles apart). With the rule on, in multi-combat, ranged and magic attacks also hit the NPCs within `radius` tiles of the target, up to `targets` in all, as the Guardian relic's do.",
+  "area": { "radius": 3, "meleeRadius": 1, "targets": 5 },
   "_check": "Check: the time the minion has left, or that none is summoned. Ours (unrecorded).",
-  "check": { "left": "Your minion has {minutes} minutes left.", "lastMinute": "Your minion has less than a minute left.", "none": "You do not have a minion summoned." },
+  "check": { "left": "Your minion has {minutes} minutes left.", "lastMinute": "Your minion has less than a minute left.", "none": "You do not have a minion summoned.", "hits": "Your minion hits {min} to {max} ({bosses} of {of} demonic bosses completed)." },
   "_hitDelayTicks": "Ours: the projectile lands 60 client cycles (2 ticks) after the attack; a melee hit a tick on.",
   "_zamorak": "The Wiki's 'possible accepted items' (Minion_(Demonic_Pacts_League)#Zamorak items by region), each the id its Wiki page gives for the item itself (not its broken, locked, uncharged or (u) forms: the Wiki does not know whether variants count). One used on the whistle, unnoted, not given before and with room under the five, is taken.",
   "zamorakItems": {

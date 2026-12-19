@@ -56,7 +56,10 @@ function entryReason(player) {
   const task = { player, task: null };
   api.emitCustomEvent("slayer:current-task", task);
   const name = String(task.task?.name ?? "").toLowerCase();
-  if (!name.includes("araxyte") && !name.includes("spider")) return ACCESS_MESSAGES.task;
+  // Ours: content that counts every Slayer monster as on task (the Slayer Master relic) lets the player in too.
+  const always = { player, npc: null, npcId: Shared.BOSS_ID, name: "Araxxor", onTask: false };
+  if (!name.includes("araxyte") && !name.includes("spider")) api.emitCustomEvent("slayer:always-on-task", always);
+  if (!name.includes("araxyte") && !name.includes("spider") && always.onTask !== true) return ACCESS_MESSAGES.task;
   return null;
 }
 

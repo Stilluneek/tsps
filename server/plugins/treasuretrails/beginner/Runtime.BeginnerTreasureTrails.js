@@ -81,10 +81,14 @@ function clicked(event, id) {
   return item && item.getId() === id && item.getAmount() > 0 && (!event.item || item === event.item) ? item : null;
 }
 
+// The other tiers' "last read" attribute (Runtime.TreasureTrails), so a clue compass follows this clue too.
+const LAST_READ_ATTRIBUTE = "treasure-trails:last-read";
+
 function read(event) {
   const item = clicked(event, data().scroll);
   if (!item) return false;
   const state = stateOf(item, event.player);
+  event.player.setAttribute(LAST_READ_ATTRIBUTE, { tier: "beginner", token: state.token });
   const step = data().byRow.get(state.row);
   const sender = event.player.getPacketSender();
   if (step.kind === "map") sender.sendInterface(step.interfaceId);
@@ -323,6 +327,28 @@ function feel(event) {
   return true;
 }
 
+/**
+ * "treasure-trails:current-step" for a beginner clue read last (the other tiers answer in
+ * Runtime.TreasureTrails): where its step is, and for a Hot/Cold step whose device is carried the dig
+ * spot as `hotcold`.
+ * Beginner steps never ask for a kill.
+ */
+function currentStep(request) {
+  if (!request?.player) return;
+  const last = request.player.getAttribute(LAST_READ_ATTRIBUTE);
+  if (last?.tier !== "beginner") return;
+  const trail = trails(request.player).find(entry => entry.state.token === last.token);
+  if (!trail?.step?.location) return;
+  // Reldo hands over the device first: the dig spot once it is carried, Reldo until then.
+  const aimed = trail.step.kind === "hotcold" && held(request.player, data().device);
+  const target = aimed ? data().hotcold.find(entry => entry.row === trail.state.hotcold) : null;
+  request.location = trail.step.location;
+  request.target = trail.step.kind;
+  request.family = trail.step.kind;
+  request.tier = "beginner";
+  request.hotcold = target?.location ?? null;
+}
+
 function restore({ player }) {
   const count = Number(player.getAttribute(COMPLETED_ATTRIBUTE)) || 0;
   const varbit = core.CacheDefinitions.getVarbitId(COUNT_VARBIT_NAME);
@@ -360,7 +386,9 @@ module.exports = function attachBeginnerTreasureTrails(pluginApi) {
   Dialogue.attach(api);
   api.persistAttribute(COMPLETED_ATTRIBUTE, 0);
   for (const tier of TIERS) api.persistAttribute(completedAttribute(tier), 0);
+  api.persistAttribute(LAST_READ_ATTRIBUTE, null);
   api.onItemAction("Clue scroll (beginner)", { Read: read, "Check steps": checkSteps });
+  api.onCustomEvent("treasure-trails:current-step", currentStep);
   api.onCustomEvent("treasure-trails:box-check", canOpenBox);
   api.onItemAction("Strange device", { Feel: feel });
   api.onBeforeNpcInteraction(talk);
@@ -374,4 +402,4 @@ module.exports = function attachBeginnerTreasureTrails(pluginApi) {
   api.onInterfaceActionButton((203 << 16) | 1, close);
 };
 
-Object.assign(module.exports, { TRAIL_META, COMPLETED_ATTRIBUTE, NO_OPEN_STEPS, data, trailLength: length, stateOf, trails, read, checkSteps, advance, canOpenBox, talk, dig, emote, feel, temperature, reading, feelSound, playFeelSound, emoteReady, restore, categoryCount, canEmote });
+Object.assign(module.exports, { TRAIL_META, LAST_READ_ATTRIBUTE, currentStep, COMPLETED_ATTRIBUTE, NO_OPEN_STEPS, data, trailLength: length, stateOf, trails, read, checkSteps, advance, canOpenBox, talk, dig, emote, feel, temperature, reading, feelSound, playFeelSound, emoteReady, restore, categoryCount, canEmote });

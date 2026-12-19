@@ -219,7 +219,11 @@ function meetsGate(player, lair) {
   if (Common.isDiaryComplete(player, "medium")) return true;
   const request = { player, task: null };
   api.emitCustomEvent("slayer:current-task", request);
-  return (SLAYER_BOSSES[lair.key] ?? []).includes(String(request.task?.name ?? "").toLowerCase());
+  if ((SLAYER_BOSSES[lair.key] ?? []).includes(String(request.task?.name ?? "").toLowerCase())) return true;
+  // Ours: content that counts every Slayer monster as on task (the Slayer Master relic) lets the player in too.
+  const always = { player, npc: null, npcId: -1, name: lair.key, onTask: false };
+  api.emitCustomEvent("slayer:always-on-task", always);
+  return always.onTask === true;
 }
 
 /** Crawls in: the crawl now, a tick later the landing on a random arrival tile. */

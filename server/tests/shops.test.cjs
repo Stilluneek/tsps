@@ -260,6 +260,22 @@ test("shop:keep-stock asked with selling on a sale: kept, the item is paid for a
   assert.deepEqual(stockOf(GENERAL_STORE), [[BRONZE_AXE, 3], [STEEL_AXE, 1]], "not kept: added as before");
 });
 
+test("shop:keep-stock with unlimited: a Buy X of the shop's own item buys the whole amount and leaves the stock", (t) => {
+  let unlimited = true;
+  t.mock.method(PluginManager, "emitCustomEvent", (name, request) => {
+    if (name !== "shop:keep-stock") return;
+    request.keep = true;
+    request.unlimited = unlimited;
+  });
+  const player = openShop(10000);
+  buy(player, 0, BRONZE_AXE, "Buy 5");
+  assert.equal(player.getInventory().getAmount(BRONZE_AXE), 5, "all five, past the 2 in stock");
+  assert.equal(stockOf()[0][1], 2, "the stock as it was");
+  unlimited = false;
+  buy(player, 0, BRONZE_AXE, "Buy 5");
+  assert.equal(player.getInventory().getAmount(BRONZE_AXE), 7, "kept only: capped at the stock shown");
+});
+
 test("the quantity buttons set what an item's left-click buys, and the choice is saved", () => {
   const player = openShop();
   const clickButton = (childId) => ShopManager.handleWidgetAction(player, {
@@ -760,4 +776,45 @@ test("the rotten tomato crates' Buy opens Pelters' Veg Stall", () => {
   const player = {};
   hooks.get("Crate").Buy({ player });
   assert.deepEqual(opened, [[player, PELTERS]]);
+});
+
+test("ours: one Buy X buys up to 50,000 (live: 5,000)", () => {
+  const FEATHERS = 314;
+  DEFINITIONS[FEATHERS] = { name: "Feather", stackable: true, value: 2 };
+  ShopDefinition.replace([
+    new ShopDefinition(903, "Feather shop", "COINS", [
+      { id: FEATHERS, amount: 100000, restockTicks: null, price: 1 },
+    ], 100, 100, 100, "test"),
+  ]);
+  ShopManager.initialize();
+  const player = createPlayer();
+  player.getInventory().add(new Item(COINS, 1_000_000), false);
+  ShopManager.open(player, 903);
+  let pending = null;
+  player.setEnteredAmountAction = (action) => { pending = action; };
+  ShopManager.handleWidgetAction(player, { groupId: ShopManager.MAIN_INTERFACE_ID, childId: 16, buttonNum: ShopManager.X_OP, slot: 1, itemId: FEATHERS });
+  pending.execute(60000);
+  assert.equal(player.getInventory().getAmount(FEATHERS), 50000);
+});
+
+test("Buy X and Sell X (op 7) ask how many, then buy or sell that many", () => {
+  const player = openShop();
+  let pending = null;
+  player.setEnteredAmountAction = (action) => { pending = action; };
+  ShopManager.handleWidgetAction(player, {
+    groupId: ShopManager.MAIN_INTERFACE_ID, childId: 16, buttonNum: ShopManager.X_OP, slot: 1, itemId: BRONZE_AXE,
+  });
+  assert.equal(player.getInventory().getAmount(BRONZE_AXE), 0, "nothing bought before the amount");
+  assert.ok(pending, "Buy X asks how many");
+  pending.execute(2);
+  assert.equal(player.getInventory().getAmount(BRONZE_AXE), 2);
+
+  pending = null;
+  const slot = player.getInventory().getItems().findIndex((item) => item?.getId() === BRONZE_AXE);
+  ShopManager.handleWidgetAction(player, {
+    groupId: ShopManager.SIDE_INTERFACE_ID, childId: 0, buttonNum: 0, option: "Sell X", slot,
+  });
+  assert.ok(pending, "Sell X (by its name too) asks how many");
+  pending.execute(1);
+  assert.equal(player.getInventory().getAmount(BRONZE_AXE), 1);
 });

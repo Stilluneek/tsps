@@ -19,7 +19,7 @@ const LAVA_MAZE_LADDER_LANDING = [3016, 3849, 0];
 const PULL_MESSAGE = { spam: "You pull the lever..." };
 const INTO_LAIR_MESSAGE = { spam: "... and teleport into the Dragon's lair." };
 
-const { DragonfireProtectionTier, emitDragonfireBreath, getDragonfireProtectionTier, sendDragonfireMessages } = require("../combat/DragonfireProtection");
+const { DragonfireProtectionTier, emitDragonfireBreath, getDragonfireProtectionTier, isDragonfireImmune, sendDragonfireMessages } = require("../combat/DragonfireProtection");
 
 const Breath = {
   DRAGON: 0,
@@ -352,7 +352,7 @@ function combatClass(pluginApi) {
       const shield = CombatEquipment.hasDragonProtectionGear(player);
       const prayer = PrayerHandler.isActivated(player, PrayerHandler.PROTECT_FROM_MAGIC);
       const tier = getDragonfireProtectionTier(player);
-      const damage = Misc.randomInclusive(0, breathMax(special, { shield, prayer, tier }));
+      const damage = isDragonfireImmune(player) ? 0 : Misc.randomInclusive(0, breathMax(special, { shield, prayer, tier }));
       hit.setTotalDamage(damage);
       sendBreathMessages(player, { shield, prayer, tier });
       // Wiki (Dragonfire shield): each adult dragon's dragonfire attack charges a worn shield.

@@ -13,6 +13,8 @@
  * 55 a scatter, 3% run energy a scatter and at most 12 essence. Tick rates: docs/tempoross.md.
  * Wiki (Infernal harpoon): its 1/3 cook works here, and "Harpoonfish caught within the Tempoross
  * minigame are not destroyed when cooked"; the extra jumping fish gets its own roll.
+ * Each fish caught is told to "gathering:carried-catch" { player, skill, itemId, amount, xp }, for a
+ * relic's extra that stays in the inventory (Endless Harvest's second fish: ours).
  * Wiki (Crystal harpoon): a charge is used for every fish caught and, at Tempoross, "when
  * harpooning the Spirit Pool"; an empty one turns inactive and works as a dragon harpoon.
  * Captures 552, 1858 and 3275 show pool damage rolls of 8-12, including at Fishing 40-42. Normal-
@@ -231,6 +233,10 @@ function catchFish(player, fight, harpoon, special) {
   inventory.adds(landed, 1);
   spam(player, "You catch a harpoonfish!");
   Shared.addXp(player, "FISHING", Shared.xpBase(player) / 100);
+  // A relic that doubles the catch (Endless Harvest) adds its extra to the inventory: the minigame's
+  // fish never go to a bank or a fish barrel.
+  Shared.api().emitCustomEvent("gathering:carried-catch", { player, skill: Shared.core().Skill.FISHING, itemId: landed, amount: 1,
+    xp: Shared.xpBase(player) / 100 });
   if (harpoon.barehand) Shared.addXp(player, "STRENGTH", harpoon.strengthXp);
   fight.addPoints(player, DATA.points.fish);
   // The extra jumping fish uses no charge of its own, as Fishing infers for its extra catches.

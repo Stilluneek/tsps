@@ -43,6 +43,8 @@ const SILVER_CRAFTING_INTERFACE = 6;
 const MAIN_MODAL_TARGET_UID = (161 << 16) | 16;
 const MAKE_QUANTITY_VARP = 2224;
 const JEWELLERY_MENU_ATTRIBUTE = "crafting:jewellery-menu";
+/** The make-quantity last chosen (varp 2224 is kept between menus, as live keeps it); All is 28. */
+const LAST_AMOUNT_ATTRIBUTE = "crafting:jewellery-amount";
 /** Each menu's button -> last-item value enum and varbit (cache scripts 429 and silver_crafting_*_draw). */
 const LAST_ITEM = {
   [GOLD_CRAFTING_INTERFACE]: { enumId: 4318, varbit: "crafting_gold_item_lasttype" },
@@ -239,12 +241,15 @@ function handleJewelleryButton(event) {
     player.setEnteredAmountAction({ execute: (value) => {
       if (!Number.isInteger(value) || value <= 0 || player.getAttribute(JEWELLERY_MENU_ATTRIBUTE) !== menu) return;
       menu.amount = Math.min(value, 28);
+      player.setAttribute(LAST_AMOUNT_ATTRIBUTE, menu.amount);
       player.getPacketSender().sendConfig(MAKE_QUANTITY_VARP, menu.amount);
     } });
     player.getPacketSender().sendEnterAmountPrompt("How many would you like to make?");
   } else if (amount !== undefined) {
     menu.amount = amount;
-    player.getPacketSender().sendConfig(MAKE_QUANTITY_VARP, amount === 28 ? 0 : amount);
+    player.setAttribute(LAST_AMOUNT_ATTRIBUTE, amount);
+    // All is 28: the menu draws min(what can be made, varp 2224), so 0 showed as "?".
+    player.getPacketSender().sendConfig(MAKE_QUANTITY_VARP, amount);
   } else {
     const product = group === GOLD_CRAFTING_INTERFACE ? goldProduct(player, component, menu) : silverProduct(component);
     if (product) startFurnaceProduct(player, menu, product, buttonId);
@@ -254,9 +259,11 @@ function handleJewelleryButton(event) {
 /** `bar`: the bar used on the furnace to open it, if any. */
 function openFurnaceMenu(player, group, bar = null) {
   Shared.stopCrafting(player);
-  player.setAttribute(JEWELLERY_MENU_ATTRIBUTE, { amount: 1, location: player.getLocation().clone(), bar });
+  const last = Number(player.getAttribute(LAST_AMOUNT_ATTRIBUTE));
+  const amount = Number.isInteger(last) && last >= 1 && last <= 28 ? last : 1;
+  player.setAttribute(JEWELLERY_MENU_ATTRIBUTE, { amount, location: player.getLocation().clone(), bar });
   player.setInterfaceId(group);
-  player.getPacketSender().sendConfig(MAKE_QUANTITY_VARP, 1).sendSubInterface(MAIN_MODAL_TARGET_UID, group, 0);
+  player.getPacketSender().sendConfig(MAKE_QUANTITY_VARP, amount).sendSubInterface(MAIN_MODAL_TARGET_UID, group, 0);
 }
 
 /** The jewellery menu a furnace opens for what the player carries: gold first, else silver, else none. */
@@ -343,6 +350,7 @@ function stringAmulet(event) {
 }
 
 module.exports = function attach(api) {
+  api.persistAttribute?.(LAST_AMOUNT_ATTRIBUTE, 1);
   for (const name of FURNACE_NAMES) api.onObjectInteraction(name, { Smelt: smeltAtFurnace });
   api.onItemOnObject(handleBarOnFurnace, { noted: false });
   api.onInterfaceActionClick(handleJewelleryButton);

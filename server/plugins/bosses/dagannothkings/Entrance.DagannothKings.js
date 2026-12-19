@@ -68,6 +68,10 @@ function goTask({ player, location, objectId }) {
 
 function onDagannothTask(player) {
   if (taskName(player).includes("dagannoth")) return true;
+  // Ours: content that counts every Slayer monster as on task (the Slayer Master relic) lets the player in too.
+  const always = { player, npc: null, npcId: -1, name: "Dagannoth", onTask: false };
+  Common.api.emitCustomEvent("slayer:always-on-task", always);
+  if (always.onTask === true) return true;
   player.sendMessage("You need to be assigned dagannoths as a Slayer task to use the Slayer entrance.");
   return false;
 }

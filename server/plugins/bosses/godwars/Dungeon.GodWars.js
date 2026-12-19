@@ -290,12 +290,11 @@ function essenceCommand({ player, parts }) {
   return true;
 }
 
-/** The generals and their bodyguards come back 150 ticks after they die (Wiki). */
+/** Ours: the generals come back 10 ticks (6 seconds) after they die, the bodyguards 1000 (10 minutes); 150 for both in the main game. */
 function setRespawns() {
   for (const faction of Common.factions) {
-    for (const id of [faction.general, ...faction.bodyguards]) {
-      Common.core.NpcDefinition.forId(id).setRespawn(Common.data.respawnTicks);
-    }
+    Common.core.NpcDefinition.forId(faction.general).setRespawn(Common.data.respawnTicks);
+    for (const id of faction.bodyguards) Common.core.NpcDefinition.forId(id).setRespawn(Common.data.bodyguardRespawnTicks ?? Common.data.respawnTicks);
   }
 }
 

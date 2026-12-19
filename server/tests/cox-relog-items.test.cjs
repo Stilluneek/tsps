@@ -36,9 +36,11 @@ function saved(t, inside) {
 
 test("a login from a mid-raid save with no party to rejoin takes the raid-only items", (t) => {
   const p = saved(t, true);
-  assert.ok(Shared.isRaidItem(OVERLOAD) && Shared.isRaidItem(XERICS_AID) && Shared.isRaidItem(KINDLING));
+  assert.ok(Shared.isRaidItem(XERICS_AID) && Shared.isRaidItem(KINDLING));
+  assert.equal(Shared.isRaidItem(OVERLOAD), false, "ours: the raid's overloads are kept");
   PM.emitPlayerLogin({ player: p, username: p.getUsername() });
-  for (const id of [OVERLOAD, XERICS_AID, KINDLING]) assert.equal(p.getInventory().getAmount(id), 0, `raid item ${id} gone`);
+  for (const id of [XERICS_AID, KINDLING]) assert.equal(p.getInventory().getAmount(id), 0, `raid item ${id} gone`);
+  assert.equal(p.getInventory().getAmount(OVERLOAD), 1, "ours: the overload is kept");
   assert.equal(p.getInventory().getAmount(WHIP), 1, "own items kept");
   assert.equal(p.getInventory().getAmount(DARK_JOURNAL), 1, "the dark journal is kept, as leaving keeps it");
   assert.equal(p.getAttribute(Shared.ATTR.INSIDE) ?? null, null);

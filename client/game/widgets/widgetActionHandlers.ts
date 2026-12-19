@@ -312,6 +312,14 @@ export function handleWidgetActionTargeting(
         targetVerb = "null";
     }
 
+    // Only the target verb (opIndex 0, "Cast ... ->") picks a target: a spell's other ops ("Warnings",
+    // "Animation" on the alchemy spells) are ordinary ops, sent as such.
+    const opText = event.opIndex && event.opIndex > 0 ? event.widget.actions?.[event.opIndex - 1] : undefined;
+    if (needsTarget && typeof opText === "string" && opText.length > 0
+        && opText.toLowerCase() !== String(targetVerb ?? "").toLowerCase()) {
+        return false;
+    }
+
     if (
         targetVerb &&
         typeof targetVerb === "string" &&

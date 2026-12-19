@@ -678,8 +678,8 @@ function exitTile() {
 }
 
 /** The landing from the chasm (Entry.Inferno.js stages the fall): the run starts here. */
-function enter(player) {
-  const wave = Number(player.getAttribute(ATTR_START_WAVE) ?? 1);
+function enter(player, startWave) {
+  const wave = Number(startWave ?? player.getAttribute(ATTR_START_WAVE) ?? 1);
   player.setAttribute(ATTR_START_WAVE, null);
   startRun(player, wave, null, FIRST_WAVE_AFTER_LANDING_TICKS);
   player.performAnimation(new core.Animation(LANDING_ANIM));

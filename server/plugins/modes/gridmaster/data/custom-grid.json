@@ -1,0 +1,320 @@
+{
+  "_about": "This world's own Grid Master board, put over the 2025 grid one tile at a time (docs/gridmaster.md, Custom grid). A tile not listed here keeps the 2025 tile, its task and its reward. Keys are tile numbers 0-48, row by row from the top left (24 is the centre), or \"row 1\"..\"row 7\" and \"column 1\"..\"column 7\" for a line's reward.",
+  "_fields": "A tile may give name, points, difficulty and count, a task as tile-triggers.json spells it (trigger, any or parts) and rewards: the choices its Claim offers. A choice gives name, description, message (the box after the claim), objects ([item id, amount, ...]), xpAllStats, quests, masteries, diaries, combatAchievements and relics (keys, or { key, league } for one league's version of a relic). `from` starts a choice from the 2025 reward of that name. On screen: a tile's `name` is its title, `details` its lines ({ \"heading\": [\"line\", ...] }) and `icon` an item id for its picture (or `graphic`, a sprite id, as the cache's own boss tiles use); a choice's `label` is the name the screen shows (else its name), with its `description` (\"{original}\" stands for the `from` reward's own) and `icon`. `reset` (a tag) clears a tile's saved progress and claim once per tag, at login, for a tile whose task changed. The pop-up's \"Points\" word is the client's own text: only `points` changes its number.",
+  "_world": "endDate false hides the grid's End Date. rates go over data/gridmaster.json's rates (minigamePoints, farmingGrowth, slayerPoints, drops); extraMinigames adds minigames to the boosted list; noXpRewards [] lets Pest Control and Soul Wars points buy XP. combatXp multiplies Attack, Strength, Defence, Prayer, Ranged and Magic experience on top of every other rate. allQuests true completes every quest the server has for a Grid Master character at each login (no experience, no items), not only the mode's 30 start quests. autoComplete { diaries, combatTasks } completes every task up to that tier (easy, medium, hard, elite; combat tasks also master and grandmaster) at each login, silently; the tier rewards are still claimed as usual.",
+  "endDate": false,
+  "rates": {
+    "minigamePoints": 5,
+    "extraMinigames": ["tempoross", "wintertodt"],
+    "noXpRewards": [],
+    "farmingGrowth": 8
+  },
+  "combatXp": 1.5,
+  "allQuests": true,
+  "autoComplete": { "diaries": "medium", "combatTasks": "medium" },
+  "tiles": {
+    "9": {
+      "_note": "Kill the King Black Dragon: Dragonfire Immunity (ours, Perks.GridMaster). Was the 2025 tile's Hueycoatl rare drop, then a Hueycoatl kill, its reward a placeholder for While Guthix Sleeps (allQuests already completes it).",
+      "name": "Kill the King Black Dragon",
+      "icon": 7980,
+      "details": { "Relevant NPCs": ["King Black Dragon"] },
+      "trigger": { "kind": "kill", "npcs": ["King Black Dragon"], "count": 1 },
+      "rewards": [
+        {
+          "name": "Dragonfire Immunity",
+          "label": "Dragonfire Immunity",
+          "icon": 11283,
+          "relics": ["dragonfire-immunity"],
+          "description": "Dragonfire can't hurt you: no dragon's fire breath deals damage, the King Black Dragon's and Vorkath's special breaths included.",
+          "message": "You unlock Dragonfire Immunity: dragonfire can no longer hurt you."
+        }
+      ]
+    },
+    "10": {
+      "_note": "Reach 500 total level: a 50k XP Lamp (the cache's lamp reward, renamed: Rewards.GridMaster reads the amount from the name) and +200% XP in every skill (xpAllStats, added to the mode's base rate: Grid.xpMultiplier).",
+      "rewards": [
+        {
+          "from": "100k XP Lamp",
+          "name": "50k XP Lamp",
+          "label": "50k XP Lamp + 200% XP",
+          "xpAllStats": 200,
+          "description": "Gain 50,000 XP in one of your skills, and +200% XP in every skill from now on.<br><br>The lamp's XP is multiplied by XP modifiers, this boost included.",
+          "message": "You received an Event lamp worth 50,000 XP, and you now gain +200% XP in every skill."
+        }
+      ]
+    },
+    "12": {
+      "_note": "Defeat Zulrah with a blowpipe: Poison Immunity (ours, Perks.GridMaster), in place of the Monkey Madness II auto-complete that allQuests already does.",
+      "rewards": [
+        {
+          "name": "Poison Immunity",
+          "label": "Poison Immunity",
+          "icon": 12931,
+          "relics": [
+            "poison-immunity"
+          ],
+          "description": "You are immune to poison, venom and disease.<br><br>Poison, acid and venom on the floor can't hurt you either: Vorkath's acid, Zulrah's toxic clouds, the venom and acid in the Tombs of Amascut, hydra, Alchemical Hydra and Abyssal Sire pools, Duke Sucellus's bile, the Sulphur mine's poison gas clouds and Shilo Village's green mist.",
+          "message": "You unlock Poison Immunity: poison, venom, disease and poisonous floors can no longer hurt you."
+        }
+      ]
+    },
+    "13": {
+      "_note": "Complete the Inferno in 30 minutes or less: a piece of the Thorns set (Perks.GridMaster: one piece Thorns, two its defence scaling, three its second hit, whichever tiles gave them).",
+      "rewards": [
+        {
+          "name": "Thorns set",
+          "label": "Thorns set",
+          "icon": 21295,
+          "relics": [
+            "thorns-set"
+          ],
+          "description": "A piece of the Thorns set. Each piece you own adds the next bonus, whichever tiles they came from:<br><br>1 piece: you gain the Thorns effect. A shield, Fire cape or Infernal cape equipped counts as one more piece (one between them), as do a recoil ring and echo boots.<br>2 pieces: your Thorns scale with +1% of your total defence bonuses, on top of the base 3 damage.<br>3 pieces: your Thorns hit an additional time for 50% of the original Thorns hit.<br>4 pieces: your Thorns scale with +2% of your total defence bonuses instead.<br><br>Thorns: whenever you're attacked, the enemy is instantly hit for 3 melee damage. This can only trigger once per hitsplat, and triggers even if you take 0 damage. Recoil effects (recoil rings, echo boots) still trigger as usual but deal your Thorns damage instead.",
+          "message": "You unlock a piece of the Thorns set."
+        }
+      ]
+    },
+    "19": {
+      "_note": "Kill a Lizard Shaman in the Lizardman Temple: Raging Echoes' Equilibrium relic (leaguerelics/Equilibrium.LeagueRelics.js, Raging Echoes' numbers: Grid Master perks take league 5's), in place of the Song of the Elves auto-complete that allQuests already does.",
+      "rewards": [
+        {
+          "name": "Equilibrium",
+          "label": "Equilibrium",
+          "icon": 4447,
+          "relics": [{ "key": "equilibrium", "league": 5 }],
+          "description": "Raging Echoes' Equilibrium: each time you gain experience, you gain extra experience in the same skill equal to 10% of your total level, or 20% when it is your least experienced skill.<br><br>The extra isn't multiplied by XP modifiers.",
+          "message": "You unlock Equilibrium: every XP drop now brings extra XP from your total level."
+        }
+      ]
+    },
+    "24": {
+      "_note": "The centre: Complete the Grid Master Tutorial. Demonic Pacts' Endless Harvest (league 6: what you mine, chop and fish is doubled and banked, and rocks and trees don't deplete), and a choice of one tool relic with its Echo tool.",
+      "rewards": [
+        {
+          "from": "Power Miner",
+          "relics": [
+            "power-miner",
+            {
+              "key": "endless-harvest",
+              "league": 6
+            }
+          ],
+          "message": "You unlock Endless Harvest and Power Miner, and receive an Echo pickaxe.",
+          "label": "Endless Harvest + Power Miner",
+          "description": "Also unlocks Endless Harvest: what you mine, chop and fish is doubled and sent to your bank, and rocks and trees never run out.<br><br>{original}"
+        },
+        {
+          "from": "Lumberjack",
+          "relics": [
+            "lumberjack",
+            {
+              "key": "endless-harvest",
+              "league": 6
+            }
+          ],
+          "message": "You unlock Endless Harvest and Lumberjack, and receive an Echo axe.",
+          "label": "Endless Harvest + Lumberjack",
+          "description": "Also unlocks Endless Harvest: what you mine, chop and fish is doubled and sent to your bank, and rocks and trees never run out.<br><br>{original}"
+        },
+        {
+          "from": "Animal Wrangler",
+          "relics": [
+            "animal-wrangler",
+            {
+              "key": "endless-harvest",
+              "league": 6
+            }
+          ],
+          "message": "You unlock Endless Harvest and Animal Wrangler, and receive an Echo harpoon.",
+          "label": "Endless Harvest + Animal Wrangler",
+          "description": "Also unlocks Endless Harvest: what you mine, chop and fish is doubled and sent to your bank, and rocks and trees never run out.<br><br>{original}"
+        }
+      ]
+    },
+    "41": {
+      "_note": "Was \"Complete floor 5 of The Hallowed Sepulchre\" (user's choice): now a lap of the Ardougne Rooftop Course, its reward the cache's. Picture: a Mark of grace (11849).",
+      "name": "Complete a lap of the Ardougne Rooftop Course",
+      "icon": 11849,
+      "trigger": {
+        "kind": "agility-laps",
+        "courses": [
+          "ardougne"
+        ],
+        "count": 1
+      },
+      "details": {
+        "Requirements": [
+          "90 Agility"
+        ]
+      }
+    },
+    "5": {
+      "_note": "Was \"Obtain a rare drop from Yama\": now any Yama kill, its reward the cache's; the details list Yama, not his uniques.",
+      "name": "Kill Yama",
+      "trigger": {
+        "kind": "kill",
+        "npcs": [
+          "Yama"
+        ],
+        "count": 1
+      },
+      "details": {
+        "Relevant NPCs": [
+          "Yama"
+        ]
+      }
+    },
+    "26": {
+      "_note": "Was \"Complete the Vampyre Slayer quest\" (a filler reward). Now: kill Brutus (or Demonic Brutus) for the +1 All Combat Masteries that Bryophyta's tile gave. Picture: sprite 6382, the cache's own \"Defeat Brutus\" tile's (action row 17205).",
+      "name": "Kill Brutus",
+      "reset": "kill-brutus",
+      "trigger": {
+        "kind": "kill",
+        "npcs": [
+          "Brutus",
+          "Demonic Brutus"
+        ],
+        "count": 1
+      },
+      "graphic": 6382,
+      "details": {
+        "Relevant NPCs": [
+          "Brutus"
+        ]
+      },
+      "rewards": [
+        {
+          "from": "+1 All Combat Masteries"
+        }
+      ]
+    },
+    "28": {
+      "_note": "Was \"Obtain a rare drop from Vorkath\": now any Vorkath kill, its reward the cache's.",
+      "name": "Kill Vorkath",
+      "trigger": {
+        "kind": "kill",
+        "npcs": [
+          "Vorkath"
+        ],
+        "count": 1
+      }
+    },
+    "29": {
+      "_note": "Catch a Sunlight Moth barehanded: Hunter Rumour Choice (ours, a grid perk: Perks.GridMaster answers hunter:rumour-choice, which skills/hunter/Rumours.Hunter asks before rolling a rumour), in place of the Dragon Slayer II auto-complete that allQuests already does. The task is narrowed to a sunlight moth (the 2025 tile took a moonlight moth too).",
+      "name": "Catch a Sunlight Moth barehanded",
+      "trigger": {
+        "kind": "deed",
+        "event": "hunter:barehand-caught",
+        "count": 1,
+        "where": { "name": "sunlight moth" }
+      },
+      "rewards": [
+        {
+          "name": "Hunter Rumour Choice",
+          "label": "Hunter Rumour Choice",
+          "icon": 29242,
+          "relics": [{ "key": "hunter-rumour-choice" }],
+          "description": "Lets you choose an eligible rumour when taking one at the Hunters' Guild. Level requirements and blocks still apply.",
+          "message": "You can now choose your rumours at the Hunters' Guild."
+        }
+      ]
+    },
+    "34": {
+      "_note": "Defeat TzTok-Jad: a piece of the Thorns set (Perks.GridMaster), in place of The Final Dawn's auto-complete, which allQuests already does.",
+      "rewards": [
+        {
+          "name": "Thorns set",
+          "label": "Thorns set",
+          "icon": 6570,
+          "relics": [
+            "thorns-set"
+          ],
+          "description": "A piece of the Thorns set. Each piece you own adds the next bonus, whichever tiles they came from:<br><br>1 piece: you gain the Thorns effect. A shield, Fire cape or Infernal cape equipped counts as one more piece (one between them), as do a recoil ring and echo boots.<br>2 pieces: your Thorns scale with +1% of your total defence bonuses, on top of the base 3 damage.<br>3 pieces: your Thorns hit an additional time for 50% of the original Thorns hit.<br>4 pieces: your Thorns scale with +2% of your total defence bonuses instead.<br><br>Thorns: whenever you're attacked, the enemy is instantly hit for 3 melee damage. This can only trigger once per hitsplat, and triggers even if you take 0 damage. Recoil effects (recoil rings, echo boots) still trigger as usual but deal your Thorns damage instead.",
+          "message": "You unlock a piece of the Thorns set."
+        }
+      ]
+    },
+    "38": {
+      "_note": "Open Bryophyta's Chest: Demonic Pacts' Minion relic (league 6, leaguerelics/Minion.LeagueRelics.js) and its Minion whistle (28769), in place of the Guardian the 30-minute Inferno tile gave, which took the place of +1 All Combat Masteries (now Kill Brutus's).",
+      "rewards": [
+        {
+          "name": "Minion",
+          "label": "Minion",
+          "icon": 28769,
+          "relics": [{ "key": "minion", "league": 6 }],
+          "objects": [28769, 1],
+          "description": "Demonic Pacts' Minion: the Minion whistle summons an imp minion beside you for 30 minutes.<br><br>- It fights your target (or whatever is fighting you), never a player, in the style the target is weakest to, turning into that style's imp.<br><br>- Min hit 3, max hit 10, plus 2 for each unique Zamorak item fed to the whistle (up to five). Attack speed: 3 ticks. Accuracy: 45,000.<br><br>- Its hits count as yours.",
+          "message": "You unlock the Minion and receive a Minion whistle: Blow it to summon your imp minion."
+        }
+      ]
+    },
+    "39": {
+      "_note": "Was \"Check a grown Fruit Tree\": now any tree planted in any tree patch (fruit, regular, hardwood, and the calquat, celastrus, redwood, spirit and crystal trees), its reward the cache's.",
+      "name": "Plant any kind of tree",
+      "details": {
+        "Any tree patch": ["Regular, fruit or hardwood trees, or a calquat, celastrus, redwood, spirit or crystal tree."],
+        "Just plant it": ["It doesn't need to grow or stay healthy."]
+      },
+      "trigger": {
+        "kind": "plant",
+        "patches": ["TREE", "FRUIT_TREE", "HARDWOOD_TREE", "CALQUAT", "CELASTRUS", "REDWOOD", "SPIRIT_TREE", "CRYSTAL_TREE"],
+        "count": 1
+      }
+    },
+    "40": {
+      "_note": "Equip an Amulet of Fury: Orb Free Awakened Bosses (ours, a grid perk: Perks.GridMaster answers dt2:orb-free, which the four Desert Treasure II bosses' sites ask), in place of the Desert Treasure II auto-complete that allQuests already does.",
+      "rewards": [
+        {
+          "name": "Orb Free Awakened Bosses",
+          "label": "Orb Free Awakened Bosses",
+          "icon": 28334,
+          "relics": [{ "key": "orb-free-awakened-bosses" }],
+          "description": "Fight the awakened forms of the Desert Treasure II bosses (Duke Sucellus, the Leviathan, the Whisperer and Vardorvis) without needing an awakener's orb. You're asked whether to awaken them as you go in.",
+          "message": "You can now fight the awakened Desert Treasure II bosses without an awakener's orb."
+        }
+      ]
+    },
+    "46": {
+      "_note": "Reach 1,250 total level (was 1,500): Demonic Pacts' Flow State relic (league 6, leaguerelics/FlowState.LeagueRelics.js), in place of the 50k XP Lamp and +200% XP this tile gave.",
+      "name": "Reach 1,250 total level",
+      "details": { "Total level": ["Reach a total level of 1,250."] },
+      "trigger": { "kind": "total-level", "level": 1250 },
+      "rewards": [
+        {
+          "name": "Flow State",
+          "label": "Flow State",
+          "icon": 11920,
+          "relics": [{ "key": "flow-state", "league": 6 }],
+          "description": "Demonic Pacts' Flow State: skilling actions happen every 2 ticks (1.2 seconds).<br><br>- Mining, Woodcutting, Cooking, Firemaking, Prayer at an altar, Fletching, Smithing, Crafting, Farming, and alching, enchanting and other skilling spells.<br><br>- Wintertodt's roots and braziers, and Tempoross's fishing. It stacks with the fletching knife.",
+          "message": "You unlock Flow State: your skilling actions now happen every 2 ticks."
+        }
+      ]
+    },
+    "47": {
+      "_note": "Obtain a rare drop from Araxxor: Raging Echoes' Clue Compass relic (leaguerelics/ClueCompass.LeagueRelics.js) and the compass itself, in place of the 2025 tile's +200% XP.",
+      "rewards": [
+        {
+          "name": "Clue Compass",
+          "label": "Clue Compass",
+          "icon": 30363,
+          "relics": [{ "key": "clue-compass", "league": 5 }],
+          "objects": [30363, 1],
+          "description": "Receive the Clue compass, which teleports you to any STASH unit, Falo the Bard, or your current clue step.",
+          "message": "You unlock the Clue Compass: rub it to teleport to a STASH unit, Falo the Bard or your current clue step."
+        }
+      ]
+    },
+    "row 7": {
+      "_note": "Row 7: Trailblazer Reloaded's Treasure Seeker relic (league 4, leaguerelics/TreasureSeeker.LeagueRelics.js), in place of the 2025 line's Rune Saviour.",
+      "rewards": [
+        {
+          "name": "Treasure Seeker",
+          "label": "Treasure Seeker",
+          "icon": 2677,
+          "relics": [{ "key": "treasure-seeker", "league": 4 }],
+          "description": "NPCs that drop clues have a 1 in 15 chance to drop one, including impling jars, and clue vessels are 10x as common.<br><br>Clue scrolls have the fewest steps and reward caskets roll the most rewards, with a chance of another casket.",
+          "message": "You unlock Treasure Seeker: clues drop far more often, have the fewest steps and give the most rewards."
+        }
+      ]
+    }
+  }
+}

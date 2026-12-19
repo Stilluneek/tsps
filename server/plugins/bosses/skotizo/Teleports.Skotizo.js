@@ -47,15 +47,18 @@ function choose(player, tile) {
 function teleport(event) {
   const id = event.objectId ?? event.object?.getId?.();
   if (id !== ALTAR_ID) return false;
-  const { player } = event;
+  const { player, object } = event;
   const { ANCIENT_SHARD } = core.ItemIdentifiers;
-  // Recorded: with no shard the click is refused at once and no menu opens.
+  const { title, destinations } = Common.DATA.ancientShardTeleports;
+  // Ours: the menu always opens, first with Skotizo's lair, no dark totem needed; with no shard
+  // it offers only that (live refuses the click with no shard: the recorded line, still sent
+  // when a shard destination is picked without one).
+  const fight = () => require("./Lair.Skotizo").enterLair(player, object, false);
   if (!player.getInventory().contains(ANCIENT_SHARD)) {
-    player.sendMessage(Common.DATA.ancientShardTeleports.noShard);
+    api.sendMultiChatboxPrompt(player, "Where do you want to go?", "Skotizo's lair (no totem needed)", fight, "Nowhere.", () => {});
     return true;
   }
-  const { title, destinations } = Common.DATA.ancientShardTeleports;
-  const pairs = [];
+  const pairs = ["Skotizo's lair (no totem needed)", fight];
   for (const { label, tile } of destinations) pairs.push(label, () => choose(player, tile));
   api.sendMultiChatboxPrompt(player, title, ...pairs);
   return true;

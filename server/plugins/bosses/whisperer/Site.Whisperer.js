@@ -213,13 +213,27 @@ function disturb({ player, npc }) {
   });
   return true;
 }
+/**
+ * "dt2:orb-free" { player, free }: whether the player fights the awakened version without spending an
+ * awakener's orb (Grid Master's Orb Free Awakened Bosses tile). Ours, not in OSRS.
+ */
+function orbFree(player) {
+  const request = { player, free: false };
+  Common.api.emitCustomEvent("dt2:orb-free", request);
+  return request.free === true;
+}
 /** Wiki (Awakener's orb): asked on disturbing the Odd Figure. Wording as Vardorvis's. */
 function offerAwakening(player, begin) {
   const orb = Common.data.items.awakenerOrb;
-  if (!player.getInventory().contains(orb))
+  const free = orbFree(player);
+  if (!free && !player.getInventory().contains(orb))
     return begin(false);
-  Common.api.sendMultiChatboxPrompt(player, "Consume the awakener's orb to awaken the Whisperer?", 'Yes.', () => {
+  Common.api.sendMultiChatboxPrompt(player, free ? 'Awaken the Whisperer?' : "Consume the awakener's orb to awaken the Whisperer?", 'Yes.', () => {
     player.getPacketSender().sendInterfaceRemoval();
+    if (free) {
+      begin(true);
+      return;
+    }
     if (player.getInventory().contains(orb) && begin(true))
       player.getInventory().delete(orb, 1);
   }, 'No.', () => {
@@ -268,7 +282,10 @@ function enter(player, awakened = false) {
 }
 function doorway({ player, previous, location }) {
   const [minX, maxX, y] = Common.data.site.doorway;
-  if (!previous || entering.has(player) || location.getZ() !== 0 || previous.getY() <= y || location.getY() > y ||
+  // A step onto the row, never a teleport: one from a dungeon (y above the row) to a tile in the
+  // doorway's x span (Pest Control's minigame teleport, 2658,2663) crossed the row and entered.
+  if (!previous || entering.has(player) || location.getZ() !== 0 || previous.getZ() !== 0 || previous.getY() <= y || location.getY() > y ||
+    Math.max(Math.abs(previous.getX() - location.getX()), Math.abs(previous.getY() - location.getY())) > 2 ||
     location.getX() < minX || location.getX() > maxX || player.getPrivateArea?.() || sessionOf(player) || !complete(player))
     return;
   player.getMovementQueue().reset();

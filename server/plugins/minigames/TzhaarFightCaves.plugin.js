@@ -618,6 +618,40 @@ function enterCave({ player }) {
   return true;
 }
 
+/**
+ * "fight-caves:jad-only" (the teleport list's Fight TzTok-Jad): a run that starts at wave 63, Jad himself, paid as a
+ * full run if he falls. Not while a run is already under way.
+ */
+function jadOnly(request) {
+  const { player } = request;
+  request.handled = true;
+  if (inRun(player)) {
+    player.sendMessage("You're already in the Fight Cave.");
+    request.started = false;
+    return;
+  }
+  player.setAttribute(ATTR_START_WAVE, FINAL_WAVE);
+  enterCave({ player });
+}
+
+/** The Fight Cave's entrance at Mor Ul Rek, and its own second option: Jad alone. */
+const ENTRANCE_PLACEMENT = [2437, 5166, 0];
+const JAD_ONLY_OP = 2;
+const JAD_ONLY_LABEL = "Fight TzTok-Jad";
+
+function entranceActions({ rows }) {
+  rows.push({ id: core.ObjectIdentifiers.CAVE_ENTRANCE_44, op: JAD_ONLY_OP, from: ENTRANCE_PLACEMENT, actionLabel: JAD_ONLY_LABEL });
+}
+
+function labelEntrance({ object, options }) {
+  if (object.getId() === core.ObjectIdentifiers.CAVE_ENTRANCE_44) options[JAD_ONLY_OP - 1] = JAD_ONLY_LABEL;
+}
+
+function enterForJad({ player }) {
+  jadOnly({ player, handled: false });
+  return true;
+}
+
 // The entry line, which holds the run's next wave until it is closed (by its continue or any click that closes it).
 function openIntro(player, session) {
   session.intro = {};
@@ -820,6 +854,10 @@ module.exports = {
     pluginApi.onCustomEvent("player:bootstrap-complete", resumeIntro);
     pluginApi.onCustomEvent("welcome-screen:skip", skipWelcomeScreen);
     pluginApi.onCustomEvent("bestiary:encounters", describeEncounters);
+    pluginApi.onCustomEvent("fight-caves:jad-only", jadOnly);
+    pluginApi.onCustomEvent("map-warps:extra-actions", entranceActions);
+    pluginApi.onCustomEvent("object:menu-options", labelEntrance);
+    pluginApi.onObjectSecondClick(core.ObjectIdentifiers.CAVE_ENTRANCE_44, enterForJad);
     pluginApi.registerCommand("fightcavewave", setNextWave, core.PlayerRights.DEVELOPER, "Set the next Fight Cave wave");
   },
   waveMonsters,
@@ -827,4 +865,6 @@ module.exports = {
   jadSpawn,
   rotationAt,
   setNextWave,
+  jadOnly,
+  enterForJad,
 };

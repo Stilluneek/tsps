@@ -189,7 +189,8 @@ function fakePlayer({ worldNpcView = 15 } = {}) {
     performAnimation(animation) { p.anims.push(animation.getId()); },
     getMovementQueue: () => ({ reset() {} }),
     getDialogueManager: () => ({ isActive: () => p.dialogueActive, startDialogues() { p.dialogueActive = true; } }),
-    getEquipment: () => ({ getItems: () => Object.assign([], { 3: { getId: () => p.weapon } }) }),
+    getEquipment: () => ({ getItems: () => Object.assign([], { 3: { getId: () => p.weapon } }), get: (slot) => (slot === 3 ? { getId: () => p.weapon } : { getId: () => -1 }) }),
+    hasVengeanceReturn: () => false,
     getBonusManager: () => ({ getOtherBonus: () => [p.strength, 0, 0, 0] }),
     getCombat: () => ({
       reset() {},
@@ -511,11 +512,14 @@ test('a killed larva bursts into the Doom, sparing the player', () => {
   run.hazards.larvae.add(larva);
   player.location = new Location(1307, 9573, 0);
   const hp = run.boss.getHitpoints();
+  const scripted = [];
+  customEvents.set('npc:scripted-death', [(e) => scripted.push(e)]);
   const event = { npc: larva, preventDeath: false };
   for (const handler of hooks.beforeDeath) handler(event);
   assert.ok(event.preventDeath);
   assert.ok(hp - run.boss.getHitpoints() >= 5 && hp - run.boss.getHitpoints() <= 10);
   assert.equal(player.damage.length, 0);
+  assert.deepEqual(scripted.map((e) => [e.killer, e.npc]), [[player, larva]], 'kill effects (Specialist) still count it');
   run.end('exit');
 });
 
@@ -593,6 +597,22 @@ test('a shockwave hits everyone outside the shield 21 ticks after the earth', ()
   assert.ok(player.damage[0] >= 26 && player.damage[0] <= 42);
   ticks(3);
   assert.equal(run.hazards.earth.size, 0, 'the earth goes three ticks later');
+  run.end('exit');
+});
+
+test("its scripted damage counts as the Doom's hit, so recoil and Thorns answer it", () => {
+  const { CombatFactory } = PluginManager.getCoreApi();
+  const { player, run } = surfacedRun();
+  const taken = [];
+  const original = CombatFactory.scriptedHitTaken;
+  CombatFactory.scriptedHitTaken = (target, attacker, damage) => taken.push([target, attacker, damage]);
+  try {
+    run.immuneUntil = 0;
+    run.hurt(12);
+  } finally {
+    CombatFactory.scriptedHitTaken = original;
+  }
+  assert.deepEqual(taken, [[player, run.boss, 12]]);
   run.end('exit');
 });
 

@@ -4,6 +4,8 @@
  * multiplied by the NPCs of the same kind within 5 tiles (the Wiki's 11x11; coins by the pouch),
  * the coin pouch limit is tripled, pickpockets and stall thefts repeat themselves, and stalls
  * never run out for the relic's owner.
+ * Ours, on top: stall loot comes noted (as many as the stall gives), and no guard nor the stall's owner
+ * catches the relic's owner at a stall (`thieving:stall-watch`, as Larcenist).
  */
 const Common = require("./Common.LeagueRelics");
 
@@ -46,6 +48,23 @@ function keepStall(request) {
   if (active(request.player)) request.handled = true;
 }
 
+/** Ours: stall loot noted, the amount the stall gives (Scimitar Stall's auto-steal item as it is, as Larcenist). */
+function stallLoot(request) {
+  const { player, stall, itemId, amount } = request;
+  if (request.handled || stall === "Scimitar Stall" || !Number.isInteger(itemId) || !Number.isSafeInteger(amount) || amount <= 0
+      || !active(player) || !Common.multipliable(itemId)) return;
+  const output = new Common.core.Item(Common.noted(itemId), amount);
+  const inventory = player.getInventory();
+  if (inventory.getAddableAmount(output) < output.getAmount()) return inventory.full();
+  inventory.addItem(output);
+  request.handled = true;
+}
+
+/** Ours: no guard catches the relic's owner stealing from a stall. */
+function unseen(watch) {
+  if (active(watch.player)) watch.unseen = true;
+}
+
 module.exports = function attach(api) {
   effect = Common.data.effects.dodgyDeals;
   api.onCustomEvent("thieving:pickpocket-target", pickpocketTarget);
@@ -53,4 +72,6 @@ module.exports = function attach(api) {
   api.onCustomEvent("thieving:stall-roll", succeeds);
   api.onCustomEvent("thieving:done", again);
   api.onCustomEvent("thieving:deplete-stall", keepStall);
+  api.onCustomEvent("thieving:stall-reward", stallLoot);
+  api.onCustomEvent("thieving:stall-watch", unseen);
 };

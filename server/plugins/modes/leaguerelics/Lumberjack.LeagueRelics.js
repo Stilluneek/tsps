@@ -3,7 +3,8 @@
  * Echoes' tier 1 relic: the Echo axe (a crystal axe with no requirement, in Woodcutting's own
  * table), a failed chop's second 50% chance, logs straight to the bank, the axe's toggles (logs
  * burnt for their Firemaking XP, the default, or fletched into arrow shafts for the Fletching XP,
- * whatever the level), and fires that never fail to light.
+ * whatever the level; ours adds both at once, the shafts banked and both XPs paid), and fires that
+ * never fail to light.
  */
 const Common = require("./Common.LeagueRelics");
 const EchoTool = require("./EchoTool.LeagueRelics");
@@ -37,15 +38,25 @@ function gather(request) {
     if (fire.xp > 0) {
       player.getSkillManager().addExperiences(core.Skill.FIREMAKING, fire.xp * logs);
       request.stored = amount;
+      // Endless Harvest, heard next, burns its extra logs too.
+      request.consumed = true;
+      request.product = { skill: core.Skill.FIREMAKING, xp: fire.xp };
       return;
     }
   }
-  if (current === "fletch") {
+  if (current === "fletch" || current === "both") {
     const shafts = { logId: itemId, itemId: null, amount: 0, xp: null };
     api.emitCustomEvent("fletching:shafts", shafts);
     if (shafts.itemId && Common.bank(player, shafts.itemId, shafts.amount * logs)) {
       player.getSkillManager().addExperiences(core.Skill.FLETCHING, shafts.xp * logs);
+      // Both: the same log is burnt as well, for its Firemaking XP (the shafts are all that is left).
+      const fire = { logId: itemId, xp: null };
+      if (current === "both") api.emitCustomEvent("firemaking:log-xp", fire);
+      if (fire.xp > 0) player.getSkillManager().addExperiences(core.Skill.FIREMAKING, fire.xp * logs);
       request.stored = amount;
+      // Endless Harvest, heard next, fletches its extra logs into shafts too (and burns them, `also`).
+      const also = fire.xp > 0 ? { skill: core.Skill.FIREMAKING, xp: fire.xp } : undefined;
+      Object.assign(request, { itemId: shafts.itemId, product: { skill: core.Skill.FLETCHING, xp: shafts.xp, amount: shafts.amount, also } });
       return;
     }
   }
@@ -65,7 +76,7 @@ function room(request) {
       return;
     }
   }
-  if (current === "fletch") {
+  if (current === "fletch" || current === "both") {
     const shafts = { logId: itemId, itemId: null, amount: 0, xp: null };
     api.emitCustomEvent("fletching:shafts", shafts);
     if (shafts.itemId && Common.bankHasRoom(player, shafts.itemId)) {

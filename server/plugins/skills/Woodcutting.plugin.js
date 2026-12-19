@@ -818,7 +818,8 @@ function isWoodcuttingActive(player) {
 
 function cutChanceRange(tree, axe) {
   const chart = tree.cutChance ?? CUT_CHANCE.normal;
-  const crystal = axe.id === ItemIds.CRYSTAL_AXE || axe.id === ItemIds.CRYSTAL_FELLING_AXE;
+  // The league's Echo axe is a crystal axe too (its Sulliuscep chance included).
+  const crystal = axe.id === ItemIds.CRYSTAL_AXE || axe.id === ItemIds.CRYSTAL_FELLING_AXE || axe.id === ItemIds.ECHO_AXE;
   const range = (crystal && tree.crystalCutChance) || chart[axe.tier];
   if (range) {
     return range;

@@ -13,6 +13,7 @@
  */
 const fs = require("fs");
 const path = require("path");
+const PoisonFloor = require("../combat/PoisonFloor");
 
 let api = null;
 let DATA = null;
@@ -156,6 +157,7 @@ function poisonImmune(player) {
 }
 
 function poisonDamage(player) {
+  if (PoisonFloor.immune(core(), player)) return 0;
   const { damage, immuneDamage } = data().special;
   const amount = poisonImmune(player) ? randomInt(immuneDamage[0], immuneDamage[1]) : damage;
   const { HitDamage, HitMask } = core();

@@ -83,6 +83,21 @@ function onlyOwnRun(event) {
   else if (npc === run.boss && run.stage !== "fight") event.allow = false;
 }
 
+/**
+ * A larva dies by script, so the usual NPC death never fires: kill effects that restore special
+ * energy still count it (user's choice) - Death Charge here, others on `npc:scripted-death`
+ * (the Specialist relic).
+ */
+function larvaKillCredit(player, npc) {
+  if (!player?.isRegistered?.()) return;
+  const { ArceuusSpells, CombatSpecial } = Shared.core();
+  if (ArceuusSpells?.useDeathCharge?.(player, npc)) {
+    player.setSpecialPercentage(Math.min(100, player.getSpecialPercentage() + 15));
+    CombatSpecial.updateBar(player);
+  }
+  Shared.api().emitCustomEvent("npc:scripted-death", { killer: player, npc });
+}
+
 function npcDowned(event) {
   const npc = event.npc;
   const run = ownRun(npc);
@@ -93,6 +108,7 @@ function npcDowned(event) {
   } else if (npc.__doomLarva) {
     event.preventDeath = true;
     run.hazards.larvaKilled(npc);
+    larvaKillCredit(run.player, npc);
   } else if (npc.__doomEarth) {
     event.preventDeath = true;
     run.hazards.earthDestroyed(npc);

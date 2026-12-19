@@ -45,6 +45,7 @@ const HEAL_SPLAT = 6;
 
 let api = null;
 let core = null;
+const PoisonFloor = require("../../combat/PoisonFloor");
 let CombatFactory = null;
 
 /** Live fights by NPC: pools, rapid-fire progress, spawn ref and fighter. */
@@ -219,6 +220,7 @@ function tickAcid(npc, fight) {
     if (!alive(player)) continue;
     const position = player.getLocation();
     if (!fight.pools.has(poolKey(position.getX(), position.getY()))) continue;
+    if (PoisonFloor.immune(core, player)) continue;
     const damage = Shared.POOL_MIN + core.Misc.getRandom(Shared.POOL_MAX - Shared.POOL_MIN);
     damagePlayer(player, damage);
     CombatAchievements.specialDamage(player, damage, { acid: true });

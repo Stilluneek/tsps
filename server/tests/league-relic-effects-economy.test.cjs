@@ -335,14 +335,20 @@ test("Golden God: an automatic recast carries on under a dialogue opened while i
   const player = character("autorecastdialogue", "league", GOLDEN_GOD, 5);
   const value = Math.floor(core.ItemDefinition.forId(I.RUNE_PLATEBODY).getHighAlchValue() * 115 / 100);
   player.getInventory().add(new Item(I.RUNE_PLATEBODY, 1), false);
+  const tabs = [];
+  const base = player.getPacketSender();
+  const sender = new Proxy({}, { get: (_, key) => (key === "sendTab" ? (id) => { tabs.push(id); return sender; } : base[key]) });
+  player.getPacketSender = () => sender;
   Math.random = () => 0.5;
   alch(player, I.RUNE_PLATEBODY);
   assert.equal(amount(player, I.COINS), value);
+  assert.deepEqual(tabs, [6], "the cast itself opens the spellbook, as live");
   player.getDialogueManager().startDialogues(new core.DialogueChainBuilder().add(new core.StatementDialogue(0, "Craft a scarab emblem?")));
   assert.equal(player.getDialogueManager().isActive(), true, "a dialogue is open");
   cycle += 5;
   tasks.at(-1).execute();
   assert.equal(amount(player, I.COINS), value * 2, "the automatic cast still runs");
+  assert.deepEqual(tabs, [6], "an automatic cast leaves the open tab (the inventory) alone");
   player.getDialogueManager().reset();
 });
 
@@ -413,6 +419,55 @@ test("Golden God: 20,000 coins on an altar for a dragon bone's Prayer XP, and no
   assert.equal(price.price, 200, "Golden God's shops are not free (that is Fire Sale)");
   for (const player of others(who)) assert.equal(delivery(player, "COINS"), I.STEEL_AXE, player.getUsername());
   assert.equal(require("../plugins/modes/leaguerelics/Common.LeagueRelics").noted(notedOf(I.STEEL_AXE)), notedOf(I.STEEL_AXE), "a note stays a note");
+});
+
+test("Golden God: the shop's Noted items Toggle turns noted purchases off and on again, and is kept", () => {
+  const GoldenGod = require("../plugins/modes/leaguerelics/GoldenGod.LeagueRelics");
+  const NOTED_VARBIT = core.CacheDefinitions.getVarbitId("league_shop_noted_items_disabled");
+  const recording = (player) => {
+    const sent = { varbits: [], flags: [], scripts: [] };
+    const base = player.getPacketSender();
+    const sender = new Proxy({}, { get: (_, key) => (key === "sendVarbit" ? (id, value) => { sent.varbits.push([id, value]); return sender; }
+      : key === "sendInterfaceFlagsRange" ? (...args) => { sent.flags.push(args); return sender; }
+        : key === "sendClientScript" ? (...args) => { sent.scripts.push(args); return sender; }
+          : base[key]) });
+    player.getPacketSender = () => sender;
+    return sent;
+  };
+  const delivery = (player) => {
+    const request = { player, currency: "COINS", itemId: I.STEEL_AXE, deliverId: I.STEEL_AXE };
+    PluginManager.emitCustomEvent("shop:delivery", request);
+    return request.deliverId;
+  };
+  const who = cases(GOLDEN_GOD, 5);
+  shops();
+  assert.equal(typeof hooks[`button:${GoldenGod.TOGGLE_UID}`], "function", "the Toggle's op reaches Golden God");
+  const sent = recording(who.relic);
+  ShopManager.open(who.relic, COIN_SHOP);
+  // Every draw lets the Toggle's op through (a rebuild after a trade clears it), on each of 300:17's slots.
+  assert.deepEqual(sent.flags.filter(([uid]) => uid === GoldenGod.TOGGLE_UID), [[GoldenGod.TOGGLE_UID, 0, 31, 1 << 1]]);
+  assert.deepEqual(sent.varbits.filter(([id]) => id === NOTED_VARBIT), [[NOTED_VARBIT, 0]], "noted to start with");
+  assert.equal(delivery(who.relic), notedOf(I.STEEL_AXE));
+
+  assert.equal(GoldenGod.toggleNoted({ player: who.relic }), true);
+  assert.deepEqual(sent.varbits.at(-1), [NOTED_VARBIT, 1]);
+  assert.deepEqual(sent.scripts.at(-1), [2461, GoldenGod.TOGGLE_UID, 0], "the Toggle is redrawn");
+  assert.equal(who.relic.getAttribute(GoldenGod.BUY_NOTED_ATTRIBUTE), false, "kept for the next login");
+  assert.equal(delivery(who.relic), I.STEEL_AXE, "turned off: bought unnoted");
+  ShopManager.open(who.relic, COIN_SHOP);
+  assert.deepEqual(sent.varbits.filter(([id]) => id === NOTED_VARBIT).at(-1), [NOTED_VARBIT, 1], "reopened, still off");
+
+  GoldenGod.toggleNoted({ player: who.relic });
+  assert.equal(delivery(who.relic), notedOf(I.STEEL_AXE), "back on");
+  ShopManager.close(who.relic);
+
+  for (const player of others(who)) {
+    const theirs = recording(player);
+    ShopManager.open(player, COIN_SHOP);
+    assert.equal(theirs.flags.some(([uid]) => uid === GoldenGod.TOGGLE_UID), false, `${player.getUsername()} has no Toggle`);
+    assert.equal(GoldenGod.toggleNoted({ player }), false);
+    ShopManager.close(player);
+  }
 });
 
 test("Golden God: coins on the Chaos Temple's altar at its 3.5 times, kept half the time; a house's altars are the house's", () => {
@@ -486,6 +541,13 @@ function mockScenery(t) {
   farmingCore.ObjectDefinition = { forPlayer: () => ({ getInteractions: () => ["Pick"], getName: () => "Herb patch" }) };
   t.mock.method(require("../plugins/skills/farming/Services.Farming"), "cropRewards", () => {});
 }
+
+test("Farmer's Fortune (ours): Tithe Farm plants are grown the moment they're planted", () => {
+  const who = cases(FARMERS_FORTUNE);
+  const rules = (player) => emit("tithe-farm:plant-rules", { player, crop: "Golovanova", grown: false });
+  assert.equal(rules(who.relic).grown, true);
+  for (const player of others(who)) assert.equal(rules(player).grown, false);
+});
 
 test("Farmer's Fortune: a 20% chance to keep the seed, grown at once and free of disease; 25 picks an action, triple and noted", (t) => {
   mockScenery(t);
@@ -1491,4 +1553,11 @@ test("Overgrown: mature quest onions keep their proof through automatic harvest 
   assert.ok(crop.banked()>0);assert.equal(crop.now().status,'growing');
   assert.equal(garden.onionsGrown(crop.player),true,'proof survives the replacement crop');
   assert.deepEqual(harvestEvents.get(crop.player),{},'automatic growth does not synthesize a manual harvest');
+});
+
+test("Golden God (ours): jewellery enchanting's repeats carry on through a walk, as its alchemy does; nobody else's", () => {
+  const who = cases(GOLDEN_GOD, 5);
+  const repeat = (player) => emit("magic:enchant-repeat", { player, spellName: "Lvl-1 Enchant", itemId: I.SAPPHIRE_RING, persistent: false }).persistent;
+  assert.equal(repeat(who.relic), true);
+  for (const player of others(who)) assert.equal(repeat(player), false, `${player.getUsername()}'s enchanting stops on a walk`);
 });

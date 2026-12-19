@@ -1182,6 +1182,26 @@ test("Araxxor's lair web tunnel in needs 92 Slayer, Priest in Peril and a spider
   ]);
 });
 
+test("ours: the Slayer Master relic (always on task) passes Araxxor's tunnel's spider task gate", (t) => {
+  const object = locAt(54161, 3655, 9814, 0);
+  const visit = explorer([3658, 9814, 0]);
+  const messages = [];
+  visit.player.sendMessage = (message) => messages.push(message);
+  visit.player.getDialogueManager().startDialogues = () => {};
+  let answering = true;
+  const relic = PluginManager.createApi("AraxxorTunnelAlwaysOnTask");
+  relic.onCustomEvent("slayer:always-on-task", (request) => { if (answering) request.onTask = true; });
+  t.after(() => { questsDone.delete("priest_in_peril"); answering = false; });
+  visit.player.getSkillManager().setCurrentLevel(core.Skill.SLAYER, 92, false);
+  questsDone.add("priest_in_peril");
+  const event = { player: visit.player, object, objectId: object.getId(), clickType: 1, handled: false };
+  hooks.object(event);
+  assert.equal(event.handled, true);
+  assert.deepEqual(messages, [], "no task refusal");
+  runTicks(visit, 3);
+  assert.ok(visit.ticks.flat().includes("move 3647,9815,0"), visit.ticks.flat().join(", "));
+});
+
 test("Araxxor's outer web tunnels crawl with sound 2454 both ways; only 54271 long-crawls", () => {
   const tunnels = data.locs.filter((loc) => loc.name.startsWith("araxxor_cave_outer_tunnel_multi") && loc.id !== 54274);
   assert.equal(tunnels.length, 6);

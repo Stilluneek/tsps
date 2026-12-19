@@ -53,6 +53,9 @@ function row(entry, panelOf) {
   const level = wildernessLevel(entry);
   return {
     id: entry.id, name: entry.name, icon: iconId(entry), detail: level > 0 ? ` Lvl ${level}` : "", terms: entry.terms ?? "",
+    // A destination's spots are right-click options of their own, after Select, Teleport and Favourite. A spot's
+    // `label` replaces "Teleport to <name>".
+    ...(entry.spots?.length ? { extraActions: entry.spots.map((spot) => spot.label ?? `Teleport to ${spot.name}`) } : {}),
     ...(panelOf ? { panel: panelOf(entry) } : {}),
   };
 }

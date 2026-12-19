@@ -200,7 +200,7 @@ test("Smooth Criminal: Thieving's own success chance rises by its percent, stack
   assert.deepEqual([two.chanceBonus, two.painless], [25, true]);
 });
 
-test("Deeper Pockets: Thieving's own handover gives the loot twice at its chance: a pouch and its coins, never a second clue", () => {
+test("Deeper Pockets: Thieving's own handover gives the loot twice at its chance: coins for two pouches, never a second clue", () => {
   const { owner, others } = cases(F.deeperPockets);
   const target = Pickpocket.TARGETS.find((entry) => entry.coinPouch && !Array.isArray(entry.coinPouch.coins));
   const loot = [{ id: I.COINS, amount: 3 }, { id: I.BREAD, amount: 1 }, { id: I.SCROLL_BOX_EASY_, amount: 1, clue: true }];
@@ -210,27 +210,27 @@ test("Deeper Pockets: Thieving's own handover gives the loot twice at its chance
     const inventory = player.getInventory();
     return [inventory.getAmount(target.coinPouch.id), inventory.getAmount(I.COINS), inventory.getAmount(I.BREAD), inventory.getAmount(I.SCROLL_BOX_EASY_)];
   };
+  // Ours: no coin pouches, the pouches' coins go straight to the inventory.
   Math.random = () => 0.1;
-  assert.deepEqual(pick(owner), [1, target.coinPouch.coins, 2, 1], "one pouch and its coins, two breads, one clue");
+  assert.deepEqual(pick(owner), [0, 2 * target.coinPouch.coins, 2, 1], "two pouches' coins, two breads, one clue");
   Math.random = () => 0.5;
-  assert.deepEqual(pick(shattered("pocketslevel1")), [1, 0, 1, 1], "no fragment");
+  assert.deepEqual(pick(shattered("pocketslevel1")), [0, target.coinPouch.coins, 1, 1], "no fragment");
   Math.random = () => 0.1;
-  for (const player of others) assert.deepEqual(pick(player), [1, 0, 1, 1], player.getUsername());
+  for (const player of others) assert.deepEqual(pick(player), [0, target.coinPouch.coins, 1, 1], player.getUsername());
 
-  // A full inventory holding a pouch stack and no coins: the pickpocket goes ahead (pouch loot only),
-  // and the doubled pouch's coins fall to the floor rather than being lost.
+  // A full inventory holding a coin stack: the doubled coins join the stack and nothing falls to the floor.
   const fell = [];
   const registers = core.ItemOnGroundManager.registers;
   core.ItemOnGroundManager.registers = (player, item) => fell.push([item.getId(), item.getAmount()]);
   try {
     const full = shattered("pocketsfull");
     equip(full, F.deeperPockets);
-    full.getInventory().adds(target.coinPouch.id, 1).adds(I.BRONZE_BAR, 26); // with the class's scimitar, 28 slots
+    full.getInventory().adds(I.COINS, 1).adds(I.BRONZE_BAR, 26); // with the class's scimitar, 28 slots
     Math.random = () => 0.1;
     const request = emit("thieving:loot", { player: full, loot: [{ id: I.COINS, amount: 3 }], multiplier: 1 });
     Pickpocket._test.giveLoot(full, target, request.loot, () => 0.99, request.multiplier);
-    assert.equal(full.getInventory().getAmount(target.coinPouch.id), 2, "the pouch stacks");
-    assert.deepEqual(fell, [[I.COINS, target.coinPouch.coins]], "the bonus coins on the floor");
+    assert.equal(full.getInventory().getAmount(I.COINS), 1 + 2 * target.coinPouch.coins, "the coins stack");
+    assert.deepEqual(fell, [], "nothing on the floor");
   } finally {
     core.ItemOnGroundManager.registers = registers;
   }

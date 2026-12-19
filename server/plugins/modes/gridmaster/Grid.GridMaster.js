@@ -10,7 +10,7 @@
  *
  * As recorded on Grid Master worlds (rsprox, rev 234, e.g. 3275): a finished tile is a chat line,
  * the banner and jingle 283, and flashes the minimap orb (`bingo_icon_flash`) until the grid is
- * next opened; the orb is if_triggeroplocal on 160:1; a finished row or column says nothing. A
+ * next opened; the orb is if_triggeroplocal on 160:1 (with 1 from the client's Teleports button beside it, which opens ::teleports); a finished row or column says nothing. A
  * claim that gives items needs a bank or the Sage; a quest reward asks first; the grid closes, four sounds play, and five ticks
  * later come the message box and the grid again.
  *
@@ -20,6 +20,7 @@
  *   "gridmaster:is-playing" { player } -> playing         for the task engine, which completes
  *   "gridmaster:tiles" { player } -> { complete, parts }  the tiles (modes/leaguetasks)
  *   "gridmaster:relics" { player } -> keys                the claimed perks (modes/leaguerelics)
+ *   "gridmaster:relic-league" { player, relic } -> league the custom grid's version of a perk, or null
  *   "gridmaster:reward-claimed" { player, slot, reward }   for the units that give a reward's effect
  */
 const Common = require("./Common.GridMaster");
@@ -34,6 +35,10 @@ const TUTORIAL_COMPONENT = (GROUP << 16) | 21;
 const CLOSE_COMPONENT = (GROUP << 16) | 3;
 const CLOSE_SLOT = 11;
 const ORB_COMPONENT = (160 << 16) | 1;
+/** The orb trigger's int from the client's Teleports button beside it; the orb's own sends 0. */
+const TELEPORTS_BUTTON_ARG = 1;
+/** Its Last Destination op: ::teleports last. */
+const LAST_DESTINATION_ARG = 2;
 const FLAG_SCRIPT_TRIGGER = 1 << 23;
 const COMPLETE_COLOUR = "<col=035920>";
 /** The tutorial tile's task row (action_bingo_tutorial), and the first `bingo_tutorial` value without the tutorial. */
@@ -52,7 +57,26 @@ function grid() {
 
 function state(player) {
   const saved = player.getAttribute(STATE_ATTRIBUTE);
-  return { progress: { ...saved?.progress }, claimed: { ...saved?.claimed }, flash: saved?.flash === true };
+  return { progress: { ...saved?.progress }, claimed: { ...saved?.claimed }, flash: saved?.flash === true, resets: { ...saved?.resets } };
+}
+
+/**
+ * A custom tile whose task changed (`reset` in the file, a tag): its old progress and claim are
+ * cleared once per tag, so a task met under the old one (Vampyre Slayer, done at login by
+ * `allQuests`) doesn't count for the new one. Run at login, before the task engine's checks.
+ */
+function resetChangedTiles(player) {
+  if (!Common.isPlaying(player)) return;
+  const saved = state(player);
+  let changed = false;
+  for (const tile of grid().tiles) {
+    if (tile.reset === undefined || saved.resets[tile.id] === tile.reset) continue;
+    delete saved.progress[tile.id];
+    delete saved.claimed[tile.slot];
+    saved.resets[tile.id] = tile.reset;
+    changed = true;
+  }
+  if (changed) player.setAttribute(STATE_ATTRIBUTE, saved);
 }
 
 function bits(value) {
@@ -94,14 +118,21 @@ function claimedRewards(player) {
   return Object.entries(state(player).claimed).map(([slot, taken]) => slots[slot]?.[taken - 1]).filter(Boolean);
 }
 
-/** A name as a league relic's key ("Banker's Note" -> "banker-s-note" is league-relics.json's "bankers-note"). */
-function relicKey(name) {
-  return String(name).toLowerCase().replace(/'/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-}
+const { relicKey } = Data;
 
 /** `gridmaster:relics`: the claimed perks, as the league relics' keys (modes/leaguerelics applies them). */
 function relicsQuery(query) {
-  if (Common.isPlaying(query?.player)) query.keys = claimedRewards(query.player).filter((reward) => reward.relic).map((reward) => relicKey(reward.name));
+  if (Common.isPlaying(query?.player)) query.keys = claimedRewards(query.player).flatMap(Data.relicKeys);
+}
+
+/**
+ * `gridmaster:relic-league` { player, relic } -> league: the league whose version of a claimed relic
+ * the custom grid gave (Demonic Pacts' Endless Harvest), or null for the relic's usual version.
+ */
+function relicLeagueQuery(query) {
+  if (!Common.isPlaying(query?.player)) return;
+  const found = claimedRewards(query.player).flatMap((reward) => reward.relics ?? []).find((relic) => relic.key === query.relic);
+  if (found?.league != null) query.league = found.league;
 }
 
 /** 5x, and each claimed XP reward's percentage added to it. */
@@ -121,6 +152,35 @@ function variables(saved) {
   return { complete, claimed, progress, points: points(saved) };
 }
 
+/** A league relic struct's name (league-relics.json `params.relicName`). */
+const RELIC_NAME_PARAM = 879;
+/** Bit 0 of the feature flags varp: the client looks up Grid Master perks only with it (script 8285). */
+const RELICS_FEATURE_BIT = 0;
+
+/**
+ * The claimed perks as the client's own check reads them (scripts 8284/8285/8291): varp
+ * event_league_relics names the event's relic enum (bingo_events reward_league_relics: relic
+ * struct -> bit), and event_rewards_temp_9/10 hold a bit for each claimed relic. With them the
+ * spellbook shows Golden God's alchemy (script 2614 asks 3697 for relic 1131) and Rune Saviour's
+ * spells as castable.
+ */
+function relicFlags(player) {
+  const { CacheDefinitions } = Common.core;
+  const bits = [0, 0];
+  const table = CacheDefinitions.getDbTableId("bingo_events");
+  const row = CacheDefinitions.getDbRow(grid().eventRow);
+  const column = CacheDefinitions.getDbColumn(table, "reward_league_relics");
+  const values = row?.columns instanceof Map ? row.columns.get(column) : row?.columns?.[column];
+  const enumId = values?.[0] ?? -1;
+  if (enumId < 0) return { enumId, bits };
+  const keys = new Set(claimedRewards(player).flatMap(Data.relicKeys));
+  for (const [struct, index] of CacheDefinitions.getEnumValues(enumId)) {
+    const name = CacheDefinitions.getStructParams(struct).get(RELIC_NAME_PARAM);
+    if (typeof name === "string" && keys.has(Data.relicKey(name))) bits[index >> 5] |= 1 << (index % 32);
+  }
+  return { enumId, bits };
+}
+
 function sync(player) {
   const { CacheDefinitions } = Common.core;
   const sender = player.getPacketSender();
@@ -128,7 +188,10 @@ function sync(player) {
   const saved = state(player);
   const values = variables(saved);
   sender.sendVarbit(CacheDefinitions.getVarbitId("bingo_tutorial"), tutorial(player).stage);
-  sender.sendConfig(CacheDefinitions.getVarpId(varp), 1 << bit);
+  const relics = relicFlags(player);
+  sender.sendConfig(CacheDefinitions.getVarpId("event_league_relics"), relics.enumId);
+  relics.bits.forEach((value, index) => sender.sendConfig(CacheDefinitions.getVarpId(`event_rewards_temp_${9 + index}`), value));
+  sender.sendConfig(CacheDefinitions.getVarpId(varp), (1 << bit) | (1 << RELICS_FEATURE_BIT));
   sender.sendInterfaceFlagsRange(ORB_COMPONENT, 0, 0, FLAG_SCRIPT_TRIGGER);
   sender.sendVarbit(CacheDefinitions.getVarbitId("bingo_initial_setup_done"), 1);
   sender.sendVarbit(CacheDefinitions.getVarbitId("bingo_icon_flash"), saved.flash || tutorial(player).stage === 2 ? 1 : 0);
@@ -210,6 +273,7 @@ function giveItems(player, reward) {
 
 /** The recorded message box for a claim: the reward's own wording, else by its kind. */
 function claimedText(reward) {
+  if (reward.message) return reward.message;
   const { claimedMessages } = Common.DATA;
   if (Object.hasOwn(claimedMessages, reward.name)) return claimedMessages[reward.name];
   const name = reward.name.replace(/;$/, "");
@@ -234,12 +298,17 @@ function say(player, text) {
   player.getDialogueManager().startDialogues(new DialogueChainBuilder().add(new StatementDialogue(0, text)));
 }
 
+/** Relics whose every claim counts (set pieces), so a second tile's is no duplicate. */
+const STACKING_RELICS = new Set(["thorns-set"]);
+
 /** Why slot `slot` cannot be claimed as `reward` now, or null. */
 function refusal(player, saved, slot, reward) {
   if (saved.claimed[slot]) return Common.message("alreadyClaimed");
   if (!isEarned(saved, slot)) return Common.message("notComplete");
-  // Three tiles offer the same three tool relics: each is taken once.
-  if (reward.relic && claimedRewards(player).some((held) => held.relic && relicKey(held.name) === relicKey(reward.name))) {
+  // Three tiles offer the same three tool relics: each is taken once. A set's pieces (the Thorns set,
+  // from the Inferno and TzTok-Jad tiles) add up instead, so each tile's piece can be claimed.
+  const held = new Set(claimedRewards(player).flatMap(Data.relicKeys));
+  if (Data.relicKeys(reward).some((key) => held.has(key) && !STACKING_RELICS.has(key))) {
     return Common.message("alreadyHaveRelic");
   }
   if (needsBank(player, reward)) return Common.message(reward.relic ? "needsBankRelic" : "needsBankItem");
@@ -333,7 +402,11 @@ function gridTrigger(event) {
   if (![ORB_COMPONENT, CLAIM_COMPONENT, TUTORIAL_COMPONENT].includes(event.buttonId)) return;
   event.handled = true;
   if (event.buttonId === ORB_COMPONENT) {
-    open(event.player);
+    // The client's Teleports button beside the orb sends the orb's trigger with 1 (client/rs/cs2/gridTeleportsButton.ts).
+    const arg = triggerInts(event.argsData)[0];
+    if (arg === TELEPORTS_BUTTON_ARG) Common.api.emitCustomEvent("teleports:open", { player: event.player });
+    else if (arg === LAST_DESTINATION_ARG) Common.api.emitCustomEvent("teleports:open", { player: event.player, parts: ["teleports", "last"] });
+    else open(event.player);
     return;
   }
   if (event.buttonId === TUTORIAL_COMPONENT) {
@@ -354,6 +427,12 @@ function closeRequest(event) {
   if (!Common.isPlaying(event.player) || !sender.isSubInterfaceOpen(GROUP)) return;
   sender.closeInterface(GROUP);
   event.handled = true;
+}
+
+/** The teleport menu opened from its button beside the orb ("teleports:open") takes the grid's place rather than opening behind it. */
+function closeForTeleports({ player }) {
+  if (!player || !Common.isPlaying(player) || !player.getPacketSender().isSubInterfaceOpen(GROUP)) return;
+  player.getPacketSender().closeInterface(GROUP);
 }
 
 /** Welcome → designer → welcome → orb/grid (3275). Script 8159's three pages are client-local. */
@@ -455,6 +534,8 @@ function open(player) {
     if (!starterKit(player)) return;
   }
   if (welcomed.delete(player)) player.getPacketSender().closeSubInterface(WELCOME_UID);
+  // A custom grid's rows (Display), in case the client reloaded since login.
+  Common.api.emitCustomEvent("gridmaster:opening", { player });
   const saved = state(player);
   if (saved.flash) player.setAttribute(STATE_ATTRIBUTE, { ...saved, flash: false });
   sync(player);
@@ -466,7 +547,7 @@ function open(player) {
 }
 
 module.exports = function attach(api) {
-  api.persistAttribute(STATE_ATTRIBUTE, { progress: {}, claimed: {}, flash: false });
+  api.persistAttribute(STATE_ATTRIBUTE, { progress: {}, claimed: {}, flash: false, resets: {} });
   api.persistAttribute(TUTORIAL_ATTRIBUTE, null);
   api.onCustomEvent("account:initial-design", initialDesign);
   api.onCustomEvent("appearance:confirmed", appearanceConfirmed);
@@ -474,8 +555,10 @@ module.exports = function attach(api) {
   api.onCustomEvent("gridmaster:is-playing", playing);
   api.onCustomEvent("gridmaster:tiles", tilesQuery);
   api.onCustomEvent("gridmaster:relics", relicsQuery);
+  api.onCustomEvent("gridmaster:relic-league", relicLeagueQuery);
   api.onInterfaceActionClick(gridTrigger);
   api.onCustomEvent("interface:close", closeRequest);
+  api.onCustomEvent("teleports:open", closeForTeleports);
   api.registerCommand("grid", ({ player }) => {
     if (!Common.isPlaying(player)) return false;
     open(player);
@@ -490,4 +573,4 @@ module.exports = function attach(api) {
   }, api.core.PlayerRights.DEVELOPER, "Completes a Grid Master tile: ::gridtile <0-48>.");
 };
 
-Object.assign(module.exports, { beginTutorial, tutorial, TUTORIAL_ATTRIBUTE, welcome, claimedRewards, relicKey, relicsQuery, pointsOf, sync, xpMultiplier, variables, isComplete, isEarned, points, claim, claimedText, gridTrigger, closeRequest, progress, state, STATE_ATTRIBUTE, CLAIM_COMPONENT, TUTORIAL_COMPONENT });
+Object.assign(module.exports, { closeForTeleports, relicFlags, resetChangedTiles, beginTutorial, tutorial, TUTORIAL_ATTRIBUTE, welcome, claimedRewards, relicKey, relicsQuery, relicLeagueQuery, pointsOf, sync, xpMultiplier, variables, isComplete, isEarned, points, claim, claimedText, gridTrigger, closeRequest, progress, state, STATE_ATTRIBUTE, CLAIM_COMPONENT, TUTORIAL_COMPONENT });

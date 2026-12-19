@@ -507,14 +507,17 @@ for (const [name, random, expected] of [
     { loot: CRATE, text: 'You find a crate of equipment.', exitAt: 4, thieving: 59 }],
   ['a slip', (() => { const rolls = [0.99, 0]; return () => rolls.shift() ?? 0; }),
     { loot: null, text: 'You slip and trigger a trap!', exitAt: 6, thieving: 60 }],
+  // Custom (RoguesDen:alwaysCrate): the roll that gives the kit gives the crate instead.
+  ['always the crate', () => 0, { loot: CRATE, text: 'You find a crate of equipment.', exitAt: 4, thieving: 60, alwaysCrate: true }],
 ]) {
   test(`the maze safe: ${name}`, (t) => {
     const { safe, tile } = safeSpot();
     const player = account(t, tile);
+    t.mock.method(Common.api(), 'getPluginConfig', (key, fallback) => (key === 'RoguesDen:alwaysCrate' ? expected.alwaysCrate === true : fallback));
     require('../plugins/minigames/roguesden/Safes.RoguesDen').crackMaze({ player, object: safe });
     assert.deepEqual([spam(player), player.anims, sounds(player)], [['You start cracking the safe.'], [2247], [1243]]);
     tick(player);
-    t.mock.method(Math, 'random', name === 'a clean crack' ? random : random());
+    t.mock.method(Math, 'random', name === 'a clean crack' || name === 'always the crate' ? random : random());
     tick(player);
     Math.random.mock.restore();
     assert.equal(spam(player)[1], expected.text);

@@ -78,6 +78,7 @@ function fakeApi() {
     core: PluginManager.getCoreApi(),
     persistAttribute() {},
     onObjectInteraction: (name, actions) => { hooks.objects[name] = { ...(hooks.objects[name] ?? {}), ...actions }; },
+    onObjectSecondClick: () => {},
     onBeforeObjectInteraction: (handler) => (hooks.beforeObject ??= []).push(handler),
     onNpcInteraction: (name, actions) => { hooks.npcs[name] = actions; },
     onNpcRoute: (handler) => (hooks.npcRoute ??= []).push(handler),
@@ -407,6 +408,28 @@ test('a run: Minimus greets, the screen offers the modifiers, and confirming sta
   assert.equal(run.minimus.face, 6);
   assert.equal(player.getInterfaceId(), 865, 'the modal opens on the same tick without a click');
   assert.equal(player.varbits.get(12393), 1, 'busy on the automatic open tick');
+});
+
+test("the teleport list's Fight Sol Heredit starts a run at wave 12, its loot alone to earn", (t) => {
+  const player = fakePlayer('Skipper');
+  const request = { player, handled: false };
+  Lobby.solOnly(request);
+  assert.equal(request.handled, true);
+  ticks(2);
+  const run = Run.runOf(player);
+  t.after(() => run.end('left'));
+  assert.ok(Shared.inArena(player.location));
+  assert.equal(run.wave, 11, 'wave 12 is next');
+  assert.deepEqual(run.loot.rewards, [], 'nothing earned for the skipped waves');
+  assert.ok(run.loot.future.some(({ id }) => id === 28947), "wave 12's loot, the quiver with it");
+  hooks.npcs.Minimus['Start-wave']({ player, npc: run.minimus });
+  assert.equal(player.scripts.at(-1)[1], 11, 'the screen shows 11 waves done');
+  const again = { player, handled: false };
+  Lobby.solOnly(again);
+  assert.equal(again.started, false);
+  const rows = [];
+  Lobby.tunnelActions({ rows });
+  assert.deepEqual(rows, [{ id: 50751, op: 2, from: [1810, 9506, 0], actionLabel: 'Fight Sol Heredit' }], "the tunnel's own option");
 });
 
 test('Start-wave before wave 1 keeps prayers on and sets busy one tick after opening', (t) => {
@@ -1062,6 +1085,25 @@ test("Sol's weapon and footwork achievements track attacks and actual run steps"
   run.end('left');
 });
 
+test('wave 12: walking away from Sol\'s greeting still has him jump down', (t) => {
+  const player = fakePlayer('Walker');
+  const run = Run.start(player);
+  t.after(() => run.end('left'));
+  run.removeMinimus();
+  run.wave = 11;
+  run.loot.future = Loot.roll(12, player);
+  run.stage = 'starting';
+  let open = true;
+  player.getDialogueManager = () => ({ startDialogues: (chain) => player.statements.push(chain), isActive: () => open });
+  run.startWave();
+  run.tick();
+  assert.equal(run.stage, 'sol', 'he waits while his greeting is up');
+  open = false;
+  run.tick();
+  assert.equal(run.stage, 'sol-landing', 'the chatbox closed: he jumps');
+  assert.ok(player.messages?.includes?.('Sol Heredit jumps down from his seat...') ?? true);
+});
+
 test('wave 12: Sol greets by attempt, lands behind the barricade, and his death brings out the chest', (t) => {
   const player = fakePlayer('Twelve');
   const run = Run.start(player);
@@ -1272,8 +1314,10 @@ test('the triple attack: Protect from Melee too early is turned off and the blow
   }
 });
 
-test('the grapple: defending in time blocks it, on the last tick it is a perfect parry', () => {
-  const { Equipment, World } = PluginManager.getCoreApi();
+test('the grapple: defending in time blocks it, on the last tick it is a perfect parry', (t) => {
+  const { Equipment, World, CombatFactory } = PluginManager.getCoreApi();
+  const reflected = [];
+  t.mock.method(CombatFactory, 'scriptedHitTaken', (target, attacker, damage) => reflected.push([target, attacker, damage]));
   const { run, fight, sol, player } = solRun();
   fight.phase = 2;
   fight.forced = 'grapple';
@@ -1302,6 +1346,7 @@ test('the grapple: defending in time blocks it, on the last tick it is a perfect
   ticks(4);
   assert.equal(player.damage.length, 1);
   assert.ok(player.damage[0] >= 20 && player.damage[0] <= 45);
+  assert.deepEqual(reflected, [[player, sol, player.damage[0]]], 'a hit from the fighting Sol: recoil, vengeance and reflects answer it');
   assert.equal(fight.achievements.perfectFootwork, false, 'a failed grapple parry takes damage');
   assert.match(player.messages.at(-1), /^Sol Heredit grabs hold of your \w+ and deals massive damage!$/);
   assert.ok(World.getProcessCycle() >= 0);

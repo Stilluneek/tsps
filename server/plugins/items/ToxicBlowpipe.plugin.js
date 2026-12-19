@@ -2,6 +2,7 @@ let core;
 let pluginApi;
 const { restricted, PRESET_TEXT } = require("./PoweredStaff");
 const { takeInto } = require("./TakeInto");
+const { answerCharges } = require("./ItemCharges");
 const methods = new Map();
 const uncappedDamage = new WeakMap();
 
@@ -949,6 +950,7 @@ module.exports = {
     api.onItemOnItem(itemOnItem);
     api.onGroundItemPickup(pickupIntoBlowpipe);
     api.onCustomEvent("item:fill-charges", fillCharges);
+    answerCharges(api, (item) => isToxicBlowpipeItemId(item.getId()), (item) => BlowpipeState.read(item).scales);
     api.onItemAction("Drygore blowpipe", { Check: checkBlowpipe, Unload: unloadBlowpipe });
     api.onItemAction("Toxic blowpipe", {
       Check: checkBlowpipe,

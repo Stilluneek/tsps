@@ -1251,6 +1251,25 @@ class Raid {
     }
   }
 
+  /**
+   * Ours (TombsOfAmascut:skipPuzzles): a skipped puzzle still pays what a full clear of it would,
+   * split over the party as the room's own points are: Crondis the palm's water, Het the seal's
+   * hitpoints x 2.5, Apmeken and Scabaras about what their baboons and scarabs give. Then the
+   * completion points and the MVP bonus, as a completed room.
+   */
+  creditSkippedPuzzle(pathKey) {
+    const def = ROOMS[Shared.PATH_BY_KEY[pathKey]?.first];
+    if (!def?.puzzle || this.players.length === 0) return;
+    // Once a path, even if the party comes back and walks it again.
+    this.skippedPuzzles ??= new Set();
+    if (this.skippedPuzzles.has(pathKey)) return;
+    this.skippedPuzzles.add(pathKey);
+    const team = this.players.length;
+    const total = SKIPPED_PUZZLE_ROOM_POINTS[pathKey]?.(team) ?? 0;
+    for (const player of this.players) this.addPoints(player, total / team);
+    this.completeRoomPoints({ def });
+  }
+
   /** Room points for the room the player is in (Wiki: capped at 20,000), counted once it's completed. */
   addPoints(player, amount) {
     const member = this.members.get(player);
@@ -1437,6 +1456,13 @@ const FADE_ARRIVAL_TICKS = 4;
 /** What's noted when a player logs out, in case the raid is gone when they return. */
 const ATTR_LOGOUT = "toa:logout";
 const PUZZLE_POINTS = { SCABARAS: 300, APMEKEN: 450, CRONDIS: 400 };
+/** A skipped puzzle's room points for the whole party (creditSkippedPuzzle). */
+const SKIPPED_PUZZLE_ROOM_POINTS = {
+  CRONDIS: (team) => 175 + 125 * (team - 1),
+  HET: (team) => [119, 225, 321, 417, 512, 608, 704, 800][Math.min(team, 8) - 1] * 2.5,
+  APMEKEN: (team) => 100 * team,
+  SCABARAS: (team) => 50 * team,
+};
 const VARP_PERSONAL_CONTRIBUTION = 3606;
 
 function incrementKillCount(player, mode) {

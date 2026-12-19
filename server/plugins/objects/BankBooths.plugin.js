@@ -233,38 +233,70 @@ function unnoteCount(inventory, slot) {
   return held <= free + 1 ? held : free;
 }
 
-/**
- * A banknote used on a banker (rsprox_transcripts/226/01645.txt): "Un-note the banknotes?" Yes/No, then as many as
- * the inventory can take come back unnoted with "The bank exchanges your banknotes for items." ("your banknote for
- * an item." for one). With no room, the banker says "You don't have any inventory space." and asks nothing.
- */
-function unnoteOnBanker(api, event) {
-  const { player, itemId } = event;
-  if ((event.definition ?? event.target?.getDefinition?.())?.getName?.() !== "Banker") return;
-  const { ItemDefinition, CacheDefinitions, DialogueChainBuilder, NpcDialogue, ItemStatementDialogue } = api.core;
-  const definition = ItemDefinition.forId(itemId);
-  const slot = event.slot;
+const INSTANT_UNNOTE_CONFIG = "BankBooths:instantUnnote";
+// Bank booths, chests, counters, tables and Grand Exchange booths: in OSRS a banknote used on any of them asks
+// the same "Un-note the banknotes?" as a banker.
+const UNNOTE_OBJECT_NAMES = new Set([...BANK_OBJECT_NAMES, "Grand Exchange booth", "Bank counter", "Bank table"]);
+
+function exchangeNotes(api, player, itemId, slot) {
+  const { ItemDefinition, DialogueChainBuilder, ItemStatementDialogue } = api.core;
   const inventory = player.getInventory();
-  if (!definition?.isNoted?.() || !Number.isInteger(slot) || inventory.forSlot(slot)?.getId() !== itemId) return;
-  event.handled = true;
-  const unnoted = definition.unNote();
-  const npcId = event.npcId ?? event.target?.getId?.() ?? CacheDefinitions.getNpcId("banker1_new");
+  if (inventory.forSlot(slot)?.getId() !== itemId) return;
+  const count = unnoteCount(inventory, slot);
+  if (count <= 0) return;
+  const unnoted = ItemDefinition.forId(itemId).unNote();
+  inventory.deleteNumber(itemId, count);
+  inventory.adds(unnoted, count);
+  inventory.refreshItems();
+  const text = count === 1 ? "The bank exchanges your banknote for an item." : "The bank exchanges your banknotes for items.";
+  if (api.getPluginConfig?.(INSTANT_UNNOTE_CONFIG, false) === true) {
+    player.sendMessage(text);
+    return;
+  }
+  player.getDialogueManager().startDialogues(new DialogueChainBuilder().add(new ItemStatementDialogue(0, unnoted, text)));
+}
+
+/**
+ * A banknote used on a banker (rsprox_transcripts/226/01645.txt) or a bank booth: "Un-note the banknotes?" Yes/No,
+ * then as many as the inventory can take come back unnoted with "The bank exchanges your banknotes for items."
+ * ("your banknote for an item." for one). With no room, the banker says "You don't have any inventory space." and
+ * asks nothing. `BankBooths:instantUnnote` skips the question and the item dialogue: the notes are exchanged at
+ * once with a chat message.
+ */
+function unnote(api, player, itemId, slot, npcId) {
+  const { ItemDefinition, DialogueChainBuilder, NpcDialogue } = api.core;
+  const inventory = player.getInventory();
+  if (!ItemDefinition?.forId?.(itemId)?.isNoted?.() || !Number.isInteger(slot) || inventory.forSlot(slot)?.getId() !== itemId) return false;
   if (unnoteCount(inventory, slot) <= 0) {
+    if (npcId == null) {
+      player.sendMessage("You don't have any inventory space.");
+      return true;
+    }
     player.getDialogueManager().startDialogues(new DialogueChainBuilder()
       // Recorded with chatsad1 (610, DialogueExpression.SLIGHTLY_SAD): rsprox 226/01645.
       .add(new NpcDialogue(0, npcId, "You don't have any inventory space.", "Banker", 610)));
-    return;
+    return true;
   }
-  api.sendMultiChatboxPrompt(player, "Un-note the banknotes?", "Yes", () => {
-    if (inventory.forSlot(slot)?.getId() !== itemId) return;
-    const count = unnoteCount(inventory, slot);
-    if (count <= 0) return;
-    inventory.deleteNumber(itemId, count);
-    inventory.adds(unnoted, count);
-    inventory.refreshItems();
-    const text = count === 1 ? "The bank exchanges your banknote for an item." : "The bank exchanges your banknotes for items.";
-    player.getDialogueManager().startDialogues(new DialogueChainBuilder().add(new ItemStatementDialogue(0, unnoted, text)));
-  }, "No", () => {});
+  if (api.getPluginConfig?.(INSTANT_UNNOTE_CONFIG, false) === true) {
+    exchangeNotes(api, player, itemId, slot);
+    return true;
+  }
+  api.sendMultiChatboxPrompt(player, "Un-note the banknotes?", "Yes", () => exchangeNotes(api, player, itemId, slot), "No", () => {});
+  return true;
+}
+
+function unnoteOnBanker(api, event) {
+  if (event.handled) return;
+  if ((event.definition ?? event.target?.getDefinition?.())?.getName?.() !== "Banker") return;
+  const npcId = event.npcId ?? event.target?.getId?.() ?? api.core.CacheDefinitions.getNpcId("banker1_new");
+  if (unnote(api, event.player, event.itemId, event.slot, npcId)) event.handled = true;
+}
+
+function unnoteOnBankObject(api, event) {
+  if (event.handled) return;
+  const name = (event.definition ?? event.object?.getDefinition?.())?.getName?.();
+  if (!UNNOTE_OBJECT_NAMES.has(name)) return;
+  if (unnote(api, event.player, event.itemId, event.itemSlot, null)) event.handled = true;
 }
 
 // OSRS Wiki Rune_pouch_note: used on a banker or bank booth the note becomes one Rune pouch, or
@@ -318,6 +350,12 @@ module.exports = {
   description: "Opens the bank from bank booths, bank chests and Banker NPCs, and handles the bank tab and settings buttons.",
   handleBankButton,
   handleBankInterfaceAction,
+  config: {
+    [INSTANT_UNNOTE_CONFIG]: {
+      type: "boolean", label: "Instant un-noting at banks", default: false,
+      help: "Off as in OSRS (a banknote used on a banker or bank booth asks \"Un-note the banknotes?\"). On: banknotes used on a banker, bank booth, bank chest or Grand Exchange booth are un-noted at once, with no question.",
+    },
+  },
   register(api) {
     api.onObjectInteraction("Bank booth", { Bank: openBankFromInteraction.bind(null, api), Use: openBankFromInteraction.bind(null, api) });
     // Burgh de Rott's booth (12798) is named "Bank Booth" in the cache.
@@ -334,6 +372,7 @@ module.exports = {
     api.onItemOnNpc(useCurrencyOnBanker.bind(null, api), { noted: false });
     api.onItemOnNpc(unnoteOnBanker.bind(null, api), { noted: true });
     api.onItemOnObject(useCurrencyOnBankObject.bind(null, api), { noted: false });
+    api.onItemOnObject(unnoteOnBankObject.bind(null, api), { noted: true });
     api.onButtonClick(bankButton.bind(null, api));
     api.onInterfaceActionClick(bankInterfaceAction.bind(null, api));
   },

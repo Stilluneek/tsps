@@ -20,9 +20,10 @@
   "overlay": { "group": 406, "fader": 19, "faderScript": 343 },
   "instanceVarbit": 11709,
   "privateDoorVarbit": 11708,
-  "essence": { "required": 40, "max": 4000 },
+  "essence": { "required": 20, "freeAtCombatTier": 6, "max": 4000 },
   "instanceCost": 150000,
-  "respawnTicks": 150,
+  "respawnTicks": 10,
+  "bodyguardRespawnTicks": 1000,
   "altarCooldownMs": 600000,
   "altarPrayAnim": 645,
   "factions": {

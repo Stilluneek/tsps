@@ -1,4 +1,5 @@
 "use strict";
+const { answerCharges } = require("./ItemCharges");
 
 /**
  * Powered staves (docs/powered-staves.md): staves with a built-in spell that is the only one they
@@ -253,6 +254,8 @@ function definePoweredStaff(api, config) {
       : core.MagicCombatMethod.hitDelay(player, target, request.spell));
     request.sendImpact = config.impact ? (target, accurate) => sendImpact(player, target, accurate) : null;
   }
+
+  answerCharges(api, (item) => isStaff(item.getId()), chargesOf);
 
   return {
     resolver: { resolve },

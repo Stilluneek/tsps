@@ -15,13 +15,13 @@ const Common = require("../plugins/modes/gridmaster/Common.GridMaster");
 const Swarm = require("../plugins/modes/gridmaster/Swarm.GridMaster");
 
 const spawned = [];
-let died, dying;
+let died, dying, swarmSetting;
 
 before(async () => {
   await CachePipeline.initialize(path.resolve(__dirname, ".."));
   const api = {
     core: { Location, RegionManager, Misc },
-    getPluginConfig: (key, fallback) => (key === "GridMaster:enabled" ? true : fallback),
+    getPluginConfig: (key, fallback) => (key === "GridMaster:enabled" ? true : key === "GridMaster:towerSwarm" ? swarmSetting ?? fallback : fallback),
     setWorldProfile() {},
     spawnNpc: (definition) => {
       const npc = demon(definition.x, definition.y, definition.z);
@@ -107,4 +107,34 @@ test("a real npc death still has its killer after the swarm line, so the swarm s
   for (let tick = 0; tick < 12; tick++) TaskManager.process();
   assert.deepEqual(deaths, [killer]);
   assert.ok(spawned.length >= count + 4, "the swarm spawned");
+});
+
+test("GridMaster:towerSwarm off: the caged demon dies alone, no line and no swarm", (t) => {
+  swarmSetting = false;
+  t.after(() => { swarmSetting = undefined; });
+  Swarm._test.reset();
+  const count = spawned.length;
+  const caged = demon(3110, 3157, 2);
+  dying({ npc: caged });
+  died({ npc: caged, killer: player });
+  assert.deepEqual([caged.said, spawned.length], [null, count]);
+});
+
+test("the swarm stands on open floor inside the tower, never in or outside its walls (2x2 demons)", () => {
+  RegionManager.init();
+  RegionManager.loadMapFiles(3109, 3158);
+  RegionManager.loadMapFiles(3108, 9571);
+  const outsideGround = [3103, 3153]; // the rectangle's corner, outside the round tower
+  for (const floor of Swarm._test.FLOORS) {
+    for (let round = 0; round < 20; round++) {
+      const tiles = Swarm._test.freeTiles(floor, 2);
+      assert.equal(tiles.length, 2, `two on plane ${floor.z} at ${floor.inside}`);
+      for (const { x, y, z } of tiles) {
+        for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+          assert.equal(RegionManager.getClipping(x + dx, y + dy, z, null), 0, `${x + dx},${y + dy},${z} is open floor`);
+        }
+        assert.notDeepEqual([x, y], outsideGround);
+      }
+    }
+  }
 });

@@ -15,7 +15,7 @@ const FILTERS_ATTRIBUTE = "league:task-filters";
 /** Kills credited to open kill tasks: task id -> kills of any NPC the task accepts. */
 const KILLS_ATTRIBUTE = "league:task-kills";
 
-/** The catalog of Grid Master's tiles (modes/gridmaster/data/tile-triggers.json): no league's type. */
+/** The catalog of Grid Master's tiles (modes/gridmaster/data/tile-triggers.json and custom-grid.json): no league's type. */
 const GRID_TYPE = 1001;
 
 let api = null;
@@ -48,7 +48,8 @@ function init(pluginApi) {
     const slots = tasks.reduce((most, task) => Math.max(most, task.index + 1), 0);
     catalogs.set(Number(type), { key: league.key, fromCache: league.fromCache === true, tasks, slots, byId: new Map(tasks.map((task) => [task.id, task])) });
   }
-  addGridCatalog(JSON.parse(fs.readFileSync(path.join(dir, "..", "gridmaster", "data", "tile-triggers.json"), "utf8")));
+  // tile-triggers.json, with the world's custom grid's own tasks in place of the tiles it replaces.
+  addGridCatalog(require("../gridmaster/Data.GridMaster").tileTriggers());
 }
 
 /**

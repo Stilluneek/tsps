@@ -4,6 +4,8 @@
  * grow at once and never catch disease, harvesting is 25 times faster (25 picks an action), and
  * each pick gives triple the produce as bank notes (the usual Farming XP a pick: ours, the Wiki
  * gives no XP rule).
+ * Ours: Tithe Farm plants are grown the moment they're planted ("tithe-farm:plant-rules"), with
+ * the minigame's own one fruit a harvest.
  */
 const Common = require("./Common.LeagueRelics");
 
@@ -26,6 +28,10 @@ function planting(rules) {
 }
 
 /** Its crops never die, so Resurrect Crops may be cast on any patch (the Wiki: "you can still cast this spell on any patch"). */
+function titheGrown(rules) {
+  if (active(rules.player)) rules.grown = true;
+}
+
 function resurrect(rules) {
   if (active(rules.player)) rules.anyPatch = true;
 }
@@ -44,6 +50,7 @@ module.exports = function attach(api) {
   core = api.core;
   effect = Common.data.effects.farmersFortune;
   api.onCustomEvent("farming:plant-rules", planting);
+  api.onCustomEvent("tithe-farm:plant-rules", titheGrown);
   api.onCustomEvent("farming:resurrect-rules", resurrect);
   api.onCustomEvent("farming:harvests-per-action", faster);
   api.onCustomEvent("farming:pick", picked);

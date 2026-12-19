@@ -7,7 +7,8 @@
  *   herb sack and looting bag cost no points (the unlocks still take a click: ours).
  * - The 100th kill of each Slayer monster gives 1,000 to 15,000 bonus Slayer XP by its Slayer
  *   requirement (ours: in a straight line from level 1 to 99), with the usual multipliers.
- * Not here: the Brimstone and Larran's keys anywhere (they follow the league's areas).
+ * - Ours: every kill counted as on task may drop a brimstone key, or a Larran's key in the
+ *   Wilderness, at the keys' usual chances ("slayer:keys-anywhere", Keys.Slayer.js).
  */
 const Common = require("./Common.LeagueRelics");
 
@@ -23,6 +24,10 @@ function active(player) {
 
 function alwaysOnTask(request) {
   if (active(request.player)) request.onTask = true;
+}
+
+function keysAnywhere(request) {
+  if (active(request.player)) request.keys = true;
 }
 
 function rewardCost(request) {
@@ -59,6 +64,8 @@ module.exports = function attach(api) {
   api.onCustomEvent("slayer:always-on-task", alwaysOnTask);
   api.onCustomEvent("slayer:reward-cost", rewardCost);
   api.onCustomEvent("slayer:task-kill", taskKill);
+  api.onCustomEvent("slayer:keys-anywhere", keysAnywhere);
 };
 
 module.exports.KILLS_ATTRIBUTE = KILLS_ATTRIBUTE;
+module.exports.keysAnywhere = keysAnywhere;

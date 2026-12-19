@@ -97,6 +97,11 @@ function isHammer(id) {
 }
 
 class CrabsRoom extends Raid.Room {
+  /** Skipped for the Olm: every crystal lit as well (four). */
+  skipPoints() {
+    return super.skipPoints() + 4 * POINTS_PER_CRYSTAL;
+  }
+
   constructor(raid, record) {
     super(raid, record);
     this.crabs = [];

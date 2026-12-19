@@ -200,6 +200,21 @@ function completeAll(player, diaries) {
   api.emitCustomEvent("persistence:save", { player, reason: "diary-complete-all" });
 }
 
+/**
+ * Every task of the named tiers ("easy", "medium", ...) of every diary in `diaries`, silently; one
+ * save when any was new. Returns how many tasks it completed.
+ */
+function completeTiers(player, diaries, tiers) {
+  let completed = 0;
+  for (const diary of diaries) {
+    for (const tier of tiers) {
+      for (const task of diary.tiers[tier]?.tasks ?? []) if (completeTask(player, diary, task.key, { silent: true })) completed++;
+    }
+  }
+  if (completed > 0) api.emitCustomEvent("persistence:save", { player, reason: "diary-complete-tiers" });
+  return completed;
+}
+
 function claimTier(player, diary, tier) {
   const claimed = claimedTiers(player, diary);
   claimed.add(tier);
@@ -228,5 +243,5 @@ module.exports = function attachProgress(pluginApi) {
 
 Object.assign(module.exports, {
   TASKS_ATTRIBUTE, REWARDS_ATTRIBUTE, doneTasks, claimedTiers, tierCount, isTierComplete, isStarted,
-  notifyTaskProgress, notifyTaskUpdated, completeTask, completeAll, claimTier, resetTiers, restore, sendDiary, tierGeneration,
+  notifyTaskProgress, notifyTaskUpdated, completeTask, completeAll, completeTiers, claimTier, resetTiers, restore, sendDiary, tierGeneration,
 });

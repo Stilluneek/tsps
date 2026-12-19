@@ -5,6 +5,7 @@
  * damage once the Sire is dead (Wiki, April 2021).
  */
 const Common = require("./Common.AbyssalSire");
+const PoisonFloor = require("../../combat/PoisonFloor");
 
 class Miasma {
   constructor(fight) {
@@ -25,7 +26,7 @@ class Miasma {
     const player = this.fight.player;
     const here = player.getLocation();
     this.pools = this.pools.filter((pool) => this.fight.tick - pool.placedAt <= damageTicks[damageTicks.length - 1]);
-    if (!this.fight.playerHere()) return;
+    if (!this.fight.playerHere() || PoisonFloor.immune(Common.core, player)) return;
     for (const pool of this.pools) {
       const step = damageTicks.indexOf(this.fight.tick - pool.placedAt);
       if (step < 0) continue;

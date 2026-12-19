@@ -1,6 +1,8 @@
 // Run after `yarn build`: node --test tests/gridmaster-play.test.cjs
 // A Grid Master character: its start, the grid's variables read back the way the client's scripts
 // read them, tile progress, and claiming rewards.
+// The 2025 grid as the cache has it, without this world's custom-grid.json (gridmaster-custom-grid.test.cjs covers that).
+process.env.GRIDMASTER_CUSTOM_GRID = "off";
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const { test, before } = require("node:test");
@@ -85,6 +87,7 @@ function makePlayer(profile = "gridmaster") {
     sendVarbit: (id, value) => (sent.varbits.set(id, value), sender),
     sendMessage: (text) => (sent.messages.push(text), sender),
     sendSubInterface: (...args) => (sent.subs.push(args), sender),
+    sendContentData: (source, datasets) => ((sent.content ??= []).push([source, datasets]), sender),
   };
   const player = {
     sent, items, shown, graphics: [],
@@ -208,6 +211,36 @@ test("progress: the client reads the tile, its count and its points; it complete
   assert.deepEqual(popups.map((entry) => entry.payload), [{
     player, title: "Grid Tile Completed!", text: "Tile Completed: <col=ffffff>Clean Grimy Herbs</col><br>", colour: 52292, jingle: { id: 283, length: 4500 },
   }]);
+});
+
+test("the teleport menu closes an open grid, so it isn't left behind it", () => {
+  const player = makePlayer();
+  click(player, [0], { buttonId: (160 << 16) | 1 });
+  assert.equal(player.getPacketSender().isSubInterfaceOpen(926), true, "the grid is open");
+  click(player, [1], { buttonId: (160 << 16) | 1 });
+  Grid.closeForTeleports({ player }); // as the plugin's "teleports:open" hook does
+  assert.equal(player.getPacketSender().isSubInterfaceOpen(926), false);
+  Grid.closeForTeleports({ player: makePlayer("main") }); // not a Grid Master character: nothing to close
+});
+
+test("the client's Teleports button beside the orb (the orb's trigger with 1) opens ::teleports, not the grid", () => {
+  const player = makePlayer();
+  const before = hooks.emitted.length;
+  assert.equal(click(player, [1], { buttonId: (160 << 16) | 1 }).handled, true);
+  assert.deepEqual(hooks.emitted.slice(before).map((entry) => entry.name).filter((name) => name === "teleports:open"), ["teleports:open"]);
+  assert.equal(player.sent.subs.length, 0, "the grid stays shut");
+  click(player, [0], { buttonId: (160 << 16) | 1 });
+  assert.equal(player.sent.subs.length, 1, "the orb's own 0 opens the grid");
+  assert.equal(click(makePlayer("main"), [1], { buttonId: (160 << 16) | 1 }).handled, false, "not a Grid Master character's");
+});
+
+test("the button's Last Destination op (the orb's trigger with 2) goes to the last ::teleports destination", () => {
+  const player = makePlayer();
+  const before = hooks.emitted.length;
+  assert.equal(click(player, [2], { buttonId: (160 << 16) | 1 }).handled, true);
+  const opened = hooks.emitted.slice(before).filter((entry) => entry.name === "teleports:open");
+  assert.deepEqual(opened.map((entry) => entry.payload.parts), [["teleports", "last"]]);
+  assert.equal(player.sent.subs.length, 0, "the grid stays shut");
 });
 
 test("a finished tile flashes the orb until the orb opens the grid", () => {
@@ -389,6 +422,24 @@ test("Event lamps: each claimed lamp pays once, the largest first", () => {
   assert.equal(Rewards.nextAmount(player), 25000);
 });
 
+test("Event lamps: the XP takes the skill's multipliers, and the message names what was gained", () => {
+  const player = makePlayer();
+  claimTile(player, tileRewarding(/100k XP Lamp/));
+  const lamp = {};
+  let xp = 0;
+  let held = lamp;
+  const calls = [];
+  player.getInventory = () => ({ get: () => held, deleteAtSlot: () => { held = null; } });
+  // A skill at 5x (the world's, the grid's and its combat rate, as SkillManager.addExperience applies them).
+  player.getSkillManager = () => ({ getExperience: () => xp, addExperience: (_skill, amount, multipliers) => { calls.push(multipliers); xp += amount * 5; } });
+  hooks.emitted.length = 0;
+  Rewards.rub({ player, item: lamp, slot: 0 });
+  const { onConfirm } = hooks.emitted.find((entry) => entry.name === "xpreward:open").payload;
+  assert.match(onConfirm({}, "Mining"), /500,000 Mining/);
+  assert.deepEqual(calls, [true], "multipliers on");
+  assert.equal(xp, 500000);
+});
+
 test("each mastery reward raises all three styles a tier, six in the grid, with the cache's graphic", () => {
   const player = makePlayer();
   const slots = grid.slots.map((rewards, slot) => ({ slot, rewards })).filter(({ rewards }) => rewards.some((reward) => reward.masteries.length));
@@ -473,6 +524,21 @@ test("one of the three tool relics cannot be taken twice", () => {
   assert.match(player.shown.at(-1)[0]?.text ?? JSON.stringify(player.shown.at(-1)), /already have/);
   assert.equal(Grid.claim(player, toolSlots[1], 1), true);
   assert.equal(Grid.claim(player, toolSlots[2], 2), true);
+});
+
+test("ours: a set's pieces (the Thorns set) from two tiles can both be claimed", () => {
+  const player = makePlayer();
+  nearBank = true;
+  for (let id = 0; id < grid.tiles.length; id++) finish(player, id);
+  const toolSlots = grid.slots.flatMap((choices, slot) => (choices?.[0]?.name === "Power Miner" ? [slot] : []));
+  const saved = toolSlots.slice(0, 2).map((slot) => grid.slots[slot][0].relics);
+  try {
+    for (const slot of toolSlots.slice(0, 2)) grid.slots[slot][0].relics = [{ key: "thorns-set" }];
+    assert.equal(Grid.claim(player, toolSlots[0], 0), true);
+    assert.equal(Grid.claim(player, toolSlots[1], 0), true, "the second piece is no duplicate");
+  } finally {
+    toolSlots.slice(0, 2).forEach((slot, i) => { grid.slots[slot][0].relics = saved[i]; });
+  }
 });
 
 test("a claimed quest completes without item rewards, as live", () => {
@@ -685,4 +751,41 @@ test("native tutorial producers defer the whole kit until the orb and preserve i
   assert.equal(World.logoutRequests.has(exitLoaded.player), false, "stale Exit without welcome cannot log out");
   const main = actor("main"); await main.login(true); await main.trigger(160, 1); await main.trigger(926, 21);
   assert.equal(main.player.getAttribute(Grid.TUTORIAL_ATTRIBUTE), undefined); assert.deepEqual(inventory(main.player), []);
+});
+
+test("a custom tile whose task changed (`reset`) loses its old progress and claim once per tag", (t) => {
+  const tile = grid.tiles[26];
+  t.after(() => delete tile.reset);
+  const player = makePlayer();
+  player.setAttribute(Grid.STATE_ATTRIBUTE, { progress: { 26: 1, 3: 1 }, claimed: { [tile.slot]: 1, [grid.tiles[3].slot]: 1 }, flash: false });
+  Grid.resetChangedTiles(player);
+  assert.deepEqual(Grid.state(player).progress, { 26: 1, 3: 1 }, "no tag, nothing cleared");
+  tile.reset = "kill-brutus";
+  Grid.resetChangedTiles(player);
+  const saved = Grid.state(player);
+  assert.deepEqual(saved.progress, { 3: 1 });
+  assert.deepEqual(saved.claimed, { [grid.tiles[3].slot]: 1 });
+  assert.deepEqual(saved.resets, { 26: "kill-brutus" });
+  player.setAttribute(Grid.STATE_ATTRIBUTE, { ...saved, progress: { ...saved.progress, 26: 1 } });
+  Grid.resetChangedTiles(player);
+  assert.equal(Grid.state(player).progress[26], 1, "the same tag again: progress under the new task stays");
+});
+
+test("claimed relics reach the client's own perk check: Golden God lights the alchemy spells (script 2614)", () => {
+  const player = makePlayer();
+  const { slots } = grid;
+  const goldenGod = Object.entries(slots).flatMap(([slot, rewards]) => rewards.map((reward, i) => [Number(slot), i + 1, reward]))
+    .find(([, , reward]) => Data.relicKeys(reward).includes("golden-god"));
+  assert.ok(goldenGod, "the grid gives Golden God somewhere");
+  assert.deepEqual(Grid.relicFlags(player).bits, [0, 0], "nothing claimed, no relic bits");
+  player.setAttribute(Grid.STATE_ATTRIBUTE, { progress: {}, claimed: { [goldenGod[0]]: goldenGod[1] }, flash: false });
+  const { enumId, bits } = Grid.relicFlags(player);
+  // bingo_events reward_league_relics: relic struct -> bit; Golden God is struct 1131.
+  const bit = [...CacheDefinitions.getEnumValues(enumId)].find(([struct]) => Number(struct) === 1131)?.[1];
+  assert.equal(typeof bit, "number", "the event's relic enum has Golden God");
+  assert.deepEqual(bits, bit < 32 ? [1 << bit, 0] : [0, 1 << (bit - 32)]);
+  Grid.sync(player);
+  assert.equal(player.sent.varps.get(CacheDefinitions.getVarpId("event_league_relics")), enumId);
+  assert.equal(player.sent.varps.get(CacheDefinitions.getVarpId(`event_rewards_temp_${bit < 32 ? 9 : 10}`)), 1 << (bit % 32));
+  assert.equal(varp(player, "feature_flags_cached") & 1, 1, "bit 0 of the feature flags: the client looks the perks up (script 8285)");
 });

@@ -100,9 +100,11 @@ test('workman outcome follows the captured delay, while an ordinary pickpocket r
   assert.equal(rawTenths(workman) - workXp, 104, 'reward only once');
   assert.equal(underlevel.getSkillManager().getExperience(core.Skill.THIEVING), core.SkillManager.getExperienceForLevel(1));
   // Four ticks have passed; this checks a subsequent ordinary action, not a minimum cadence.
+  const coinsBefore = workman.getInventory().getAmount(core.ItemIdentifiers.COINS);
   admitted(t, workman, core.NpcIdentifiers.MAN_5, 'Man', 'Pickpocket');
   tick();
   assert.equal(man.getSkillManager().getExperience(core.Skill.THIEVING) - manXp, 8);
   assert.equal(rawTenths(workman) - workXp, 184);
-  assert.ok(workman.getInventory().getAmount(core.ItemIdentifiers.COIN_POUCH) > 0);
+  // Ours: no coin pouches, the man's coins come straight to the inventory.
+  assert.ok(workman.getInventory().getAmount(core.ItemIdentifiers.COINS) > coinsBefore);
 });

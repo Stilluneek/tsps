@@ -1497,11 +1497,36 @@ export class CombatFactory {
         return check.allow !== false;
     }
 
+    /**
+     * What a recoil effect deals once it fires: `damage` as the item has it, or what content makes of it
+     * (`combat:recoil-damage` { player, attacker, damage }; ours: the Grid Master Thorns set). Charges are
+     * still spent on the item's own amount.
+     */
+    public static recoilDealt(player: Mobile, attacker: Mobile, damage: number): number {
+        const request = { player, attacker, damage };
+        PluginManager.emitCustomEvent("combat:recoil-damage", request);
+        return Math.max(0, Math.floor(Number(request.damage) || 0));
+    }
+
     /** Rebuke (Ruinous Powers, Trailblazer Reloaded): recoil effects deal half as much again, rounded down (Wiki: before the 21 January 2026 Deadman change to 10%). */
     public static rebuked(player: Mobile, damage: number): number {
         return player.isPlayer?.() && typeof (player as any).getPrayerActive === "function" && PrayerHandler.isActivated(player.getAsPlayer(), PrayerHandler.REBUKE)
             ? damage + Math.floor(damage / 2)
             : damage;
+    }
+
+    /**
+     * A blow a boss deals by script rather than through a combat swing (Sol Heredit's spear, shield and grapple):
+     * the ring of recoil, vengeance and every reflect effect still answer it as a hit from `attacker`.
+     * Content reflects through `combat:scripted-hit` ({ attacker, target, damage }); call it once the damage is queued.
+     */
+    public static scriptedHitTaken(target: Mobile, attacker: Mobile, damage: number): void {
+        if (!target || !attacker || !(damage > 0)) return;
+        if (target.isPlayer() && CombatFactory.wearingRecoilRing(target.getAsPlayer())) {
+            CombatFactory.handleRecoil(target.getAsPlayer(), attacker, damage);
+        }
+        if (target.hasVengeanceReturn()) CombatFactory.handleVengeance(target, attacker, damage);
+        PluginManager.emitCustomEvent("combat:scripted-hit", { attacker, target, damage });
     }
 
     /**
@@ -1519,7 +1544,7 @@ export class CombatFactory {
         if (returnDmg <= 0) {
             return;
         }
-        attacker.getCombat().getHitQueue().addPendingDamage([new HitDamage(CombatFactory.rebuked(player, returnDmg), HitMask.RED).markReflected().setOrigin("recoil").setSource(player)]);
+        attacker.getCombat().getHitQueue().addPendingDamage([new HitDamage(CombatFactory.rebuked(player, CombatFactory.recoilDealt(player, attacker, returnDmg)), HitMask.RED).markReflected().setOrigin("recoil").setSource(player)]);
 
         if (used + returnDmg >= CombatFactory.RECOIL_RING_CHARGES) {
             player.getEquipment().set(Equipment.RING_SLOT, new Item(-1));

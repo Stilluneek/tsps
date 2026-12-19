@@ -17,6 +17,34 @@ function isConstructionOpen(widgetManager: WidgetManager): boolean {
         .some((parent) => (parent.group | 0) === 458);
 }
 
+/** The build menu's rows (458): script 1631 gives each one script 1632 as its key listener, with its keys as strings. */
+const BUILD_MENU_GROUP = 458;
+const BUILD_MENU_CHILDREN = 128;
+
+/**
+ * A typed character that is one of the build menu's row shortcuts ("1", or "!" for Shift+1) goes
+ * to that row's key listener, which builds it (script 1632, RESUME_PAUSEBUTTON), not to the chat line.
+ */
+function runBuildMenuShortcut(
+    deps: WidgetInputControllerDeps,
+    widgetManager: WidgetManager,
+    keyEvent: WidgetInputFrame["input"]["keyEvents"][number],
+): boolean {
+    if (keyEvent.keyPressed < 32) return false;
+    const typed = String.fromCharCode(keyEvent.keyPressed);
+    let matched = false;
+    for (let child = 0; child < BUILD_MENU_CHILDREN; child++) {
+        const w = widgetManager.findWidget(BUILD_MENU_GROUP, child);
+        const handler = w?.eventHandlers?.onKey;
+        if (!handler) continue;
+        const keys = [...(handler.objectArgs ?? []), ...(handler.stringArgs ?? [])].filter((arg) => typeof arg === "string");
+        if (!keys.some((key: string) => key.includes(typed))) continue;
+        deps.getCs2Vm().invokeEventHandler(w!, "onKey", { keyTyped: keyEvent.keyTyped, keyPressed: keyEvent.keyPressed, mouseX: 0, mouseY: 0 });
+        matched = true;
+    }
+    return matched;
+}
+
 export function processConstructionKeyboardInput(
     deps: WidgetInputControllerDeps,
     input: WidgetInputFrame["input"],
@@ -34,6 +62,7 @@ export function processConstructionKeyboardInput(
         deps.setPendingInputDialogAction(null);
         deps.setPendingTradeQuantityAction(null);
         for (const keyEvent of input.keyEvents) {
+            if (runBuildMenuShortcut(deps, widgetManager, keyEvent)) continue;
             const text = vars.getVarcString(335) ?? "";
             if (keyEvent.keyTyped === 13) {
                 queuePacket(createPacket(ClientPacket.IF_CLOSE));

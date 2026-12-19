@@ -150,12 +150,20 @@
   "_questRequirements": "Requirements the cache's quest table leaves out, by its quest names (Wiki 'Monkey Madness II').",
   "questRequirements": { "Monkey Madness II": ["Recipe for Disaster - King Awowogei"] },
   "lampItem": "Event lamp",
-  "_perks": "Each perk's Wiki page. bottomlessBrew.consumed: its exception list, matched as a name's start.",
+  "_perks": "Each perk's Wiki page. bottomlessBrew.consumed: its exception list, matched as a name's start. thorns: the custom grid's Thorns set after Demonic Pacts' Thorns pacts ('While you have a shield equipped you gain the Thorns effect', its +1% of defence bonuses and its second hit for 50%: one, two and three pieces), with a Fire or Infernal cape counting as a shield: the base damage, the scaling and second hit's percentages, the capes by name (the max capes hold one), and the shield names (leaguepacts' Common.LeaguePacts SHIELD_NAME; a two-handed bulwark is wielded).",
   "perks": {
     "bottomlessBrew": { "consumed": ["nectar", "tears of elidinis", "ambrosia", "liquid adrenaline", "potion of power", "guthix rest"] },
     "exposure": { "chance": 0.5, "damageMultiplier": 1.5 },
     "minimumPotential": { "damage": 5 },
-    "spikyAura": { "share": 0.25 }
+    "spikyAura": { "share": 0.25 },
+    "thorns": {
+      "damage": 3, "defencePercent": 1, "fourPieceDefencePercent": 2, "secondHitPercent": 50,
+      "capes": ["Fire cape", "Fire cape (l)", "Fire max cape", "Fire max cape (l)", "Infernal cape", "Infernal cape (l)", "Infernal max cape", "Infernal max cape (l)"],
+      "shieldName": "shield|buckler|\\bward\\b|toktz-ket-xil|rondache",
+      "bulwarkName": "dinh's (?:blazing )?bulwark",
+      "_worn": "Ours (user's choice): each of these worn counts as one more piece of the set - a recoil ring in the ring slot, echo boots in the feet slot.",
+      "worn": { "RING_SLOT": "^(?:ring of recoil|ring of suffering|eternal suffering|emperor's suffering)", "FEET_SLOT": "^(?:echo boots|eternal echo|avernic echo treads)$" }
+    }
   },
   "_scrolls": "The Wiki's Combatant, Craftsman and Gatherer scroll pages.",
   "scrolls": {
@@ -239,9 +247,10 @@
     "100k XP Lamp": "You received an Event lamp."
   },
   "messages": {
-    "_source": "Recorded: tile lines and popup, claim boxes, the scroll lines, the Sage's (sageFull is ours), potionKept, needsBank*, questWarning, confirmClaim, lampGained. Ours: the rest (live's are not in a recording).",
+    "_source": "Recorded: tile lines and popup, claim boxes, the scroll lines, the Sage's (sageFull is ours), potionKept, needsBank*, questWarning, confirmClaim, lampGained. Ours: the rest (live's are not in a recording). allQuestsCompleted is the start line's wording for the custom grid's allQuests.",
     "lampGained": "Your wish has been granted! You have been awarded {amount} {skill} XP!",
     "claimed": "You have claimed {name}.",
+    "allQuestsCompleted": "We've Auto-completed {count} quests for you! Check your quest log for details",
     "unlocked": "You have unlocked {name}.",
     "received": "You received a {name}.",
     "needsBankRelic": "You must be within a bank or near the Sage to unlock this as it gives you items.",
@@ -274,5 +283,17 @@
     "tileComplete": "Congratulations, you've completed the Grid Tile: {name}.",
     "popupTitle": "Grid Tile Completed!",
     "popupText": "Tile Completed: <col=ffffff>{name}</col><br>"
+  },
+  "_partColours": "Ours: a bit-counted tile's pop-up lists its parts, done in green and outstanding in red. Keyed by the tile's task row (action); `parts` in the tile's bit order (tile-triggers.json), `details` the lines kept above them. Sent per player (Display.GridMaster).",
+  "partColours": {
+    "done": "00ee00",
+    "outstanding": "ee3333",
+    "tiles": {
+      "6829": {
+        "details": { "Relevant Quests": ["Desert Treasure 2"] },
+        "heading": "Relevant NPCs",
+        "parts": ["Duke Sucellus", "The Leviathan", "Vardorvis", "The Whisperer"]
+      }
+    }
   }
 }

@@ -360,14 +360,21 @@ function drag(request) {
 }
 
 /** Removing the nexus warns that its paid destinations are lost (Wiki: Portal Nexus). */
+/** The nexus's removal warnings share one "don't warn me again" (House.Construction's confirmRemoval). */
+const WARNING_KEY = "portal-nexus";
+
 function warnOfRemoval(removal) {
-  if (TIERS[removal.furniture?.buildableKey]) removal.warning = REMOVAL_WARNING;
+  if (!TIERS[removal.furniture?.buildableKey]) return;
+  removal.warning = REMOVAL_WARNING;
+  removal.warningKey = WARNING_KEY;
 }
 
 /** So does removing the room the nexus stands in. */
 function warnOfRoomRemoval(removal) {
   if (removal.warning) return;
-  if (Object.values(removal.room?.furnitureByLocation ?? {}).some(entry => TIERS[entry.buildableKey])) removal.warning = ROOM_REMOVAL_WARNING;
+  if (!Object.values(removal.room?.furnitureByLocation ?? {}).some(entry => TIERS[entry.buildableKey])) return;
+  removal.warning = ROOM_REMOVAL_WARNING;
+  removal.warningKey = WARNING_KEY;
 }
 
 /** Runes are paid again when a nexus is rebuilt after it or its room was removed (Wiki: Portal Nexus). */

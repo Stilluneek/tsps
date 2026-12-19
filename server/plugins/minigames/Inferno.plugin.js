@@ -6,11 +6,13 @@
 //   inferno/Run.Inferno.js       a run: arena, waves, rocky supports, Jads, rewards
 //   inferno/Zuk.Inferno.js       wave 69
 //   inferno/Entry.Inferno.js     TzHaar-Ket-Keh's fire cape, the chasm and the exit
+//   inferno/CaStart.Inferno.js   the chasm's "CA Reward, Wave X Start" option
 //   inferno/CapeExchange.Inferno.js  TzHaar-Ket-Keh's infernal cape gamble for Jal-Nib-Rek
 const registerInfernoMonsters = require("./inferno/Monsters.Inferno");
 const run = require("./inferno/Run.Inferno");
 const zuk = require("./inferno/Zuk.Inferno");
 const entry = require("./inferno/Entry.Inferno");
+const caStart = require("./inferno/CaStart.Inferno");
 const { PlayerRights } = require("../../src/main/typescript/elvarg/game/model/rights/PlayerRights");
 
 module.exports = {
@@ -23,6 +25,7 @@ module.exports = {
     run.init(api, combat, zuk);
     zuk.init(api, combat);
     entry.init(api);
+    caStart.init(api);
     api.persistAttribute(run.ATTR_WAVE);
     api.persistAttribute(run.ATTR_SUPPORTS);
     api.persistAttribute(run.ATTR_COMPLETIONS);

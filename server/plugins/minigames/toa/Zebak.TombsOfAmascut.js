@@ -58,6 +58,7 @@
 
 const CameraShake = require("../../interface/CameraShake.plugin");
 const Shared = require("./Shared.TombsOfAmascut");
+const PoisonFloor = require("../../combat/PoisonFloor");
 const Raid = require("./RaidState.TombsOfAmascut");
 
 const SPAWN = { x: 3918, y: 5404, z: 0 };
@@ -516,6 +517,7 @@ class ZebakRoom extends Raid.Room {
     for (const player of players) {
       const location = player.getLocation();
       if (!this.activePoison.has(key(location.getX(), location.getY()))) continue;
+      if (PoisonFloor.immune(Shared.core(), player)) continue;
       const ramp = this.acidRamp.get(player);
       const hits = ramp && now - ramp.last <= ACID.MEMORY_TICKS ? ramp.hits : 0;
       this.acidRamp.set(player, { hits: hits + 1, last: now });

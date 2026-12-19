@@ -15,15 +15,17 @@ const State = require("../plugins/npcs/demonicgorillas/State.DemonicGorillas");
 
 const core = PluginManager.getCoreApi();
 const providers = [];
+const hooks = {};
+let penetration = 0;
 
 before(() => {
   const api = {
     core,
     registerNpcCombatMethodProvider: (ids, ctor, options) => providers.push({ ids, ctor, options }),
-    onPlayerDealtDamage: () => {},
-    onNpcHitModify: () => {},
+    onPlayerDealtDamage: (handler) => { hooks.queued = handler; },
+    onNpcHitModify: (handler) => { hooks.landed = handler; },
     registerArea: () => {},
-    emitCustomEvent: () => {},
+    emitCustomEvent: (name, request) => { if (name === "combat:prayer-penetration") request.penetration = penetration; },
   };
   Combat(api);
   Prayer(api);
@@ -46,9 +48,10 @@ function gorilla(id, { target = null } = {}) {
   return npc;
 }
 
-function hit(type, damage, { bypass = false } = {}) {
-  const parts = [{ damage, setDamage(value) { this.damage = value; } }];
+function hit(type, damage, { bypass = false, attacker = null } = {}) {
+  const parts = [{ damage, getDamage() { return this.damage; }, setDamage(value) { this.damage = value; } }];
   return {
+    getAttacker: () => attacker,
     getCombatType: () => type,
     getHits: () => parts,
     getTotalDamage: () => parts.reduce((sum, part) => sum + part.damage, 0),
@@ -146,4 +149,26 @@ test("in Melee with a target it can't reach, it changes style after 10 ticks", (
   state.style = "melee";
   for (let i = 0; i < 20; i++) Cavern.ageMelee(npc);
   assert.equal(state.style, "melee", "no target, no count");
+});
+
+test("ours: league prayer penetration lets its share through the gorilla's prayer, cut once, and doesn't count to a switch", () => {
+  const player = { isPlayer: () => true, getAsPlayer() { return this; } };
+  const npc = gorilla(7145); // protecting against Ranged
+  try {
+    const blocked = hit(core.CombatType.RANGED, 50, { attacker: player });
+    hooks.queued({ target: npc, hit: blocked });
+    assert.equal(blocked.getTotalDamage(), 0, "no penetration: nothing gets through");
+
+    penetration = 0.6;
+    const through = hit(core.CombatType.RANGED, 50, { attacker: player });
+    hooks.queued({ target: npc, hit: through });
+    assert.equal(through.getTotalDamage(), 30, "60% gets through as it is queued");
+    hooks.landed({ npc, hit: through });
+    assert.equal(through.getTotalDamage(), 30, "landing does not cut it again");
+    for (let i = 0; i < 5; i++) {
+      const more = hit(core.CombatType.RANGED, 50, { attacker: player });
+      hooks.landed({ npc, hit: more });
+    }
+    assert.equal(npc.getId(), 7145, "prayed-against hits never switch its prayer");
+  } finally { penetration = 0; }
 });

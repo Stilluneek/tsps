@@ -20,13 +20,14 @@ let itemAction;
 const customEvents = new Map();
 const emitted = [];
 let combatHitResolved;
+let eternalShards = 0;
 
 const baseMethod = new CombatMethod();
 baseMethod.type = () => CombatType.MELEE;
 baseMethod.handleAfterHitEffects = () => {};
 
 const core = {
-  CombatType, CombatMethod, Equipment, ItemIdentifiers, Misc,
+  CombatType, CombatMethod, Equipment, ItemIdentifiers, Misc, Item,
   Flag: require("../dist/game/model/Flag").Flag,
   Graphic: require("../dist/game/model/Graphic").Graphic,
   BonusManager: { update() {} }, CombatFactory: { MELEE_COMBAT: baseMethod },
@@ -39,6 +40,7 @@ const core = {
 BloodFury.register({
   core,
   onServerStartup: (handler) => handler(),
+  getPluginConfig: (key, fallback) => (key === "AmuletOfBloodFury:eternalShards" ? eternalShards : fallback),
   getBonusManager: () => ({ update() {} }),
   getCombatFactory: () => ({ MELEE_COMBAT: baseMethod }),
   onItemOnItem: (first, second, handler) => itemOnItem.set(`${first}>${second}`, handler),
@@ -142,7 +144,7 @@ test("declining the creation, or recharging an amulet, reports no new amulet", (
   choose(player, 2);
   assert.equal(fury.getId(), ItemIdentifiers.AMULET_OF_FURY);
   const { player: charger, amulet } = setupCharge(10000);
-  choose(charger, 1);
+  choose(charger, 2);
   assert.equal(charges(amulet), 20000);
   assert.deepEqual(emitted.filter(([name]) => name === "blood-fury:created"), []);
 });
@@ -165,16 +167,39 @@ function setupCharge(count, shardCount = 3) {
   return { player, amulet, shard };
 }
 
-test("recharging confirms and consumes one shard even when several are held", () => {
+test("with several shards held, one can still be chosen", () => {
   const { player, amulet, shard } = setupCharge(10000);
   assert.equal(charges(amulet), 10000);
   assert.equal(player.inventory.getAmount(ItemIdentifiers.BLOOD_SHARD), 3);
-  choose(player, 1);
+  choose(player, 2);
   assert.equal(charges(amulet), 20000);
   assert.equal(player.inventory.getAmount(ItemIdentifiers.BLOOD_SHARD), 2);
   const success = [...player.dialogue.getDialogues().values()][0];
   assert.ok(success instanceof core.ItemStatementDialogue);
   assert.equal(success.getText(), "You have successfully added 10,000 hits to your Amulet of blood fury. It will now work for 20,000 more hits.");
+});
+
+test("with several shards held, all that still add charges go in at once", () => {
+  const { player, amulet } = setupCharge(10000);
+  const options = [...player.dialogue.getDialogues().values()][0];
+  assert.ok(options instanceof core.OptionDialogue);
+  assert.equal(options.options[0], "Use all 2 Blood shards.", "only two of the three still add charges");
+  choose(player, 1);
+  assert.equal(charges(amulet), 30000);
+  assert.equal(player.inventory.getAmount(ItemIdentifiers.BLOOD_SHARD), 1);
+});
+
+test("with the eternal infusion on, the amulet holds up to its goal", () => {
+  eternalShards = 20;
+  try {
+    const { player, amulet } = setupCharge(10000, 25);
+    assert.equal([...player.dialogue.getDialogues().values()][0].options[0], "Use all 19 Blood shards.");
+    choose(player, 1);
+    assert.equal(amulet.getId(), 50007, "200,000 hits held reaches the goal: eternal");
+    assert.equal(player.inventory.getAmount(ItemIdentifiers.BLOOD_SHARD), 6);
+  } finally {
+    eternalShards = 0;
+  }
 });
 
 for (const count of [20001, 25000, 29999]) {
@@ -325,7 +350,7 @@ test("ranged, magic and inventory-only amulets neither heal nor consume charges"
 test("using the amulet on a shard follows the same confirmation and charge path", () => {
   const { player, amulet, shard } = setupCharge(10000, 2);
   useShard(player, shard, amulet, "Blood shard>Amulet of blood fury");
-  choose(player, 1);
+  choose(player, 2);
   assert.equal(charges(amulet), 20000);
   assert.equal(player.inventory.getAmount(ItemIdentifiers.BLOOD_SHARD), 1);
 });
@@ -542,4 +567,156 @@ test("a zeroed hit that spent the last charge restores the amulet of blood fury"
     assert.equal(amulet.getId(), ItemIdentifiers.AMULET_OF_BLOOD_FURY);
     assert.equal(charges(amulet), 1);
   } finally { Misc.getRandom = originalRandom; }
+});
+
+const ETERNAL = 50007;
+function withEternal(shards, body) {
+  eternalShards = shards;
+  const originalRandom = Misc.getRandom;
+  Misc.getRandom = () => 1;
+  try { body(); } finally { eternalShards = 0; Misc.getRandom = originalRandom; }
+}
+
+test("eternalShards off (0, as in OSRS): no infusion is kept and the amulet never turns eternal", () => {
+  withEternal(0, () => {
+    const player = createPlayer();
+    const amulet = new Item(ItemIdentifiers.AMULET_OF_BLOOD_FURY, 1, { "blood-fury": { charges: 1 } });
+    player.equipment.set(Equipment.AMULET_SLOT, amulet);
+    resolvedAttack(player, [10]);
+    assert.equal(amulet.getId(), ItemIdentifiers.AMULET_OF_FURY);
+    assert.equal(amulet.getMetaValue("blood-fury"), undefined);
+  });
+});
+
+test("each charge spent is kept as infusion, through running dry and a new shard", () => {
+  withEternal(20, () => {
+    const player = createPlayer();
+    const amulet = new Item(ItemIdentifiers.AMULET_OF_BLOOD_FURY, 1, { "blood-fury": { charges: 2 } });
+    player.equipment.set(Equipment.AMULET_SLOT, amulet);
+    resolvedAttack(player, [10, 10]);
+    assert.equal(amulet.getId(), ItemIdentifiers.AMULET_OF_FURY, "dry: a fury again");
+    assert.deepEqual(amulet.getMetaValue("blood-fury"), { infusion: 2 }, "the infusion stays on the fury");
+    assert.match(player.messages.at(-1), /infusion is preserved/);
+    player.equipment.set(Equipment.AMULET_SLOT, null);
+    const shard = new Item(ItemIdentifiers.BLOOD_SHARD, 1);
+    player.inventory.setItem(0, amulet);
+    player.inventory.setItem(1, shard);
+    useShard(player, amulet, shard, "Blood shard>Amulet of fury");
+    choose(player, 1);
+    assert.deepEqual(amulet.getMetaValue("blood-fury"), { charges: 10000, infusion: 2 });
+    player.messages.length = 0;
+    itemActions.get("Amulet of blood fury").Check({ player, item: amulet });
+    assert.match(player.messages[1], /10,002 \/ 200,000 hits \(5%\)/, "the hits it holds count too");
+  });
+});
+
+test("at 20 shards' worth of hits the amulet becomes eternal: same proc, no charges, a zeroed hit refunds nothing", () => {
+  withEternal(20, () => {
+    const player = createPlayer();
+    Object.assign(player, { getAsPlayer: () => player });
+    const amulet = new Item(ItemIdentifiers.AMULET_OF_BLOOD_FURY, 1, { "blood-fury": { charges: 500, infusion: 199999 } });
+    player.equipment.set(Equipment.AMULET_SLOT, amulet);
+    let damage = 10;
+    const hits = [{ getDamage: () => damage, onApplied() { return this; } }];
+    const hit = { getAttacker: () => player, getTarget: () => ({}), getCombatType: () => CombatType.MELEE, getHits: () => hits };
+    customEvents.get("combat:hit-queued")({ player, target: {}, hit });
+    assert.equal(amulet.getId(), ETERNAL);
+    assert.equal(amulet.getMetaValue("blood-fury"), undefined);
+    assert.match(player.messages.at(-1), /Amulet of Eternal Blood Fury/);
+    damage = 0;
+    combatHitResolved({ attacker: player, hit });
+    assert.equal(amulet.getId(), ETERNAL, "stays eternal");
+    damage = 10;
+    for (let i = 0; i < 50; i++) customEvents.get("combat:hit-queued")({ player, target: {}, hit });
+    assert.equal(amulet.getId(), ETERNAL);
+    assert.equal(amulet.getMetaValue("blood-fury"), undefined, "spends nothing");
+    Misc.getRandom = () => 0;
+    let applied = null;
+    const healing = [{ getDamage: () => 20, onApplied(fn) { applied = fn; return this; } }];
+    customEvents.get("combat:hit-queued")({ player, target: {}, hit: { ...hit, getHits: () => healing } });
+    applied(20);
+    assert.equal(player.healed, 6, "the proc heals as before");
+    player.messages.length = 0;
+    itemActions.get("Amulet of Eternal Blood Fury").Check({ player, item: amulet });
+    assert.deepEqual(player.messages, ["Your Amulet of Eternal Blood Fury needs no charges."]);
+  });
+});
+
+test("Dismantle splits an eternal amulet into an amulet of fury and an Eternal Blood Shard, which makes it eternal again", () => {
+  const player = createPlayer();
+  Object.assign(player.inventory, {
+    getFreeSlots: () => player.inventory.getItems().filter((item) => !item || item.getId() === -1).length,
+    add: (item) => { const items = player.inventory.getItems(); items[items.findIndex((slot) => !slot || slot.getId() === -1)] = item; },
+  });
+  const amulet = new Item(ETERNAL, 1);
+  player.inventory.setItem(0, amulet);
+  itemActions.get("Amulet of Eternal Blood Fury").Dismantle({ player, item: amulet });
+  assert.equal(amulet.getId(), ItemIdentifiers.AMULET_OF_FURY);
+  const shard = player.inventory.getItems()[1];
+  assert.equal(shard.getId(), 50008);
+  itemOnItem.get("Eternal Blood Shard>Amulet of fury")({ player, usedItem: shard, usedWithItem: amulet });
+  assert.equal(amulet.getId(), ETERNAL);
+  assert.equal(shard.getId(), -1, "the shard is used up");
+
+  const full = createPlayer();
+  Object.assign(full.inventory, { getFreeSlots: () => 0, add() { throw new Error("no room"); } });
+  const kept = new Item(ETERNAL, 1);
+  full.inventory.setItem(0, kept);
+  itemActions.get("Amulet of Eternal Blood Fury").Dismantle({ player: full, item: kept });
+  assert.equal(kept.getId(), ETERNAL, "no room: nothing happens");
+  assert.match(full.messages.at(-1), /free inventory space/);
+});
+
+test("ours: the infusion and the charges held reach the goal together; the hits need not be spent", () => {
+  withEternal(2, () => {
+    const player = createPlayer();
+    // 5,000 spent and 10,000 held: a new shard's 10,000 makes 25,000, past 2 shards' 20,000.
+    const amulet = new Item(ItemIdentifiers.AMULET_OF_BLOOD_FURY, 1, { "blood-fury": { charges: 10000, infusion: 5000 } });
+    const shard = new Item(ItemIdentifiers.BLOOD_SHARD, 1);
+    player.inventory.setItem(0, amulet);
+    player.inventory.setItem(1, shard);
+    useShard(player, amulet, shard, "Blood shard>Amulet of blood fury");
+    choose(player, 1);
+    assert.equal(amulet.getId(), ETERNAL, "eternal as the shard goes in");
+    assert.match(player.messages.at(-1), /Amulet of Eternal Blood Fury/);
+    // One that already holds enough turns eternal when checked.
+    const held = new Item(ItemIdentifiers.AMULET_OF_BLOOD_FURY, 1, { "blood-fury": { charges: 20000 } });
+    itemActions.get("Amulet of blood fury").Check({ player, item: held });
+    assert.equal(held.getId(), ETERNAL);
+  });
+});
+
+test("ours: an Eternal Blood Shard makes the Amulet of the Blood Monarch, which heals from every style and dismantles back", () => {
+  const MONARCH = 50016;
+  const MONARCHS = ItemIdentifiers.AMULET_OF_THE_MONARCHS;
+  const player = createPlayer();
+  Object.assign(player.inventory, {
+    getFreeSlots: () => player.inventory.getItems().filter((item) => !item || item.getId() === -1).length,
+    add: (item) => { const items = player.inventory.getItems(); items[items.findIndex((slot) => !slot || slot.getId() === -1)] = item; },
+  });
+  const amulet = new Item(MONARCHS, 1);
+  const shard = new Item(50008, 1);
+  player.inventory.setItem(0, amulet);
+  player.inventory.setItem(1, shard);
+  itemOnItem.get("Eternal Blood Shard>Amulet of the monarchs")({ player, usedItem: shard, usedWithItem: amulet });
+  assert.equal(amulet.getId(), MONARCH);
+  assert.equal(shard.getId(), -1, "the shard is used up");
+
+  player.inventory.setItem(0, null);
+  player.equipment.set(Equipment.AMULET_SLOT, amulet);
+  const originalRandom = Misc.getRandom;
+  try {
+    Misc.getRandom = () => 0;
+    for (const type of [CombatType.MELEE, CombatType.RANGED, CombatType.MAGIC]) {
+      resolvedAttack(player, [20], type).forEach(hit => hit.land(20));
+    }
+    assert.equal(player.healed, 18, "30% of each landed hit, for melee, ranged and magic");
+    assert.equal(amulet.getMetaValue("blood-fury"), undefined, "no charges are kept");
+  } finally { Misc.getRandom = originalRandom; }
+
+  player.equipment.set(Equipment.AMULET_SLOT, null);
+  player.inventory.setItem(0, amulet);
+  itemActions.get("Amulet of the Blood Monarch").Dismantle({ player, item: amulet });
+  assert.equal(amulet.getId(), MONARCHS);
+  assert.ok(player.inventory.getItems().some((item) => item?.getId?.() === 50008), "the shard comes back");
 });

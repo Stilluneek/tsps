@@ -1033,7 +1033,9 @@ These relics have their effects (`leaguerelics/*.LeagueRelics.js`, numbers in th
   container such as a coal bag keeps what it took and the rest goes to the bank; when the bank
   has no room the extra goes to the inventory if it fits), the extra pays the resource's XP again
   only when it was placed, and `storage:room` says the bank's room counts so a full inventory
-  keeps gathering.
+  keeps gathering. Infernal Gathering and the Echo tools (Power Miner, Lumberjack, Animal
+  Wrangler) hear `storage:gather` first, so with either the extra is the tool's product: a bar or
+  cut gem, burnt logs (Firemaking XP for both), arrow shafts, or a cooked fish, with that skill's XP.
   Forestry bark, Volcanic Mine fragments and sulliusceps never pass through `storage:gather`, so
   the Wiki's exclusions hold by construction.
 - **Trickster** (tier 1): pickpockets always land and the pouch limit is tripled
@@ -1160,7 +1162,11 @@ Animal Wrangler's Hunter and cooking ones) do not.
   experience and keep the coins as they keep bones; any other altar one prays at gives the bone's
   burying experience (Wiki); the offering repeats while the coins last, at the altars' own pace,
   stopped by a walk or click (the Wiki: until logout). The Ectofuntus and the Libation bowl take no
-  coins. What a coin shop sells comes noted (as Fire Sale; always on: ours). Not here: the casting's
+  coins. What a coin shop sells comes noted (as Fire Sale) unless turned off
+  with the shop's own "Noted items" Toggle (cache scripts 1074 -> 2288 -> 2461 draw it in 300:17 for
+  Golden God; varbit `league_shop_noted_items_disabled`, kept as `golden-god:buy-noted`; the server lets
+  its op through on every `shop:drawn` and redraws it with 2461 after a click). An automatic recast
+  leaves the open side tab alone; the cast one clicks opens the spellbook, as live. Not here: the casting's
   pause during production skilling (the Wiki's), which needs a skilling state this server does not
   keep; the Wiki's other chaos altars that take coins (Ourania, the Asgarnian and Black Knights'
   temples, Underground Pass) are plain altars here.
@@ -1291,10 +1297,11 @@ that live reads the completion rather than the cape is inferred, as both changed
   of the Rift's essence rule.
 - **Clue Compass** (Raging Echoes tier 3): the compass goes to any STASH unit, built or not, and
   to Falo the Bard; Current-step to where the clue read last leads (not a step that asks for a
-  kill, nor a hot-cold step's spot: ours), from any Wilderness level, onto the nearest open tile
-  when the spot is solid; used on Falo it is the item he asks for. The Wiki's three Varlamore
-  units left out near the Twilight Temple count here. Not here: beginner clues' Current-step
-  (their trails are kept apart).
+  kill), beginner clues included, from any Wilderness level, onto the nearest open tile when the
+  spot is solid; used on Falo it is the item he asks for. Ours: a hot/cold step goes to its dig
+  spot once the device is aimed (master: after Jorral; beginner: with Reldo's device carried),
+  and to the step's NPC before. The Wiki's three Varlamore units left out near the Twilight
+  Temple count here. Conniving Clues' contract still keeps to the easy-to-master trails.
 - **Bank Heist** (Raging Echoes tier 3, Demonic Pacts): the Banker's briefcase's Teleport opens
   interface 187's menu, "Bank Heist teleports", with live's 113 banks in live's order (rsprox
   234/3278); one in an area not unlocked, behind the Wiki's quest for it, whose guild the character

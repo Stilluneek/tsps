@@ -54,7 +54,7 @@ function keepRock(request) {
 function processed(player, itemId) {
   const current = EchoTool.mode(player, effect);
   if (current.includes("smelt") && smeltBars.has(itemId)) {
-    const bar = { oreId: itemId, outputId: smeltBars.get(itemId), barId: null, xp: null };
+    const bar = { player, oreId: itemId, outputId: smeltBars.get(itemId), barId: null, xp: null };
     api.emitCustomEvent("smithing:bar-for-ore", bar);
     if (bar.barId) return { itemId: bar.barId, skill: core.Skill.SMITHING, xp: bar.xp };
   }
@@ -76,6 +76,8 @@ function gather(request) {
   if (Common.bank(player, result.itemId, banking)) {
     request.stored = amount;
     if (result.skill && result.xp > 0) player.getSkillManager().addExperiences(result.skill, result.xp * banking);
+    // Endless Harvest, heard next, banks its extra ore as the same bar or gem.
+    if (result.itemId !== request.itemId) Object.assign(request, { itemId: result.itemId, product: { skill: result.skill, xp: result.xp } });
     return;
   }
   // The processed item has no room: the ore itself, as it is.

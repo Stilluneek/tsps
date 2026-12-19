@@ -38,7 +38,7 @@ const shortcut = (key: string, overrides: Partial<KeyboardEvent> = {}, loggedIn 
     } as KeyboardEvent, loggedIn);
     return { handled, prevented, stopped };
 };
-for (const [key, command] of [[";", "teleports"], ["/", "commands"]]) {
+for (const [key, command] of [[";", "teleports"], ["/", "commands"], ["h", "hometele"], ["H", "hometele"], ["b", "bank"]]) {
     assert.deepEqual(shortcut(key), { handled: true, prevented: true, stopped: true });
     assert.ok(sentPacket);
     assert.deepEqual(decodeClientPacket(Buffer.from(sentPacket!)), {

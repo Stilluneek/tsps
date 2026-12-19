@@ -77,3 +77,30 @@ test('a pure-essence-only altar binds daeyalt essence held alone (Wiki: Daeyalt 
   assert.equal(player.getInventory().getAmount(ItemIdentifiers.COSMIC_RUNE), 4);
   assert.deepEqual(player.xp, [4 * 8 * 1.5]);
 });
+
+test('ours: a stack of noted essence used on an altar binds all of it at once', () => {
+  const { ItemIdentifiers, ItemDefinition } = core;
+  const notedPure = ItemDefinition.forId(ItemIdentifiers.PURE_ESSENCE).getNoteId();
+  const notedRune = ItemDefinition.forId(ItemIdentifiers.RUNE_ESSENCE).getNoteId();
+  const use = (player, itemId, objectId) => PluginManager.emitItemOnObject({ player, objectId, itemId, handled: false,
+    object: new core.GameObject(objectId, player.getLocation(), 10, 0, null) });
+
+  // The altar's own multiplier, as Craft-rune on unnoted essence gives it.
+  const noted = crafter(27, [[notedRune, 7]]);
+  const unnoted = crafter(27, [[ItemIdentifiers.RUNE_ESSENCE, 7]]);
+  use(noted, notedRune, core.ObjectIdentifiers.ALTAR_33);
+  craft(unnoted, core.ObjectIdentifiers.ALTAR_33);
+  assert.equal(noted.getInventory().getAmount(notedRune), 0);
+  assert.equal(noted.getInventory().getAmount(ItemIdentifiers.AIR_RUNE), unnoted.getInventory().getAmount(ItemIdentifiers.AIR_RUNE));
+  assert.deepEqual(noted.xp, unnoted.xp);
+
+  const player = crafter(27, [[notedPure, 500], [notedRune, 7]]);
+  const inventory = player.getInventory();
+  assert.equal(use(player, notedPure, core.ObjectIdentifiers.ALTAR_39), true);
+  assert.equal(inventory.getAmount(notedPure), 0);
+  assert.equal(inventory.getAmount(ItemIdentifiers.COSMIC_RUNE), 500);
+  assert.deepEqual(player.xp, [500 * 8]);
+  // The Cosmic Altar takes pure essence only: noted rune essence is left alone.
+  use(player, notedRune, core.ObjectIdentifiers.ALTAR_39);
+  assert.equal(inventory.getAmount(notedRune), 7);
+});

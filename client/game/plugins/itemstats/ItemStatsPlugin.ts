@@ -15,6 +15,7 @@ import { canonicalItemId } from "../inventorytags/inventoryTags";
 import { collectWidgetsAtPointAcrossRoots } from "../../../widgets/menu/utils";
 import { blightedPlacesForItem, foodStatsForName, potionStatsForName, runeStatsForName } from "./consumableStats";
 import { formatPoisonImmunity, formatRestore } from "./foodStats";
+import { SKILL_NAMES, applyStatChange, foodStatChanges, potionStatChanges, type StatChange } from "./statChanges";
 import {
     fallbackInteractionBounds,
     currentInteractionActionText,
@@ -63,6 +64,35 @@ export class ItemStatsPlugin extends Plugin implements ClientPlugin {
 
     onConfigChanged(event: ConfigChanged): void {
         if (event.getGroup() === ItemStatsConfig.group) this.signatureValue = "";
+    }
+
+    /**
+     * RuneLite's consumable rows: each stat's level after use over its base level, and the change,
+     * green for a gain and red for a loss ("Attack: 118/99 (+19)"). A restore of every stat only
+     * lists the stats it changes.
+     */
+    statChangeRows(changes: readonly StatChange[]): ItemStatsRow[] {
+        const context: any = (this.client as any).cs2Vm?.context;
+        const level = (read: string, skill: number) => {
+            const value = Number(context?.[read]?.(skill));
+            return Number.isFinite(value) ? value : undefined;
+        };
+        const listed = new Set(changes.map((change) => change.skill));
+        const many = listed.size > 6;
+        const rows: ItemStatsRow[] = [];
+        for (const skill of listed) {
+            const base = level("getStatBase", skill);
+            const current = level("getStatBoosted", skill);
+            if (base === undefined || current === undefined) continue;
+            const after = changes.filter((change) => change.skill === skill)
+                .reduce((value, change) => applyStatChange(change, value, base), current);
+            const delta = after - current;
+            if (many && delta === 0) continue;
+            const change = delta > 0 ? `+${delta}` : `${delta}`;
+            rows.push({ label: SKILL_NAMES[skill], value: `${after}/${base} (${change})`, delta,
+                baseValue: `${after}/${base}`, ...(delta !== 0 ? { changeValue: change } : {}) });
+        }
+        return rows;
     }
 
     getItemStats(itemId: number): ItemStats {
@@ -120,7 +150,7 @@ export class ItemStatsPlugin extends Plugin implements ClientPlugin {
         this.interactionBounds = hovered ? this.interactionTextBounds(textScale) : undefined;
         const wornSignature = this.currentWornSignature();
         return this.signatureValue = hovered
-            ? `${hovered.itemId}:${hovered.x}:${hovered.y}:${x}:${y}:${textScale.x}:${textScale.y}:${this.config.equipmentStats()}:${this.config.showWeight()}:${this.config.alwaysShowBaseStats()}:${JSON.stringify(this.interactionBounds ?? null)}:${wornSignature}`
+            ? `${hovered.itemId}:${hovered.x}:${hovered.y}:${x}:${y}:${textScale.x}:${textScale.y}:${this.config.equipmentStats()}:${this.config.showWeight()}:${this.config.alwaysShowBaseStats()}:${JSON.stringify(this.interactionBounds ?? null)}:${wornSignature}:${this.levelSignature()}`
             : "";
     }
 
@@ -175,9 +205,12 @@ export class ItemStatsPlugin extends Plugin implements ClientPlugin {
         }
 
         const food = foodStatsForName(title);
+        const changes = potionStatChanges(title) ?? (typeof food?.heal === "number" ? foodStatChanges(food.heal) : undefined);
+        const changeRows = changes ? this.statChangeRows(changes) : [];
+        if (changeRows.length) groups.push({ title: "Stat changes", rows: changeRows });
         if (food) {
             const rows: ItemStatsRow[] = [];
-            if (food.heal !== undefined) rows.push({ label: "Healing", value: typeof food.heal === "number" ? `${food.heal} HP` : `${food.heal.min}-${food.heal.max} HP` });
+            if (food.heal !== undefined && !changeRows.length) rows.push({ label: "Healing", value: typeof food.heal === "number" ? `${food.heal} HP` : `${food.heal.min}-${food.heal.max} HP` });
             for (const [skill, value] of Object.entries(food.boost ?? {})) rows.push({ label: `${capitalize(skill)} boost`, value: signed(value) });
             for (const [skill, value] of Object.entries(food.restore ?? {})) rows.push({ label: `${capitalize(skill)} restored`, value: formatRestore(value) });
             if (food.runEnergy !== undefined) rows.push({ label: "Run energy", value: `${food.runEnergy}%` });
@@ -192,7 +225,7 @@ export class ItemStatsPlugin extends Plugin implements ClientPlugin {
         }
 
         const potion = potionStatsForName(title);
-        if (potion?.skillBoosts) {
+        if (potion?.skillBoosts && !changeRows.length) {
             const rows = Object.entries(potion.skillBoosts).map(([skill, boost]) => ({
                 label: capitalize(skill), value: `+${boost.flat} + ${Math.round(boost.percent * 100)}%`,
             }));
@@ -210,7 +243,7 @@ export class ItemStatsPlugin extends Plugin implements ClientPlugin {
                 });
             }
             groups.push({ title: "Potion effects", rows });
-        } else if (potion?.unsupportedReason) {
+        } else if (potion?.unsupportedReason && !changeRows.length) {
             groups.push({ title: "Potion effects", rows: [{ label: "Not shown", value: "Effects unsupported" }] });
         }
         const blightedPlaces = blightedPlacesForItem(title, item.inventoryActions ?? []);
@@ -320,6 +353,15 @@ export class ItemStatsPlugin extends Plugin implements ClientPlugin {
             .filter(({ itemId: wornId }) => wornId >= 0)
             .map(({ slot, itemId: wornId }) => ({ slot, itemId: wornId }));
         return compareWornGear(candidate, worn, (id) => this.loadBaseItem(id));
+    }
+
+    /** The boosted levels, so the tooltip redraws as they change. */
+    private levelSignature(): string {
+        const context: any = (this.client as any).cs2Vm?.context;
+        if (typeof context?.getStatBoosted !== "function") return "";
+        let out = "";
+        for (let skill = 0; skill < 24; skill++) out += `${context.getStatBoosted(skill)},`;
+        return out;
     }
 
     private currentWornSignature(): string {

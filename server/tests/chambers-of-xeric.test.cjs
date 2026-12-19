@@ -288,30 +288,43 @@ function channelWith(key, ...players) {
   channels.set(key, { members: new Set(players), ranks: new Map(players.map((player, index) => [player.getUsername(), index === 0 ? RANKS.Owner : RANKS.Friend])) });
 }
 
-test('parties: a chat-channel is needed, a Recruit makes it, Challenge Mode is the leader\'s toggle', () => {
+test('parties: Make party makes one at once, others join and leave from its page, Challenge Mode is the leader\'s toggle', () => {
   Parties.clear();
-  const loner = fakePlayer('Loner');
-  Lobby.makeParty(loner);
-  assert.equal(Parties.all().length, 0);
   const leader = fakePlayer('Leader');
   const friend = fakePlayer('Friend');
-  channelWith('Leader', leader, friend);
-  Lobby.makeParty(friend);
-  assert.equal(Parties.all().length, 0, 'a Friend is below Recruit');
   Lobby.makeParty(leader);
   const party = Parties.partyOf(leader);
-  assert.ok(party);
+  assert.ok(party, 'no chat-channel is needed');
   assert.ok(leader.interfaces.includes(Shared.INTERFACE.PARTY));
-  const header = leader.scripts.find(([id]) => id === Shared.SCRIPT.PARTY_HEADER);
-  assert.deepEqual(header.slice(1), ['Raiding Party of Leader (2)', 2, 0, 15]);
+  let header = leader.scripts.filter(([id]) => id === Shared.SCRIPT.PARTY_HEADER).pop();
+  assert.deepEqual(header.slice(1), ['Raiding Party of Leader (1)', 2, 0, 15]);
+  Lobby.makeParty(leader);
+  assert.equal(Parties.all().length, 1, 'a second Make party opens the same one');
+  // A friend views the party (from the board) and joins it.
+  Lobby.openParty(friend, party);
+  header = friend.scripts.filter(([id]) => id === Shared.SCRIPT.PARTY_HEADER).pop();
+  assert.equal(header[2], 0, 'an outsider until they join');
+  Lobby.joinOrLeave(friend);
+  assert.equal(Parties.partyOf(friend), party);
+  header = friend.scripts.filter(([id]) => id === Shared.SCRIPT.PARTY_HEADER).pop();
+  assert.deepEqual(header.slice(1, 3), ['Raiding Party of Leader (2)', 1]);
   const member = leader.scripts.find(([id]) => id === Shared.SCRIPT.PARTY_MEMBER);
   assert.equal(member[2].split('|').length, 4 + Shared.PARTY_SKILLS.length + 1);
+  Lobby.clickPartyButton({ player: friend, slot: 9 });
+  assert.equal(party.challenge, false, 'only the leader changes the settings');
   Lobby.clickPartyButton({ player: leader, slot: 9 });
   assert.equal(party.challenge, true);
   assert.equal(leader.varbits.get(Shared.VARBIT.CHALLENGE_MODE), 1);
   assert.equal(leader.varbits.get(Shared.VARBIT.LAYOUT_POOL), Shared.LAYOUT_POOL.FULL, 'Challenge Mode is always the full layout');
   Lobby.clickPartyButton({ player: leader, slot: 1 });
   assert.ok(party.isAdvertised());
+  // The leader leaving hands the party on; the last member leaving disbands it.
+  Lobby.joinOrLeave(leader);
+  assert.equal(Parties.partyOf(leader), null);
+  assert.equal(party.leader, 'Friend');
+  Lobby.joinOrLeave(friend);
+  assert.equal(Parties.all().length, 0);
+  assert.equal(party.isAdvertised(), false);
   Parties.clear();
 });
 
@@ -393,6 +406,31 @@ test('a raid: in, started by the leader, points, a safe death, and out', () => {
   ticks(2);
   assert.deepEqual([leader.location.getX(), leader.location.getY()], [Shared.OUTSIDE.x, Shared.OUTSIDE.y]);
   assert.equal(raid.destroyed, true, 'no one left to lead it');
+  ticks(4);
+  Parties.clear();
+});
+
+test('skipping to the Great Olm: started, every room\'s points shared out, the raiders in the Olm\'s chamber', () => {
+  Parties.clear();
+  const leader = fakePlayer('Skipper');
+  leader.setAttribute(Shared.ATTR.WARNED, true);
+  Lobby.enterChambers({ player: leader });
+  const raid = Parties.partyOf(leader)?.raid;
+  assert.ok(raid?.map, 'the entrance makes a party of one');
+  ticks(3 + 2);
+  RaidUnit.startRaid({ player: leader });
+  const prompt = leader.prompts.at(-1).args;
+  assert.equal(prompt[2], 'Begin the raid and skip to the Great Olm.');
+  prompt[3]();
+  assert.equal(raid.stage, RaidModule.STAGE.STARTED);
+  const expected = raid.rooms.filter((room) => room !== raid.olmRoom).length;
+  assert.ok(expected > 0 && raid.skippedToOlm);
+  assert.ok(raid.pointsOf(leader) > 10000, `points for the rooms passed: ${raid.pointsOf(leader)}`);
+  ticks(4);
+  assert.ok(raid.map.inOlmChamber(leader.location), 'in the Olm\'s chamber');
+  ticks(1);
+  assert.equal(raid.stage, RaidModule.STAGE.OLM);
+  raid.destroy('test');
   ticks(4);
   Parties.clear();
 });

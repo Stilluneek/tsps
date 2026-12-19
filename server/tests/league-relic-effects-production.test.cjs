@@ -167,8 +167,12 @@ test("Production Prodigy: +12 in its five skills, its activities all at once, a 
   emit("skills:produced", { player: who.relic, skill: Skill.SMITHING, itemId: I.IRON_BAR, amount: 1, xp: 12.5 });
   assert.equal(banked(who.relic, I.IRON_BAR), 1, "a 60 misses");
   rolls.push(0.1);
+  const said = [];
+  who.relic.sendMessage = (text) => said.push(text);
   emit("skills:produced", { player: who.relic, skill: Skill.FLETCHING, itemId: I.ARROW_SHAFT, amount: 15, xp: 5 });
   assert.equal(banked(who.relic, I.ARROW_SHAFT), 15, "the same amount the action made");
+  assert.match(said.at(-1) ?? "", /15 x Arrow shaft was sent to your bank/, "ours: a chat line for the extra");
+  who.relic.sendMessage = () => {};
   rolls.push(0.1);
   emit("skills:produced", { player: who.relic, skill: Skill.MINING, itemId: I.IRON_ORE, amount: 1, xp: 35 });
   assert.equal(banked(who.relic, I.IRON_ORE), 0, "not another skill's product");
@@ -177,6 +181,39 @@ test("Production Prodigy: +12 in its five skills, its activities all at once, a 
     emit("skills:produced", { player, skill: Skill.SMITHING, itemId: I.IRON_BAR, amount: 1, xp: 12.5 });
     assert.equal(banked(player, I.IRON_BAR), 0, `${player.getUsername()} gets none`);
   }
+});
+
+test("Production Prodigy on Grid Master: ammunition too, capped at 10 sets an action (Wiki, the Grid Master unlock)", () => {
+  const player = character("gridprodigy", "main");
+  const relics = (query) => { if (query.player === player) query.keys = ["production-prodigy"]; };
+  custom["gridmaster:relics"] = [...(custom["gridmaster:relics"] ?? []), relics];
+  try {
+    for (const kind of ["arrows", "bolts", "tipped", "darts", "javelins"]) assert.equal(actions(player, Skill.FLETCHING, kind), 10, kind);
+    assert.equal(actions(player, Skill.FLETCHING, "logs"), 28);
+    assert.equal(actions(player, Skill.SMITHING, "smelt"), 28);
+  } finally {
+    custom["gridmaster:relics"] = custom["gridmaster:relics"].filter((handler) => handler !== relics);
+  }
+});
+
+test("Production Prodigy at Tempoross: the shrine's extra harpoonfish joins the inventory, never the bank", () => {
+  const who = cases(PRODIGY);
+  const COOKED = 25565; // cooked harpoonfish (Shared.Tempoross ITEM.COOKED)
+  const rolls = [];
+  Math.random = () => rolls.shift() ?? 0.5;
+  const carried = () => who.relic.getInventory().getAmount(COOKED);
+  rolls.push(0.1);
+  emit("skills:produced", { player: who.relic, skill: Skill.COOKING, itemId: COOKED, amount: 1, xp: 10, kind: "shrine", inventory: true });
+  assert.equal(carried(), 1, "a 10 passes: another cooked harpoonfish, carried");
+  assert.equal(banked(who.relic, COOKED), 0, "not banked");
+  rolls.push(0.6);
+  emit("skills:produced", { player: who.relic, skill: Skill.COOKING, itemId: COOKED, amount: 1, xp: 10, kind: "shrine", inventory: true });
+  assert.equal(carried(), 1, "a 60 misses");
+  while (who.relic.getInventory().getFreeSlots() > 0) who.relic.getInventory().adds(I.BRONZE_DAGGER, 1);
+  rolls.push(0.1);
+  emit("skills:produced", { player: who.relic, skill: Skill.COOKING, itemId: COOKED, amount: 1, xp: 10, kind: "shrine", inventory: true });
+  assert.equal(carried(), 1, "a full inventory has no room for it, and the bank does not take it");
+  assert.equal(banked(who.relic, COOKED), 0);
 });
 
 test("Production Master: its activities all at once, ammunition ten at a time; no boost and no extra product", () => {

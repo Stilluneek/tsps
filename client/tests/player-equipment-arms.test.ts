@@ -289,3 +289,38 @@ import { RUNE_FULL_HELM } from "../runelite/api/gameval/ItemID";
         console.log("CUSTOM_HELMET_CHATHEAD_2485_PASS ordinary=2 custom=2 legacy=4 decoy=2 genders=2 appearance=native+legacy models=DAT");
     }
 }
+
+// Gloves take the layer of whatever draws the arms: a body that brings its own (wearpos2 6, the
+// Bandos chestplate's bracers) sits at the legs' layer 0, so gloves at 7 were biased through it.
+{
+    const gloveLayer = (bodyWearPos2: number): number => {
+        const items = new Map([
+            [200, { id: 200, wearPos: 4, wearPos2: bodyWearPos2, wearPos3: -1 }],
+            [201, { id: 201, wearPos: 9, wearPos2: -1, wearPos3: -1 }],
+        ]);
+        const loader = new PlayerModelLoader(
+            { getCount: () => 0 } as any,
+            { load: (id: number) => items.get(id) } as any,
+            {} as any,
+            {} as any,
+        );
+        let layers: number[] = [];
+        let ids: number[] = [];
+        (loader as any).buildStaticModel = (_appearance: PlayerAppearance, extras: any[], extraLayers: number[]) => {
+            ids = extras.map((item) => item.id);
+            layers = extraLayers;
+            return {};
+        };
+        const equip = new Array(14).fill(-1);
+        equip[EquipmentSlot.BODY] = 200;
+        equip[EquipmentSlot.GLOVES] = 201;
+        loader.buildStaticModelFromEquipment(
+            new PlayerAppearance(Gender.MALE, [0, 0, 0, 0, 0], [10, 11, 12, 13, 14, 15, 16], equip),
+            equip,
+        );
+        return layers[ids.indexOf(201)];
+    };
+    assert.equal(gloveLayer(6), 0, "gloves under a body with its own arms share the body's layer");
+    assert.equal(gloveLayer(-1), 7, "gloves with the arms kit keep their layer");
+    console.log("gloves-layer: ok");
+}

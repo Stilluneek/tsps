@@ -209,6 +209,24 @@ test("Endless Harvest: twice the ore, log or fish, banked, with the second resou
   }
 });
 
+test("Endless Harvest at Tempoross: a second harpoonfish, carried with its XP, never banked", () => {
+  const who = cases(ENDLESS_HARVEST);
+  const RAW = 25564; // raw harpoonfish (Shared.Tempoross ITEM.RAW)
+  const before = xp(who.relic, Skill.FISHING);
+  emit("gathering:carried-catch", { player: who.relic, skill: Skill.FISHING, itemId: RAW, amount: 1, xp: 9 });
+  assert.equal(who.relic.getInventory().getAmount(RAW), 1, "the extra fish (the catch itself is the minigame's)");
+  assert.equal(banked(who.relic, RAW), 0, "not banked");
+  assert.ok(xp(who.relic, Skill.FISHING) > before, "with its XP");
+  while (who.relic.getInventory().getFreeSlots() > 0) who.relic.getInventory().adds(I.BRONZE_DAGGER, 1);
+  emit("gathering:carried-catch", { player: who.relic, skill: Skill.FISHING, itemId: RAW, amount: 1, xp: 9 });
+  assert.equal(who.relic.getInventory().getAmount(RAW), 1, "a full inventory: no extra");
+  assert.equal(banked(who.relic, RAW), 0);
+  for (const player of others(who)) {
+    emit("gathering:carried-catch", { player, skill: Skill.FISHING, itemId: RAW, amount: 1, xp: 9 });
+    assert.equal(player.getInventory().getAmount(RAW), 0, `${player.getUsername()} gets none`);
+  }
+});
+
 test("Trickster: sure thieving, agility, hunter and firemaking, tripled pouches, doubled noted loot, a repeat, nine logs", () => {
   const who = cases(TRICKSTER);
   const target = { name: "Man", low: 50, high: 240, xp: 8 };
@@ -426,6 +444,11 @@ test("Lumberjack: with the axe, a second chance, logs burnt, fletched or banked 
   assert.equal(gather(who.relic, I.TEAK_LOGS, 1, Skill.WOODCUTTING, 85).stored, 1);
   assert.equal(banked(who.relic, I.TEAK_LOGS), 1, "no shafts from teak: the log is banked");
   toggle({ player: who.relic });
+  const [burnt, fletched] = [xp(who.relic, Skill.FIREMAKING), xp(who.relic, Skill.FLETCHING)];
+  assert.equal(gather(who.relic, I.LOGS, 1, Skill.WOODCUTTING, 25).stored, 1);
+  assert.deepEqual([banked(who.relic, I.ARROW_SHAFT), banked(who.relic, I.LOGS)], [30, 0], "both: burnt and fletched, only the shafts banked");
+  assert.ok(xp(who.relic, Skill.FIREMAKING) > burnt && xp(who.relic, Skill.FLETCHING) > fletched, "both: Firemaking and Fletching XP");
+  toggle({ player: who.relic });
   assert.equal(gather(who.relic, I.LOGS, 1, Skill.WOODCUTTING, 25).stored, 1);
   assert.equal(banked(who.relic, I.LOGS), 1, "off: the log itself is banked");
   assert.equal(gather(who.relic, I.IRON_ORE, 1, Skill.MINING, 35).stored, 0, "not another skill's take");
@@ -547,6 +570,20 @@ test("Dodgy Deals: sure thieving, loot noted and multiplied by the crowd of the 
   }
 });
 
+test("Dodgy Deals (ours): stall loot noted at the stall's amount, and no guard catches the owner", () => {
+  const who = cases(DODGY_DEALS, 5);
+  const notedLogs = core.ItemDefinition.forId(I.LOGS).getNoteId();
+  const reward = (player, stall = "Crafting stall", itemId = I.LOGS) => emit("thieving:stall-reward", { player, stall, itemId, amount: 2, handled: false });
+  assert.equal(reward(who.relic).handled, true);
+  assert.equal(who.relic.getInventory().getAmount(notedLogs), 2, "noted, not multiplied");
+  assert.equal(reward(who.relic, "Scimitar Stall").handled, false, "Scimitar Stall as it is");
+  assert.equal(emit("thieving:stall-watch", { player: who.relic, object: {}, unseen: false }).unseen, true);
+  for (const player of others(who)) {
+    assert.equal(reward(player).handled, false, player.getUsername());
+    assert.equal(emit("thieving:stall-watch", { player, object: {}, unseen: false }).unseen, false, player.getUsername());
+  }
+});
+
 // Actual chart-stall completion and real relic listeners; later success events cannot rescue an early miss.
 for (const config of [
   {label:'owner overrides a losing random roll'},
@@ -600,7 +637,9 @@ for (const config of [
   if(config.repeat){assert.equal(tasks.length,2);tasks[1].tick();tasks[2].tick();}
   const count=succeeds?(config.repeat?2:1):0;
   assert.deepEqual(xpAwards,Array(count).fill(config.silk?24:90),'only actual completed thefts pay one unchanged XP award');
-  const reward=config.silk?I.SILK:config.roll===0?I.AIR_RUNE:I.NATURE_RUNE;
+  // Ours: the relic's owner gets a stall's loot noted (runes stack, so stay as they are).
+  const silk=player===who.relic?core.ItemDefinition.forId(I.SILK).getNoteId():I.SILK;
+  const reward=config.silk?silk:config.roll===0?I.AIR_RUNE:I.NATURE_RUNE;
   assert.equal(inventory.getAmount(reward),count,'one unchanged base reward per successful attempt');
   assert.equal(events.filter(event=>event.name==='thieving:success').length,count);
   assert.equal(events.filter(event=>event.name==='thieving:done').length,count);
@@ -684,6 +723,46 @@ test("Infernal Gathering with Endless Harvest: two sets burnt, the bars and cook
   single.getInventory().adds(TRAILBLAZER.pickaxe, 1);
   gather(single, I.IRON_ORE, 1, Skill.MINING, 35);
   assert.ok(Math.abs(xp(player, Skill.SMITHING) - both - 2 * (xp(single, Skill.SMITHING) - once)) <= 1, "Smithing XP for both bars (a bar's 17.5 rounds)");
+});
+
+test("The Echo tools with Endless Harvest (a Grid Master's centre tile): the tool processes, the doubling banks the same product", () => {
+  // A Grid Master character with Demonic Pacts' Endless Harvest and all three tool relics (gridmaster:relics).
+  const player = character("gridboth", "main");
+  const perks = ["endless-harvest", "power-miner", "lumberjack", "animal-wrangler"];
+  const relics = (query) => { if (query.player === player) query.keys = perks; };
+  const league = (query) => { if (query.player === player && query.relic === "endless-harvest") query.league = 6; };
+  custom["gridmaster:relics"] = [...(custom["gridmaster:relics"] ?? []), relics];
+  custom["gridmaster:relic-league"] = [...(custom["gridmaster:relic-league"] ?? []), league];
+  try {
+    for (const tool of ["ECHO_PICKAXE", "ECHO_AXE", "ECHO_HARPOON"]) player.getInventory().adds(I[tool], 1);
+    const smithing = xp(player, Skill.SMITHING);
+    gather(player, I.IRON_ORE, 1, Skill.MINING, 35);
+    assert.deepEqual([banked(player, I.STEEL_BAR), banked(player, I.IRON_ORE)], [2, 0], "both ores smelted: two bars, no ore");
+    const bar = xp(player, Skill.SMITHING) - smithing;
+    assert.ok(bar > 0, "Smithing XP");
+
+    const firemaking = xp(player, Skill.FIREMAKING);
+    gather(player, I.LOGS, 1, Skill.WOODCUTTING, 25);
+    assert.equal(banked(player, I.LOGS), 0, "both logs burnt");
+    const fire = { logId: I.LOGS, xp: null };
+    emit("firemaking:log-xp", fire);
+    assert.equal(xp(player, Skill.FIREMAKING) - firemaking, 2 * fire.xp, "Firemaking XP for both logs");
+    itemActions.get("Echo axe").Toggle({ player });
+    gather(player, I.LOGS, 1, Skill.WOODCUTTING, 25);
+    assert.deepEqual([banked(player, I.ARROW_SHAFT), banked(player, I.LOGS)], [30, 0], "both logs fletched: 15 shafts each");
+    itemActions.get("Echo axe").Toggle({ player });
+    const beforeBoth = xp(player, Skill.FIREMAKING);
+    gather(player, I.LOGS, 1, Skill.WOODCUTTING, 25);
+    assert.deepEqual([banked(player, I.ARROW_SHAFT), banked(player, I.LOGS)], [60, 0], "burn and fletch: both logs' shafts banked");
+    assert.equal(xp(player, Skill.FIREMAKING) - beforeBoth, 2 * fire.xp, "burn and fletch: Firemaking XP for both logs");
+
+    Math.random = () => 0.2;
+    gather(player, I.RAW_SHRIMPS, 1, Skill.FISHING, 10, 0, HARPOON_SPOT);
+    assert.deepEqual([banked(player, I.SHRIMPS), banked(player, I.RAW_SHRIMPS)], [2, 0], "both fish cooked");
+  } finally {
+    custom["gridmaster:relics"] = custom["gridmaster:relics"].filter((handler) => handler !== relics);
+    custom["gridmaster:relic-league"] = custom["gridmaster:relic-league"].filter((handler) => handler !== league);
+  }
 });
 
 /** Mining's real plugin, registered once on the test's event bus, so `mining:pickaxe-row` and `mining:roll-interval` are the real ones. */

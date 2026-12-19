@@ -183,6 +183,17 @@ function onCompleteAll({ player } = {}) {
   Progress.completeAll(player, DIARIES);
 }
 
+/**
+ * `diary:complete-tiers` { player, tiers: ["easy", "medium"] }: every task of those tiers of every
+ * diary done, silently; rewards are still claimed as usual. Sets `completed` to the count.
+ */
+function onCompleteTiers(request = {}) {
+  const { player, tiers } = request;
+  if (!player || !Array.isArray(tiers)) return;
+  const { DIARIES } = require("./diaries/Data.AchievementDiaries");
+  request.completed = Progress.completeTiers(player, DIARIES, tiers);
+}
+
 module.exports = {
   name: "AchievementDiaries",
   description: "Achievement diaries: task lists, progress, tier reward claims and lamps, plus the ::diary command to inspect, complete or reset tiers.",
@@ -205,8 +216,9 @@ module.exports = {
     api.onCustomEvent("diary:is-reward-claimed", onIsRewardClaimed);
     api.onCustomEvent("diary:all-complete", onAllComplete);
     api.onCustomEvent("diary:complete-all", onCompleteAll);
+    api.onCustomEvent("diary:complete-tiers", onCompleteTiers);
     api.onCustomEvent("diary:tokkul", onTokkul);
     api.registerCommand("diary", diaryCommand, api.core.PlayerRights.ADMINISTRATOR, "Show or set achievement diary progress: ::diary <name> [tier|all] [complete|reset]");
   },
-  _test: { diaryCommand, findDiaries, onTask, onIsComplete, onIsStarted, onHasTask, onAllComplete, onTokkul },
+  _test: { onCompleteTiers, diaryCommand, findDiaries, onTask, onIsComplete, onIsStarted, onHasTask, onAllComplete, onTokkul },
 };

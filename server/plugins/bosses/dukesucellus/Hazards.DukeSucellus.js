@@ -1,5 +1,6 @@
 "use strict";
 const Common = require('./Common.DukeSucellus');
+const PoisonFloor = require('../../combat/PoisonFloor');
 const Model = require('./Model.DukeSucellus');
 function gas(fight, tile, preparation = false) {
   const s = fight.session, t = Common.data.timing, g = Common.data.graphics;
@@ -120,7 +121,7 @@ function awakened(fight) {
   for (const [tile, pool] of fight.pools)
     if (s.tick >= pool.until)
       removePool(fight, tile);
-  if (fight.pools.has(key)) {
+  if (fight.pools.has(key) && !PoisonFloor.immune(Common.core, s.player)) {
     Common.hurt(fight, 12, { min: 9, mask: Common.core.HitMask.GREEN });
     // Poisons from 2 damage unless immune (Wiki; rsprox 1000277).
     Common.core.CombatFactory.poisonEntity(s.player, stats.poisonSeverity);

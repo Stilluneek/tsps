@@ -544,6 +544,20 @@ test('the activity bar falls 3 a tick from 18 ticks in; an empty one removes the
   assert.equal(Supplies.banned(a), true);
 });
 
+test('with SoulWars:activityDrain off the bar stays full and nobody is removed', () => {
+  config['SoulWars:activityDrain'] = false;
+  try {
+    const { game, players } = startGame(2);
+    const [a] = players;
+    game.activity.set(a, 3);
+    ticks(30);
+    assert.equal(game.activity.get(a), 3, 'never drained');
+    assert.equal(Match.gameOf(a), game);
+  } finally {
+    delete config['SoulWars:activityDrain'];
+  }
+});
+
 // ------------------------------------------------------------------ the end
 
 test('five kills end it two ticks on: the winners, Zeal, the stats and the end screen', (t) => {

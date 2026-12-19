@@ -56,6 +56,23 @@ test("a larger component gets a sprite drawn at its size", () => {
     assert.ok(b.w > a.w * 2 && b.h > a.h * 2, `the model is drawn about three times as large (${a.w}x${a.h} -> ${b.w}x${b.h})`);
 });
 
+test("a sized sprite is centred and fills its box", () => {
+    const icons = new ItemIconRenderer(loaders.getObjTypeLoader(), loaders.getModelLoader(), loaders.getTextureLoader(), cache);
+    // Grid Master reward icons: an antifire potion and a cape, at the grid's cell size.
+    for (const id of [11920, 6570]) {
+        shots.length = 0;
+        icons.renderToCanvas(id, 1, { quantityMode: 0, width: 40, height: 40 });
+        const shot = shots[shots.length - 1];
+        let minX = 40, maxX = -1, minY = 40, maxY = -1;
+        for (let y = 0; y < 40; y++) for (let x = 0; x < 40; x++) {
+            if (shot.rgba[(y * 40 + x) * 4 + 3] === 0) continue;
+            minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+        }
+        assert.ok(Math.abs((minX + maxX + 1) / 2 - 20) <= 2 && Math.abs((minY + maxY + 1) / 2 - 20) <= 2, `item ${id} centred (${minX},${minY})-(${maxX},${maxY})`);
+        assert.ok(Math.max(maxX - minX, maxY - minY) + 1 >= 32, `item ${id} fills the box (${maxX - minX + 1}x${maxY - minY + 1})`);
+    }
+});
+
 test("a size at or below 36x32 is the standard icon", () => {
     const icons = new ItemIconRenderer(loaders.getObjTypeLoader(), loaders.getModelLoader(), loaders.getTextureLoader(), cache);
     shots.length = 0;

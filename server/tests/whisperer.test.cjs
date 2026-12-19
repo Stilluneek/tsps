@@ -1819,6 +1819,14 @@ test('rsprox 20261209T204010: the doorway step fades a completed player into a c
     assert.ok(d.opened.some(([uid, id]) => uid === Common.data.sanity.helper && id === Common.data.sanity.interface), 'sanity overlay as the fade closes');
     session.end();
 });
+test('a teleport is not a doorway step: from a dungeon (y above the row) to Pest Control (2658,2663) enters nothing', t => {
+    const d = doorwayFixture(t);
+    d.player.moveTo(new core.Location(1293, 10093, 0));
+    d.step(2658, 2663);
+    assert.equal(d.tasks.length, 0);
+    assert.deepEqual([d.player.getLocation().getX(), d.player.getLocation().getY()], [2658, 2663]);
+    assert.equal(Site.sessionOf(d.player), undefined);
+});
 test('rsprox 20261209T204010: the exit tentacle Leave fades out to 2656,6393; other steps and quest players are untouched', t => {
     const d = doorwayFixture(t);
     d.step(2656, 6384); d.run();

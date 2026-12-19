@@ -30,7 +30,7 @@ before(async () => {
     },
     spawnNpc: (definition) => spawnNpc(definition),
     onObjectFirstClick: (id, handler) => { hooks.enter = hooks.enter ?? handler; },
-    onObjectSecondClick: (id, handler) => { hooks.leave = handler; },
+    onObjectSecondClick: (id, handler) => { if (id === core.ObjectIdentifiers.CAVE_ENTRANCE_45) hooks.leave = handler; },
     onPlayerBeforeDeath: (handler) => {
       const earlier = hooks.beforeDeath;
       hooks.beforeDeath = (event) => { earlier?.(event); handler(event); };
@@ -892,6 +892,25 @@ test('::fightcavewave sets the wave the next run starts at', (t) => {
   assert.equal(player.attributes['tzhaar:fight-cave-wave'], 63);
   Plugin.setNextWave({ player, parts: ['fightcavewave', '64'] });
   assert.match(player.messages.at(-1), /^Usage/);
+  hooks.leave({ player });
+});
+
+test("the teleport list's Fight TzTok-Jad starts a run at wave 63; not while one is under way", (t) => {
+  let cycle = 0;
+  t.mock.method(core.World, 'getProcessCycle', () => cycle);
+  const player = fakePlayer();
+  const request = { player, handled: false };
+  Plugin.jadOnly(request);
+  assert.equal(request.handled, true);
+  assert.equal(player.attributes['tzhaar:fight-cave-wave'], 63);
+  const again = { player, handled: false };
+  Plugin.jadOnly(again);
+  assert.deepEqual([again.handled, again.started], [true, false]);
+  assert.equal(player.messages.at(-1), "You're already in the Fight Cave.");
+  hooks.leave({ player });
+  // The entrance's own second option does the same.
+  Plugin.enterForJad({ player });
+  assert.equal(player.attributes['tzhaar:fight-cave-wave'], 63);
   hooks.leave({ player });
 });
 

@@ -9,6 +9,7 @@
  * hit spends one of the staff's 2,500 charges. A used-up staff reverts to a Slayer's staff, and a
  * Slayer's enchantment used on a Slayer's staff makes a fresh one.
  */
+const { answerCharges } = require("./ItemCharges");
 const CHARGES_META_KEY = "slayers-staff:charges";
 const ENCHANTED_CAPACITY = 2500;
 const DART_SLAYER_LEVEL = 55;
@@ -120,6 +121,7 @@ module.exports = {
     api = pluginApi;
     core = pluginApi.core;
     api.onSpellDisabled(refuseDart);
+    answerCharges(pluginApi, isEnchanted, chargesOf);
     api.onCustomEvent("combat:magic-base-max-hit", dartMaximum);
     api.onCustomEvent("magic:hit-effects-applied", spendCharge);
     api.onItemOnItem("Slayer's enchantment", "Slayer's staff", enchant, { noted: false });

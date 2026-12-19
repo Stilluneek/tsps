@@ -982,7 +982,7 @@ function removeRoomPrompt(player, house, target, onNo = () => {}, onRemoved = ()
   if (!room || loadingHouses.has(player)) return;
   const problem = house.canRemoveRoom(target);
   if (problem) return Menu.refuse(player, problem);
-  const confirm = () => api.sendMultiChatboxPrompt(player, `Remove the ${Data.ROOM_BY_KEY.get(room.roomKey).name}?`, "Yes", () => {
+  const remove = () => {
     if (houseFor(player) !== house || !isBuildingMode(player) || house.getRoom(target) !== room) return;
     const currentProblem = house.canRemoveRoom(target);
     if (currentProblem) return Menu.refuse(player, currentProblem);
@@ -990,12 +990,38 @@ function removeRoomPrompt(player, house, target, onNo = () => {}, onRemoved = ()
     api.emitCustomEvent("construction:room-removed", { player, house, room });
     player.sendMessage("Room deleted!");
     rebuildRooms(player, house, onRemoved);
-  }, "No", onNo);
+  };
   // A room whose loss may cut off a floor, or costs the player something, warns first.
-  const removal = { player, house, position: target, room, warning: null };
+  const removal = { player, house, position: target, room, warning: null, warningKey: null };
   api.emitCustomEvent("construction:room-removing", removal);
-  if (removal.warning) Menu.warn(player, removal.warning, confirm);
-  else confirm();
+  confirmRemoval(player, removal, `Remove the ${Data.ROOM_BY_KEY.get(room.roomKey).name}?`, remove, onNo);
+}
+
+/** Removal warnings the player asked not to see again, by `warningKey` (the portal nexus's). */
+const SKIPPED_WARNINGS_ATTRIBUTE = "construction:skipped-removal-warnings";
+
+function skipsWarning(player, key) {
+  const skipped = player.getAttribute(SKIPPED_WARNINGS_ATTRIBUTE);
+  return Array.isArray(skipped) && skipped.includes(key);
+}
+
+function skipWarning(player, key) {
+  const skipped = player.getAttribute(SKIPPED_WARNINGS_ATTRIBUTE);
+  const list = Array.isArray(skipped) ? skipped : [];
+  if (!list.includes(key)) player.setAttribute(SKIPPED_WARNINGS_ATTRIBUTE, [...list, key]);
+}
+
+/**
+ * The removal's warning first, then `question` with Yes / No. Ours: a warning with a `warningKey`
+ * adds "Yes, and don't warn me again" between them, and once chosen that warning is skipped.
+ */
+function confirmRemoval(player, removal, question, onYes, onNo) {
+  const key = removal.warningKey;
+  const ask = (offerSkip) => api.sendMultiChatboxPrompt(player, question, "Yes", onYes,
+    ...(offerSkip ? ["Yes, and don't warn me again", () => { skipWarning(player, key); onYes(); }] : []),
+    "No", onNo);
+  if (!removal.warning || (key && skipsWarning(player, key))) return ask(false);
+  Menu.warn(player, removal.warning, () => ask(!!key));
 }
 
 /** Build on a door hotspot: a new room through an empty doorway, else removing the room beyond it. */
@@ -1495,18 +1521,31 @@ function hasSaw(player) {
   return Saws.holdsSaw(ConstructionCore, player);
 }
 
-/** What a carried container (the plank sack) holds of a material ("storage:amount"). */
+/** A material's note, if it has one (ours: noted planks, bricks and the rest build too). */
+function notedMaterial(itemId) {
+  const definition = ItemDefinition.forId(itemId);
+  if (definition?.isNoted?.()) return -1;
+  const note = definition?.getNoteId?.() ?? -1;
+  return note > 0 && note !== itemId ? note : -1;
+}
+
+/** What else the player has of a material beyond the inventory's own: its notes, and a carried container's (the plank sack, "storage:amount"). */
 function storedAmount(player, itemId) {
   const request = { player, itemId, amount: 0 };
   api.emitCustomEvent("storage:amount", request);
-  return request.amount;
+  const note = notedMaterial(itemId);
+  return request.amount + (note > 0 ? player.getInventory().getAmount(note) : 0);
 }
 
-/** Wiki (Plank sack): the inventory's planks go first, then the sack's ("storage:take"). */
+/** Wiki (Plank sack): the inventory's planks go first, then (ours) its noted ones, then the sack's ("storage:take"). */
 function useMaterial(player, itemId, amount) {
-  const held = Math.min(amount, player.getInventory().getAmount(itemId));
-  if (held > 0) player.getInventory().delete(itemId, held);
-  if (amount > held) api.emitCustomEvent("storage:take", { player, itemId, amount: amount - held, taken: 0 });
+  const inventory = player.getInventory();
+  const held = Math.min(amount, inventory.getAmount(itemId));
+  if (held > 0) inventory.delete(itemId, held);
+  const note = notedMaterial(itemId);
+  const noted = note > 0 ? Math.min(amount - held, inventory.getAmount(note)) : 0;
+  if (noted > 0) inventory.delete(note, noted);
+  if (amount > held + noted) api.emitCustomEvent("storage:take", { player, itemId, amount: amount - held - noted, taken: 0 });
 }
 
 /**
@@ -1722,7 +1761,7 @@ function removeFurniturePrompt(player, house, location, objectId, type) {
     return true;
   }
   // rsprox captures ("Remove" on poh_chair1, rev 229): "Really remove it?", and the Yes is silent.
-  const confirm = () => api.sendMultiChatboxPrompt(player, "Really remove it?", "Yes", () => {
+  const remove = () => {
     if (houseFor(player) !== house || !isBuildingMode(player)) return;
     const currentProblem = house.canRemoveFurniture(location, objectId, type);
     if (currentProblem) return Menu.refuse(player, currentProblem);
@@ -1731,12 +1770,11 @@ function removeFurniturePrompt(player, house, location, objectId, type) {
     player.performAnimation(new Animation(REMOVE_ANIMATION));
     rebuildHouse(player, house);
     api.emitCustomEvent("construction:furniture-removed", { player, house, furniture });
-  }, "No", () => {});
+  };
   // A piece whose removal costs the player something warns first (rsprox captures: the portal nexus).
-  const removal = { player, house, furniture: house.getFurnitureAt(location, objectId, type), warning: null };
+  const removal = { player, house, furniture: house.getFurnitureAt(location, objectId, type), warning: null, warningKey: null };
   api.emitCustomEvent("construction:furniture-removing", removal);
-  if (removal.warning) Menu.warn(player, removal.warning, confirm);
-  else confirm();
+  confirmRemoval(player, removal, "Really remove it?", remove, () => {});
   return true;
 }
 
@@ -2153,6 +2191,7 @@ function attach(api) {
   api.registerCommand("restorehouse", MaxHouse.restoreHouse, PlayerRights.DEVELOPER, "Bring back the house ::maxhouse replaced");
   api.registerCommand("creativehouse", toggleCreative, PlayerRights.DEVELOPER, "Toggle building in your house without levels, tools, materials or coins (no experience)");
   api.persistAttribute(CREATIVE_ATTRIBUTE, false);
+  api.persistAttribute(SKIPPED_WARNINGS_ATTRIBUTE, []);
   api.onCustomEvent("construction:random-house", MaxHouse.randomHouse);
   api.persistAttribute(MaxHouse.BACKUP_ATTRIBUTE, null);
   api.onObjectFirstClick(ROOM_DOOR_HOTSPOT_IDS, openRoomDoor);

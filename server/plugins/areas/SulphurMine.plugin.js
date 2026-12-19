@@ -16,6 +16,8 @@ const MINE = { minX: 1420, maxX: 1460, minY: 3845, maxY: 3885, z: 0 };
 const BANK_CHEST_SAFE = { minX: 1449, maxX: 1460, minY: 3845, maxY: 3864, z: 0 };
 const BREATHING_FILTER_PATTERN = /gas mask|facemask|slayer helmet/i;
 
+const PoisonFloor = require("../combat/PoisonFloor");
+
 let core;
 let pluginApi;
 
@@ -64,6 +66,8 @@ function sulphurMineArea() {
       const status = { target: player, kind: "gas-cloud", allow: true };
       pluginApi?.emitCustomEvent?.("combat:status-apply", status);
       if (status.allow === false) return;
+      // Poison gas (Wiki: Poison gas cloud), so a poison floor immunity (combat/PoisonFloor) keeps it off.
+      if (PoisonFloor.immune(core, player)) return;
       const filtered = wearsBreathingFilter(player);
       for (let i = 0; i < clouds.length; i++) {
         player.getCombat().getHitQueue().addPendingDamage([new core.HitDamage(damage(filtered), core.HitMask.RED)]);

@@ -6,6 +6,10 @@ How the tunnels, their doors, the brothers and the chest behave, from rsprox cap
 `server/plugins/minigames/Barrows.plugin.js`; the Prayer drain is in
 [barrows-prayer.md](barrows-prayer.md).
 
+## Entering
+
+- Ours (this world): "Yeah I'm fearless!" at the hidden tunnel lands the player south of the chest (3551,9694) in the middle room, not in a corner room under a ladder as live does, so the puzzle doors are skipped on the way in.
+
 ## Doors
 
 - A click on an open door walks the player to its near side. The next tick is one walk step

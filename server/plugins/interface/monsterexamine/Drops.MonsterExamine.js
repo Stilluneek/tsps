@@ -11,9 +11,11 @@ function rateOf(entry) {
   const weight = Number(entry.weight) > 0 ? Number(entry.weight) : 1;
   return Number(entry.out_of) > 0 ? Math.min(1, weight / Number(entry.out_of)) : null;
 }
-function rateText(rate) {
+/** `oneIn`: always as 1/N (ours: a boosted rate reads as its new one-in, 8/800 as 1/100). */
+function rateText(rate, oneIn = false) {
   if (!(rate > 0)) return 'Unknown rate';
   if (rate >= 1) return '1/1';
+  if (oneIn) return oneInText(rate);
   // Recover short ratios for presentation only. Base chances were already resolved
   // by the effective drop source; this neither rolls nor changes those chances.
   let x = rate, n0 = 0, n1 = 1, d0 = 1, d1 = 0;
@@ -25,6 +27,9 @@ function rateText(rate) {
     if (x === a) break;
     x = 1 / (x - a);
   }
+  return oneInText(rate);
+}
+function oneInText(rate) {
   const inverse = 1 / rate;
   return `1/${inverse < 100 ? Number(inverse.toFixed(2)) : Math.round(inverse).toLocaleString('en-US')}`;
 }
@@ -43,11 +48,11 @@ function quantity(entry) {
   }
   return plain(entry.quantity_raw || 'Unknown', 24);
 }
-function ratePanel(probability, { always = false, eligible = false, missing = 'Not supplied', conditional = false } = {}) {
-  const tint = always ? '80df91' : conditional || !(probability > 0) ? 'edbd6e'
+function ratePanel(probability, { always = false, eligible = false, missing = 'Not supplied', conditional = false, boosted = false } = {}) {
+  const tint = always ? '80df91' : conditional || !(probability > 0) ? 'edbd6e' : boosted ? '9fe870'
     : probability <= 0.001 ? 'd6a4ff' : probability <= 0.01 ? '8dc8ff' : 'e8ded0';
   if (eligible) return '<col=edbd6e>When eligible</col>';
-  return probability > 0 ? `<col=${tint}>[${rateText(probability)}] ${percentText(probability)}</col>` : `<col=${tint}>${missing}</col>`;
+  return probability > 0 ? `<col=${tint}>[${rateText(probability, boosted)}] ${percentText(probability)}</col>` : `<col=${tint}>${missing}</col>`;
 }
 function panelInfo(name, lines) {
   const text = `<col=ffd27f>${plain(name, 90)}</col><br>${[...new Set(lines.filter(Boolean))].slice(0, 8).map(line => plain(line, 400)).join('<br>')}`;
@@ -74,7 +79,11 @@ function quantityRange(entry) {
   const min = entry.quantity[0], max = entry.quantity.at(-1);
   return Number.isSafeInteger(min) && Number.isSafeInteger(max) && min >= 0 && max >= min ? [min, max] : null;
 }
-function buildDrops(source, itemName) {
+/**
+ * `boost(entry, tertiary)`: how many times likelier the row is for the viewer (NpcDrops'
+ * npc-drops:boosts); without it every rate is the base one.
+ */
+function buildDrops(source, itemName, boost = null) {
   const rows = [];
   let visits = 0, truncated = false, incomplete = false;
   function each(entries, callback) {
@@ -132,6 +141,10 @@ function buildDrops(source, itemName) {
       : always ? 'guaranteed' : context.group === 'main' && conditional ? 'conditional' : context.group ?? 'main';
     const section = plain(entry.section || context.section, 60);
     const name = plain(entry.name || itemName(entry.item_id), 72);
+    // Boosted: the roller's own multiplier for this row, the chance capped at certain.
+    const base = probability;
+    const multiplier = boost && probability > 0 && !entry.always ? boost({ ...entry, name: entry.name || itemName(entry.item_id) }, context.group === 'tertiary') : 1;
+    if (multiplier !== 1) probability = Math.min(1, probability * multiplier);
     const range = quantityRange(entry);
     const missing = context.progression ? 'Progress-based' : 'Not supplied';
     const rules = [...reasons];
@@ -141,12 +154,13 @@ function buildDrops(source, itemName) {
     const explanation = rules.join(' ');
     const information = [...rules];
     if (context.path?.length) information.push(`Source: ${context.path.map(part => part.name).join(' / ')}.`);
-    if (context.group === 'shared') information.push('Base chance before ring effects, drop boosts or encounter rewards.');
+    if (multiplier !== 1) information.push(`Boosted x${Number(multiplier.toFixed(2))} for you (base ${rateText(base)}).`);
+    else if (context.group === 'shared' && !boost) information.push('Base chance before ring effects, drop boosts or encounter rewards.');
     rows.push({ id: rows.length + 1, icon: entry.item_id, name,
-      detail: `x${quantity(entry)}${entry.noted ? ' noted' : ''} | ${always ? 'Always' : `${ownReasons() ? 'Conditional; ' : ''}base ${rateText(probability)}`}`,
+      detail: `x${quantity(entry)}${entry.noted ? ' noted' : ''} | ${always ? 'Always' : `${ownReasons() ? 'Conditional; ' : ''}${boost ? '' : 'base '}${rateText(probability, multiplier !== 1)}`}`,
       terms: `${GROUPS[category]} ${section} ${reasons.join(' ')}`, group: category,
       panel: { quantity: `<col=b9ab96>Qty:</col> ${quantity(entry)}${entry.noted ? '<br><col=b9ab96>noted</col>' : ''}`,
-        rate: ratePanel(probability, { always, eligible, missing, conditional: ownReasons() > 0 }),
+        rate: ratePanel(probability, { always, eligible, missing, conditional: ownReasons() > 0, boosted: multiplier > 1 }),
         source: plain(explanation, 800), rules: rules.length ? panelInfo(name, rules).info : '',
         ...panelInfo(name, [`Amount: ${quantity(entry)}${entry.noted ? ' noted' : ''}.`, ...information]) },
       _rate: probability, _pool: ownReasons() || entry.quest_requirement || entry.progression || eligible ? null : context.pool,
@@ -204,7 +218,7 @@ function buildDrops(source, itemName) {
       { group: 'conditional', progression: true, reasons: ['Only available after the earlier ordered reward rolls are missed.'] })));
   }
   rows.sort((a, b) => (b._rate ?? -1) - (a._rate ?? -1) || a.name.localeCompare(b.name));
-  return { rows, note: `${truncated ? 'List capped. ' : ''}${incomplete ? 'Some shared sources are missing. ' : ''}Base chances per ${fixedChain ? 'kill' : 'roll'}${table.rolls > 1 ? `; ${table.rolls} main rolls per kill` : ''}, before boosts. Hover a reward for its conditions.` };
+  return { rows, note: `${truncated ? 'List capped. ' : ''}${incomplete ? 'Some shared sources are missing. ' : ''}${boost ? 'Your chances' : 'Base chances'} per ${fixedChain ? 'kill' : 'roll'}${table.rolls > 1 ? `; ${table.rolls} main rolls per kill` : ''}${boost ? ', with your drop boosts (green)' : ', before boosts'}. Hover a reward for its conditions.` };
 }
 function groupRows(rows) {
   let nextId = MAX_ROWS + 1;

@@ -385,3 +385,39 @@ test("the Little crack needs 60 Agility (Wiki)", () => {
   assert.deepEqual(log, [["message", "You need an Agility level of 60 to do that."]]);
   assert.deepEqual(run(), {});
 });
+
+test("ours: the boss doors ask for 20 essence, less per Combat Achievements tier, none at Grandmaster", (t) => {
+  const Chambers = require("../plugins/bosses/godwars/Chambers.GodWars");
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map((tier) => Chambers.requiredEssence(null, tier)), [20, 17, 13, 10, 7, 3, 0]);
+  assert.deepEqual(Rules.canOpenBossDoor({ killCount: 0, hasKey: false, required: 0 }), { ok: true, spendsEssence: 0 });
+
+  const Progress = require("../plugins/achievements/combatachievements/Progress.CombatAchievements");
+  const Data = require("../plugins/achievements/combatachievements/Data.CombatAchievements");
+  const unlocked = new Set();
+  t.mock.method(Progress, "points", () => 0);
+  t.mock.method(Progress, "tierStatus", (_player, tier) => (unlocked.has(tier.tier) ? 1 : 0));
+  t.mock.method(Data, "tiers", () => [1, 2, 3, 4, 5, 6].map((tier) => ({ tier })));
+  assert.equal(Chambers.requiredEssence({}), 20, "no tier");
+  [1, 2, 3].forEach((tier) => unlocked.add(tier));
+  assert.equal(Chambers.requiredEssence({}), 10, "Hard unlocked");
+  [4, 5, 6].forEach((tier) => unlocked.add(tier));
+  assert.equal(Chambers.requiredEssence({}), 0, "Grandmaster unlocked");
+});
+
+test("ours: generals respawn after 6 seconds, each bodyguard on its own after 10 minutes", (t) => {
+  const Chambers = require("../plugins/bosses/godwars/Chambers.GodWars");
+  const respawned = [];
+  Common.init({ core: { TaskManager: { submit: (task) => respawned.push(task.npc.name) }, NPCRespawnTask: class { constructor(npc) { this.npc = npc; } } } });
+  const queued = [];
+  t.mock.method(Common, "later", (ticks, action) => queued.push({ ticks, action }));
+  const npc = (id, name) => ({ name, getId: () => id, isRegistered: () => false });
+  const die = (n) => { Chambers.respawnInChamber({ npc: n }); return n.__skipDefaultRespawn; };
+
+  assert.equal(die(npc(2216, "Strongstack")), true);
+  assert.equal(queued.at(-1).ticks, 1000, "a bodyguard: 10 minutes, general alive or not");
+  die(npc(2215, "Graardor"));
+  assert.equal(queued.at(-1).ticks, 10, "the general: 6 seconds");
+  queued.splice(0).forEach(({ action }) => action());
+  assert.deepEqual(respawned, ["Strongstack", "Graardor"], "each comes back by itself");
+  assert.equal(die(npc(2015, "a follower")), undefined, "followers keep their own respawn");
+});

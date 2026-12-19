@@ -3,6 +3,10 @@ import { IndexType } from "../../rs/cache/IndexType";
 import { isGroupMissingError } from "../../rs/cache/js5/GroupMissingError";
 import { retryOnMissingGroup } from "../../rs/cache/js5/retryOnMissingGroup";
 import { Opcodes } from "../../rs/cs2/Opcodes";
+import { GRID_BONUS_SCRIPT_ID, patchGridBonusScript } from "../../rs/cs2/gridBonusScript";
+import { GRID_ORB_SCRIPT_ID, patchGridTeleportsButton } from "../../rs/cs2/gridTeleportsButton";
+import { INVENTORY_DRAW_SCRIPT_ID, patchShopBuyX, patchShopSellX, SHOP_MAIN_INIT_SCRIPT_ID } from "../../rs/cs2/shopBuySellX";
+import { patchSummaryBestiaryRow, SUMMARY_ROWS_SCRIPT_ID } from "../../rs/cs2/summaryBestiaryRow";
 import { loadRuneliteScript } from "../../rs/cs2/runeliteScripts";
 import { applyMinimapZoomToggleFix } from "../../rs/cs2/minimapZoomToggle";
 import { type Script as Cs2Script, parseScriptFromBytes } from "../../rs/cs2/Script";
@@ -119,9 +123,17 @@ export class ClientScriptLoader {
         }
     }
 
-    /** The cache's script, or RuneLite's patched version of it (Bank Tags' and the chat plugins' callbacks). */
+    /** The cache's script, or RuneLite's patched version of it (Bank Tags' and the chat plugins' callbacks), or ours (Grid Master's Bonus Effects). */
     private parse(scriptId: number, data: Int8Array): Cs2Script {
         const script = parseScriptFromBytes(scriptId, data, this.deps.getCacheSystem().decodeProfile);
+        // Grid Master's Bonus Effects lines are constants in the script: show this server's rates.
+        if (scriptId === GRID_BONUS_SCRIPT_ID) patchGridBonusScript(script);
+        // A Teleports button beside the Grid Master orb (the server opens ::teleports for it).
+        if (scriptId === GRID_ORB_SCRIPT_ID) patchGridTeleportsButton(script);
+        // Buy X and Sell X in shops (the server asks how many for op 6).
+        if (scriptId === SHOP_MAIN_INIT_SCRIPT_ID) patchShopBuyX(script);
+        if (scriptId === INVENTORY_DRAW_SCRIPT_ID) patchShopSellX(script);
+        if (scriptId === SUMMARY_ROWS_SCRIPT_ID) patchSummaryBestiaryRow(script);
         return loadRuneliteScript(scriptId, data, script) ?? script;
     }
 

@@ -5,7 +5,7 @@ const MAIN_MODAL_UID = (161 << 16) | 16;
 // background below the icons and text it belongs to, including pooled list rows.
 const C = { ROOT: 0, FRAME: 1, PREVIEW: 2, PREVIEW_BACKGROUND: 3, MODEL: 4, SUMMARY: 5, PREVIEW_BORDER: 6,
   BACK: 7, BACK_TEXT: 8, LEFT: 10, FACTS: 11, LEFT_BAR: 12, HEIGHT: 13,
-  FIND: 14, FIND_TEXT: 15, CLEAR: 16, CLEAR_TEXT: 17,
+  FIND: 14, FIND_TEXT: 15, CLEAR: 16, CLEAR_TEXT: 17, RATES: 18, RATES_TEXT: 19,
   SEARCH: 20, INPUT: 21, STATUS: 22, HEADER: 23, ITEM_HEADER: 24, QUANTITY_HEADER: 25, RATE_HEADER: 26,
   LIST: 30, BAR: 31, NOTE: 32, DATA: 40,
   GROUP_BACKGROUND: 50, GROUP_BORDER: 90,
@@ -56,6 +56,13 @@ function buildInterface() {
     widthMode: 1, yTextAlignment: 1, actions: ['Search'], flags: FLAG_OP1 });
   add(C.STATUS, root, { ...text, rawX: 242, rawY: 69, rawWidth: 256, rawHeight: 16,
     widthMode: 1, textColor: COLOR.gold });
+  // Normal / boosted rates: one quiet switch at the right of the status line.
+  add(C.RATES, root, { type: TYPE_RECTANGLE, rawX: 14, rawY: 68, rawWidth: 132, rawHeight: 17,
+    xPositionMode: 2, filled: true, color: COLOR.inset, mouseOverColor: 0x493d2b,
+    flags: FLAG_OP1, actions: ['Switch rates'] });
+  add(C.RATES_TEXT, root, { ...text, rawX: 14, rawY: 68, rawWidth: 132, rawHeight: 17,
+    xPositionMode: 2, textColor: COLOR.muted, xTextAlignment: 1, yTextAlignment: 1,
+    flags: FLAG_OP1, actions: ['Switch rates'] });
   const list = add(C.LIST, root, { rawX: 242, rawY: 87, rawWidth: 272, rawHeight: 99,
     widthMode: 1, heightMode: 1 });
   add(C.BAR, root, { rawX: 14, rawY: 87, rawWidth: 14, rawHeight: 99, xPositionMode: 2, heightMode: 1 });
@@ -84,7 +91,8 @@ function buildInterface() {
     add(C.DIVIDER + i, list, { type: TYPE_RECTANGLE, rawHeight: 1, widthMode: 1, filled: true, color: 0x57462f });
   }
   for (const component of [C.HEIGHT, C.NOTE, ...DATA_COMPONENTS]) add(component, root, { type: TYPE_TEXT, hidden: true, isHidden: true });
-  return { groupId: GROUP_ID, widgets,
+  // Ours: it stays open through combat (being hit, attacking), like the admin panel.
+  return { groupId: GROUP_ID, widgets, lifecycle: { persistOnWorldInteraction: true, blocksGameplay: false },
     search: { inputComponent: C.INPUT, backgroundComponent: C.SEARCH, dataComponent: C.DATA,
       extraDataComponents: DATA_COMPONENTS.slice(1), maxLength: 50, matchSectionAndInfo: true,
       placeholder: '<col=b9ab96>Search items or drop groups...</col>', textTemplate: '%s', caret: '|',
@@ -118,4 +126,4 @@ function buildInterface() {
     status: { component: C.STATUS, matches: '%total drop entries / thumbnails', empty: 'No matching known drops.', tooltipComponent: C.NOTE },
     scroll: [{ viewComponent: C.LEFT, scrollbarComponent: C.LEFT_BAR, contentHeightComponent: C.HEIGHT, contentHeight: 700 }] };
 }
-module.exports = { GROUP_ID, MAIN_MODAL_UID, C, DATA_COMPONENTS, BESTIARY_COMPONENTS, ROW_HEIGHT, SLOTS, uid, DEFINITION: buildInterface() };
+module.exports = { GROUP_ID, MAIN_MODAL_UID, C, DATA_COMPONENTS, BESTIARY_COMPONENTS, RATE_COMPONENTS: [C.RATES, C.RATES_TEXT], ROW_HEIGHT, SLOTS, uid, DEFINITION: buildInterface() };

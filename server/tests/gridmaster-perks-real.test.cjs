@@ -110,7 +110,21 @@ test("Bottomless Brew: Wintertodt's rejuvenation potion keeps its dose and shows
   assert.notEqual(drink(plain, Shared.POTIONS[0]), Shared.POTIONS[0]);
 });
 
+/**
+ * Rune Saviour is the 2025 grid's row 7 reward; this world's custom grid gives Treasure Seeker
+ * there. Its tests put it on the empty line slot 14 for their run.
+ */
+function withRuneSaviour(t) {
+  const before = grid.slots[14];
+  grid.slots[14] = [{
+    id: null, name: "Rune Saviour", description: "", xpAllStats: 0, quests: [], objects: [], lamp: [], diaries: [],
+    combatAchievements: [], relic: "rune-saviour", relics: [{ key: "rune-saviour", league: null }], masteries: [], confirm: null,
+  }];
+  t.after(() => { grid.slots[14] = before; });
+}
+
 test("Rune Saviour: a charged trident keeps its charge, a plain one spends it", (t) => {
+  withRuneSaviour(t);
   const key = Trident._test.TRIDENT_CHARGE_META_KEY;
   const target = { isPlayer: () => false, isNpc: () => true };
   const charges = (f) => f.p.getEquipment().getItems()[PluginManager.getCoreApi().Equipment.WEAPON_SLOT].getMetaValue(key);
@@ -136,6 +150,7 @@ test("Combat Achievements: complete-all completes every task silently through th
 });
 
 test("Rune Saviour: a charged elemental tome keeps its page's charge on a matching cast", (t) => {
+  withRuneSaviour(t);
   const core = PluginManager.getCoreApi();
   for (const [perk, left] of [["Rune Saviour", 3], [undefined, 2]]) {
     const f = character(t, ...(perk ? [perk] : []));

@@ -13,6 +13,9 @@ Server.installProductionPathResolver();
 
 const { CachePipeline } = require("../dist/game/cache/CachePipeline");
 const { PluginManager } = require("../dist/plugins/PluginManager");
+// OSRS's Wilderness teleport limits; a world may turn them off (Wilderness:teleportLimits).
+PluginManager.getPluginConfig("Wilderness:teleportLimits");
+PluginManager.pluginConfigCache = { ...PluginManager.pluginConfigCache, "Wilderness:teleportLimits": true };
 const { Player } = require("../dist/game/entity/impl/player/Player");
 const { GameConstants } = require("../dist/game/GameConstants");
 const { Skill } = require("../dist/game/model/Skill");
@@ -76,7 +79,7 @@ before(async () => {
     getPluginConfig: (key, fallback) => (key === "league:type" ? DP : fallback),
     setWorldProfile: (profile) => GameConstants.setWorldProfile(profile),
     getSkillManager: () => require("../dist/game/content/skill/SkillManager").SkillManager,
-    getAreaManager: () => ({ inMulti: () => false }),
+    getAreaManager: () => ({ inMulti: () => multiCombat }),
     registerCommand: (name, handler) => (hooks[`command:${name}`] = handler),
     registerMagicAttackAccuracyModifier() {},
     registerMagicDamageBonusModifier() {},
@@ -124,6 +127,9 @@ before(async () => {
 afterEach(() => {
   Math.random = realRandom;
 });
+
+/** Whether the test api's area manager calls a spot multi-combat. */
+let multiCombat = false;
 
 function emit(name, payload) {
   for (const handler of custom[name] ?? []) handler(payload);
@@ -2702,12 +2708,16 @@ test("Minion: each unique Zamorak item used on the whistle raises the max hit by
     hooks.onItemOnItem(event);
     return { event, kept: inventory.getAmount(itemId) };
   };
-  assert.deepEqual([feed(I.ZAMORAK_CAPE).event.handled, feed(I.ZAMORAK_CAPE).kept], [true, 1], "taken once, then kept");
+  assert.equal(feed(I.ZAMORAK_CAPE).event.handled, true);
+  assert.equal(player.sent.messages.at(-1), "Your Zamorak cape magically disappears into the whistle. 1 out of 5 items.");
+  assert.equal(feed(I.ZAMORAK_CAPE).kept, 1, "taken once, then kept");
+  assert.equal(player.sent.messages.at(-1), "Your whistle has already taken one of those.");
   assert.equal(Minion().maxHit(player), 12);
   assert.equal(feed(Common.noted(I.ZAMORAK_PLATEBODY)).event.handled, false, "noted is not the item");
   for (const id of [I.ZAMORAK_PLATEBODY, I.ZAMORAK_FULL_HELM, I.ZAMORAK_PLATELEGS, I.ZAMORAK_KITESHIELD]) assert.equal(feed(id).kept, 0);
   assert.equal(Minion().maxHit(player), 20);
   assert.equal(feed(I.ZAMORAK_STAFF).kept, 1, "five at most");
+  assert.equal(player.sent.messages.at(-1), "Your whistle cannot take any more Zamorak items (5 out of 5).");
   assert.equal(Minion().maxHit(player), 20);
   assert.equal(feed(I.RUNE_SCIMITAR).event.handled, false, "the plain scimitar is not the Zamorak one");
   for (const other of others(who)) {
@@ -2730,7 +2740,7 @@ test("Minion: the style the target is weakest to, and OSRS's hit chance for its 
   assert.equal(Minion().hitChance(45000, 10000), 1 - 10002 / 90002);
 });
 
-test("Minion: fights its owner's NPC every 3 ticks for 3 to its max, in the target's weakest style's look; never Yama; gone after 30 minutes", (t) => {
+test("Minion: fights its owner's NPC every 3 ticks for 3 to its max, in the target's weakest style's look; never the Gemstone Crab, but Yama; gone after 30 minutes", (t) => {
   const player = cases(MINION).relic;
   player.setAttribute(Minion().ITEMS_ATTRIBUTE, null);
   const formulas = core.AccuracyFormulasDpsCalc;
@@ -2781,9 +2791,12 @@ test("Minion: fights its owner's NPC every 3 ticks for 3 to its max, in the targ
   for (let tick = 0; tick < 6; tick++) Minion().tick(player, minion);
   assert.equal(shown.animations.length, 2, "never a target its owner may not attack");
   permission = core.CanAttackResponse.CAN_ATTACK;
-  name = "Yama";
+  name = "Gemstone Crab";
   for (let tick = 0; tick < 6; tick++) Minion().tick(player, minion);
-  assert.equal(shown.animations.length, 2, "never Yama");
+  assert.equal(shown.animations.length, 2, "never the Gemstone Crab");
+  name = "Yama";
+  for (let tick = 0; tick < 3; tick++) Minion().tick(player, minion);
+  assert.equal(shown.animations.length, 3, "Yama is fought");
   minion.ticksLeft = 1;
   assert.equal(Minion().tick(player, minion), false, "time is up");
   assert.equal(Minion().minions.has(player), false);
@@ -2814,12 +2827,14 @@ test("Minion: with no target of its owner's it fights the NPC attacking its owne
       isRegistered: () => true, setPet() {}, setUntargetable() {}, setFollowing() {}, getFollowing: () => null, performAnimation() {}, performGraphic() {},
       setNpcTransformationId: (id) => (npc.transformed = id), getInteractingMobile: () => null, setMobileInteraction: (mob) => (npc.fighting = mob),
       calculateDistance: () => 9, getAttribute: () => null, setAttribute() {}, getMovementQueue: () => ({ reset() {}, setPursuitCheckpoint() {} }),
+      setMovementSteps: (steps) => (npc.steps = steps),
     };
     npcs.push(npc);
     return npc;
   };
   Minion().summon(player);
   assert.deepEqual(spawned, [core.CacheDefinitions.getNpcId("debug_thrall_imp_melee")], "spawned as the melee imp");
+  assert.equal(npcs[0].steps, 2, "it runs");
   const minion = Minion().minions.get(player);
   t.mock.method(core.CombatRange, "overlapsEntities", () => false);
   t.mock.method(core.CombatRange, "rangedDestination", () => new Location(3200, 3200, 0));
@@ -2828,6 +2843,24 @@ test("Minion: with no target of its owner's it fights the NPC attacking its owne
   Minion().tick(player, minion);
   assert.equal(npcs[0].fighting, attacker, "after the owner's attacker");
   Minion().minions.delete(player);
+});
+
+test("Minion (ours): standing under its owner, it steps out to a free tile beside them; summoned, the world keeps it in view", (t) => {
+  const player = cases(MINION).relic;
+  player.setLocation(new Location(3200, 3200, 0));
+  let route = null;
+  t.mock.method(core.PathFinder, "calculateGroundItemRoute", (npc, tile) => (route = tile));
+  t.mock.method(core.RegionManager, "blocked", () => false);
+  const npc = { getLocation: () => new Location(3200, 3200, 0), getMovementQueue: () => ({ size: () => 0 }), setFollowing() {}, setAttribute() {} };
+  assert.equal(Minion().stepOutFromUnder({ npc, style: "melee" }, player), true);
+  assert.equal(Math.max(Math.abs(route.getX() - 3200), Math.abs(route.getY() - 3200)), 1, "a tile beside the owner");
+  route = null;
+  const beside = { ...npc, getLocation: () => new Location(3201, 3200, 0) };
+  assert.equal(Minion().stepOutFromUnder({ npc: beside, style: "melee" }, player), false, "not when beside them already");
+  // In a fight, only to a tile the target stays in melee reach of.
+  const target = { getLocation: () => new Location(3202, 3200, 0) };
+  assert.equal(Minion().stepOutFromUnder({ npc, style: "melee" }, player, target), true);
+  assert.equal(route.getX(), 3201, "next to the target too");
 });
 
 test("Minion: the whistle's Rules set the cache's varbits (saved, sent at login) and Follow off keeps it in place; Check tells the time left", (t) => {
@@ -2889,16 +2922,135 @@ test("Minion: the whistle's Rules set the cache's varbits (saved, sent at login)
   Minion().tick(player, minion);
   assert.equal(resets, 1, "an idle minion isn't reset every tick");
   rules(1);
+  npc.getLocation = () => player.getLocation().translate(1, 0, 0); // beside its owner (under them it steps out first)
   Minion().tick(player, minion);
   assert.equal(following, player, "Follow on: after its owner again");
 
   whistle.Check({ player, handled: false });
-  assert.equal(player.sent.messages.at(-1), "Your minion has 15 minutes left.");
+  assert.deepEqual(player.sent.messages.slice(-2), ["Your minion has 15 minutes left.", "Your minion hits 3 to 10 (0 of 7 demonic bosses completed)."]);
   Minion().minions.delete(player);
   whistle.Check({ player, handled: false });
   assert.equal(player.sent.messages.at(-1), "You do not have a minion summoned.");
   for (const attribute of [Minion().AOE_DISABLED_ATTRIBUTE, Minion().FOLLOW_DISABLED_ATTRIBUTE, Minion().ITEMS_DISABLED_ATTRIBUTE, Minion().NOTED_DISABLED_ATTRIBUTE, Minion().PICKUP_VALUE_ATTRIBUTE]) {
     player.setAttribute(attribute, 0);
+  }
+});
+
+test("Minion: while it is out, its owner's drops go into the pack by the Rules (noted, the minimum value); a full pack's rest lands noted", () => {
+  const player = cases(MINION).relic;
+  const inventory = player.getInventory();
+  inventory.resetItems();
+  const drops = () => [{ itemId: I.BONES, amount: 1 }, { itemId: I.RUNE_SCIMITAR, amount: 2 }, { itemId: I.COINS, amount: 300 }];
+  const generated = (list) => {
+    const event = { player, drops: list, handled: false };
+    emit("npc-drops:generated", event);
+    return list;
+  };
+  assert.equal(generated(drops()).length, 3, "no minion out: nothing taken");
+  Minion().minions.set(player, { npc: {}, ticksLeft: 100, style: "melee", attackIn: 0 });
+  try {
+    assert.deepEqual(generated(drops()), [], "all taken");
+    assert.equal(inventory.getAmount(Common.noted(I.BONES)), 1, "noted, Pick up noted on");
+    assert.equal(inventory.getAmount(Common.noted(I.RUNE_SCIMITAR)), 2);
+    assert.equal(inventory.getAmount(I.COINS), 300);
+    inventory.resetItems();
+    player.setAttribute(Minion().NOTED_DISABLED_ATTRIBUTE, 1);
+    assert.deepEqual(generated(drops()), []);
+    assert.deepEqual([inventory.getAmount(I.BONES), inventory.getAmount(I.RUNE_SCIMITAR)], [1, 2], "as they drop with noted off");
+    // A full pack: the rest lands on the floor noted.
+    inventory.resetItems();
+    for (let slot = 0; slot < 27; slot++) inventory.adds(I.RUNE_SCIMITAR, 1);
+    const left = generated([{ itemId: I.BONES, amount: 3 }]);
+    assert.equal(inventory.getAmount(I.BONES), 1);
+    assert.deepEqual(left, [{ itemId: I.BONES, amount: 2, noted: true }]);
+    inventory.resetItems();
+    player.setAttribute(Minion().PICKUP_VALUE_ATTRIBUTE, 2_000_000_000);
+    assert.equal(generated(drops()).length, 3, "under the minimum value: left");
+    player.setAttribute(Minion().PICKUP_VALUE_ATTRIBUTE, 0);
+    player.setAttribute(Minion().ITEMS_DISABLED_ATTRIBUTE, 1);
+    assert.equal(generated(drops()).length, 3, "Pick up items off");
+    for (const other of others(cases(MINION))) {
+      Minion().minions.set(other, { npc: {}, ticksLeft: 100, style: "melee", attackIn: 0 });
+      const list = drops();
+      emit("npc-drops:generated", { player: other, drops: list, handled: false });
+      assert.equal(list.length, 3, "not without the relic");
+      Minion().minions.delete(other);
+    }
+  } finally {
+    Minion().minions.delete(player);
+    for (const attribute of [Minion().ITEMS_DISABLED_ATTRIBUTE, Minion().NOTED_DISABLED_ATTRIBUTE, Minion().PICKUP_VALUE_ATTRIBUTE]) player.setAttribute(attribute, 0);
+    inventory.resetItems();
+  }
+});
+
+test("Minion (ours): Area of effect in multi-combat: ranged and magic within 3 tiles of the target, melee cleaves within 1, never spared NPCs", (t) => {
+  const player = cases(MINION).relic;
+  const at = (x, y, name = "Goblin") => ({
+    isRegistered: () => true, isUntargetable: () => false, getHitpoints: () => 10, getLocation: () => new core.Location(x, y, 0),
+    getDefinition: () => ({ getName: () => name }),
+  });
+  const target = at(3200, 3200);
+  const near = at(3201, 3199);
+  const mid = at(3203, 3200);
+  const far = at(3204, 3200);
+  const crab = at(3199, 3200, "Gemstone Crab");
+  player.getLocalNpcs = () => [target, near, mid, far, crab];
+  t.mock.method(core.CombatFactory, "canAttackSecondaryTarget", () => true);
+  const minion = { npc: {}, style: "magic" };
+  assert.deepEqual(Minion().volley(player, minion, target), [target], "single combat");
+  multiCombat = true;
+  try {
+    assert.deepEqual(Minion().volley(player, minion, target), [target, near, mid], "within 3 tiles; not 4 tiles off, not the Gemstone Crab");
+    assert.deepEqual(Minion().volley(player, { ...minion, style: "ranged" }, target), [target, near, mid]);
+    assert.deepEqual(Minion().volley(player, { ...minion, style: "melee" }, target), [target, near], "melee cleaves a tile round");
+    player.setAttribute(Minion().AOE_DISABLED_ATTRIBUTE, 1);
+    assert.deepEqual(Minion().volley(player, minion, target), [target], "Area of effect off");
+  } finally {
+    multiCombat = false;
+    player.setAttribute(Minion().AOE_DISABLED_ATTRIBUTE, 0);
+  }
+});
+
+test("Minion: +1 to its min and max hit for each demonic boss whose collection log page is complete", (t) => {
+  t.mock.method(core.AccuracyFormulasDpsCalc, "defenseMeleeRoll", () => 0);
+  const player = cases(MINION).relic;
+  player.setAttribute(Minion().ITEMS_ATTRIBUTE, null);
+  const filled = { Skotizo: [6, 6], Yama: [11, 11], Cerberus: [6, 7], "General Graardor": [8, 8] };
+  const slots = (query) => {
+    if (query.player !== player || !filled[query.category]) return;
+    [query.count, query.total] = filled[query.category];
+  };
+  custom["collection-log:slots"] = [slots];
+  try {
+    assert.deepEqual(Minion().completedDemonicBosses(player), ["Skotizo", "Yama"], "not a page one short, not a non-demon");
+    assert.deepEqual([Minion().minHit(player), Minion().maxHit(player)], [5, 12]);
+    filled.Cerberus = [7, 7];
+    assert.deepEqual([Minion().minHit(player), Minion().maxHit(player)], [6, 13]);
+    const hits = [];
+    const target = {
+      isRegistered: () => true, getHitpoints: () => 50,
+      getCombat: () => ({ getHitQueue: () => ({ addPendingDamage: ([hit]) => hits.push(hit) }), addDamage() {}, getLastAttack: () => ({ reset() {} }) }),
+    };
+    Minion().attack(player, { npc: { performAnimation() {} }, style: "melee" }, target, () => 0);
+    assert.equal(hits[0].getDamage(), 6, "the raised min hit");
+  } finally {
+    delete custom["collection-log:slots"];
+  }
+});
+
+test("Minion: a character with the relic starts a Gauntlet run with a Minion whistle, carried in or not", () => {
+  const who = cases(MINION);
+  const player = who.relic;
+  player.getInventory().resetItems();
+  emit("gauntlet:starting-kit", { player, carried: [] });
+  assert.equal(player.getInventory().getAmount(I.MINION_WHISTLE), 1);
+  emit("gauntlet:starting-kit", { player, carried: [] });
+  assert.equal(player.getInventory().getAmount(I.MINION_WHISTLE), 1, "never two");
+  player.getInventory().resetItems();
+  for (const other of others(who)) {
+    other.getInventory().resetItems();
+    emit("gauntlet:starting-kit", { player: other, carried: [] });
+    assert.equal(other.getInventory().getAmount(I.MINION_WHISTLE), 0);
   }
 });
 

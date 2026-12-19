@@ -172,6 +172,17 @@ function swapPrayer(fight, style) {
   npc.getCombat().extendAttackDelay(PRAYER_SWAP_STALL);
 }
 
+/**
+ * The share of a hit that gets through the demon's prayer: none in OSRS. Ours: a modifier such as
+ * the leagues' Prayer penetration passive answers `combat:prayer-penetration` ({ attacker, target, penetration }).
+ */
+function prayerPenetration(player, npc) {
+  if (!player) return 0;
+  const request = { attacker: player, target: npc, penetration: 0 };
+  Shared.api()?.emitCustomEvent?.("combat:prayer-penetration", request);
+  return Math.min(1, Math.max(0, Number(request.penetration) || 0));
+}
+
 /** A hit landing on the demon: prayer, shield and the unshielded bonus, then the prayer count. */
 function onHitModify({ npc, hit }) {
   if (!Shared.isDemon(npc) || !hit) return;
@@ -183,11 +194,13 @@ function onHitModify({ npc, hit }) {
   const prayed = Shared.prayerOf(npc) === style;
   const parts = hit.getHits().map((part) => part.getDamage());
   let amounts;
-  if (prayed) {
+  const penetration = prayed ? prayerPenetration(player, npc) : 1;
+  if (prayed && penetration <= 0) {
     amounts = parts.map((_, i) => (i === 0 ? Math.floor(entry.bonus / 3) : 0));
   } else {
     const cut = entry.shielded && !(player && pierces(player));
-    amounts = parts.map((value, i) => (cut ? Math.floor((value * SHIELD_DAMAGE_PERCENT) / 100) : value) + (i === 0 ? entry.bonus : 0));
+    const bonus = prayed ? Math.floor(entry.bonus / 3) : entry.bonus;
+    amounts = parts.map((value, i) => Math.floor((cut ? Math.floor((value * SHIELD_DAMAGE_PERCENT) / 100) : value) * penetration) + (i === 0 ? bonus : 0));
   }
   setDamage(hit, amounts);
   const total = amounts.reduce((sum, value) => sum + value, 0);

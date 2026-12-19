@@ -79,7 +79,9 @@ function flip(player, rowId) {
   const found = Number.isInteger(rowId) ? row(rowId) : null;
   const bit = found?.int(resolve().bit, -1) ?? -1;
   const relicName = found ? String(Common.core.CacheDefinitions.getStructParams(found.int(resolve().relic, -1)).get(Common.data.params.relicName) ?? "") : "";
-  if (!found || bit < 0 || bit > 31 || !relicName || !Common.hasRelic(player, Common.slug(relicName))) {
+  // A Grid Master perk counts as held (a custom grid gives Demonic Pacts' Endless Harvest).
+  const held = (key) => Common.hasRelic(player, key) || (Common.gridPerks(player) ?? []).includes(key);
+  if (!found || bit < 0 || bit > 31 || !relicName || !held(Common.slug(relicName))) {
     send(player);
     return;
   }
@@ -88,6 +90,14 @@ function flip(player, rowId) {
   const now = rowState(player, found);
   const colour = now ? config.toggles.onColour : config.toggles.offColour;
   player.sendMessage(`<col=${colour}>${relicName} - ${found.string(now ? resolve().on : resolve().off)}`);
+}
+
+/** `league:flip-toggle` { player, row: gameval name } -> flipped: the same flip from elsewhere (Grid Master's ::autobank). */
+function flipNamed(request) {
+  const rowId = Common.core.CacheDefinitions.getDbRowId(request?.row);
+  if (!request?.player || rowId === null) return;
+  flip(request.player, rowId);
+  request.flipped = true;
 }
 
 function login({ player }) {
@@ -99,6 +109,7 @@ module.exports = function attach(api) {
   api.persistAttribute(TOGGLES_ATTRIBUTE, 0);
   api.onInterfaceActionButton(Unlock.uid(Common.data.interface.group, Common.data.interface.toggles), toggled);
   api.onCustomEvent("league:login", login);
+  api.onCustomEvent("league:flip-toggle", flipNamed);
 };
 
 module.exports.on = on;

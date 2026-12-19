@@ -29,6 +29,7 @@ The plugin lives under `areas/` so that its door and ladder handlers run before 
   - Jimmy writes the keg tokens into the ledger.
 - **Cyclopes:** Kamfreena's room (top floor) and Lorelai's (basement, down the ladder behind the guild) need 100 tokens. They take 10 on entry and 10 each minute, then allow one minute's grace before moving the player out. An Attack or max cape gets in free, and must stay on.
   - Top-floor cyclopes drop, at 1/50, the defender after the best one the player owned when they walked in, up to rune. Owned means carried, worn or banked.
+  - The world setting `WarriorsGuild:autoNextDefender` (off by default, as in OSRS) moves the room on to the next defender as each one drops, so no walk out and back in is needed.
   - The basement door needs a rune defender shown to Lorelai once (`warriors-guild:basement-unlocked`). Its cyclopes drop the dragon defender at 1/100.
   - `NpcDrops` emits `npc-drops:roll`, and the plugin removes the dump's flat defender entries and adds the right one.
   - Ranged and magic do no damage to the guild's cyclopes or animated armour.

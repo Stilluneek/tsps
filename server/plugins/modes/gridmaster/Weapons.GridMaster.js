@@ -4,7 +4,8 @@
  *  - Thunder khopesh: a landed ordinary hit may call lightning down where the target stands; it
  *    strikes a moment later for up to half the max hit, a 3x3 area, with no accuracy roll or
  *    experience. Lingering Lightning (50% energy): two hits, and if either lands a certain bolt
- *    for up to the whole max hit.
+ *    for up to the whole max hit; Leagues V and Grid Master characters get Leagues V's 1.5x hits
+ *    and a bolt up to 225%.
  *  - The dogsword: Armadyl godsword's damage and accuracy, with the Bandos, Zamorak, Saradomin and
  *    Ancient godswords' effects on the hit, each run by that godsword's own special.
  *  - The Sunlight spear: a stack for every attack (20 at most, one lost per 50 idle ticks, all on a
@@ -31,6 +32,11 @@ const ctx = {
   get core() { return Common.api ? Common.core : attachedCore; },
   playing: (player) => gates.some((gate) => gate(player)),
 };
+
+/** Leagues V's stronger Lingering Lightning (Wiki: 1.5x hits, a bolt up to 225%), also on Grid Master characters (user's choice). */
+function leaguesScaling(player) {
+  return League.leagueOf(player) === 5 || Common.isPlaying(player);
+}
 
 function objId(gameval) {
   return ctx.core.CacheDefinitions.getObjId(gameval);
@@ -75,7 +81,7 @@ function callLightning(attacker, target, kind) {
   const half = Math.floor((Math.max(1, target.getSize?.() ?? 1) - 1) / 2);
   const tile = { x: at.getX() + half, y: at.getY() + half, z: at.getZ() };
   const { lightning, passiveShare, specialShare } = weapons.khopesh;
-  const share = kind === "special" ? (League.leagueOf(attacker) === 5 ? 2.25 : specialShare) : passiveShare;
+  const share = kind === "special" ? (leaguesScaling(attacker) ? 2.25 : specialShare) : passiveShare;
   // A newly queued special at impact must not boost this bolt a second time.
   const maximum = Math.floor(DamageFormulas.calculateMaxMeleeHit(attacker, false) * share);
   target.performGraphic(graphic(lightning[kind].charge));
@@ -225,7 +231,7 @@ function registerSpecials(api) {
   api.registerCombatSpecial({
     id: "thunder_khopesh", itemIds: [objId(khopesh.item)], drainAmount: khopesh.drain,
     strengthMultiplier: 1, accuracyMultiplier: 1, traits: { hitCount: 2 },
-    traitsFor: (player) => ({ hitCount: 2, damageMultiplier: League.leagueOf(player) === 5 ? 1.5 : 1 }),
+    traitsFor: (player) => ({ hitCount: 2, damageMultiplier: leaguesScaling(player) ? 1.5 : 1 }),
     combatMethod: lingeringLightning,
   });
 

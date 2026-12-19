@@ -1511,7 +1511,12 @@ module.exports = function registerElementalWorkshopIIQuest(api) {
     return lines;
   }
 
-  function grantReward(player) {
+  function grantReward(player, _quest, options = {}) {
+    // A completion is in live's stage scheme, as a start is: the login migration must not read
+    // stage 11 as the old scheme's 11 (an auto-completed quest on a new account's first login).
+    player.setAttribute(SCHEME_ATTRIBUTE, SCHEME);
+    // A quest pack's completion (`experience: false`, QuestRuntime) holds the experience back.
+    if (options.experience === false) return;
     player.getSkillManager().addExperiences(Skill.CRAFTING, 7500);
     player.getSkillManager().addExperiences(Skill.SMITHING, 7500);
   }

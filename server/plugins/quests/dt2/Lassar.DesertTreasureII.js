@@ -578,7 +578,8 @@ module.exports = function registerLassar(api, ctx) {
     // Wiki: a lost blackstone fragment comes back from Ketla or her workbench. From the vision on
     // she can't be spoken to (12399 has no options, as live), so the workbench has it.
     const ownsFragment = FRAGMENTS().some((id) => has(p, id) || ctx.hasBanked?.(p, id));
-    if (state.blackstone && !ownsFragment) out.push({ itemId: I.BLACKSTONE_FRAGMENT_2, name: "blackstone fragment" });
+    // Ours: once the quest is complete (an auto-completed one never set `blackstone`) it is there too.
+    if ((state.blackstone || ctx.complete?.(p)) && !ownsFragment) out.push({ itemId: I.BLACKSTONE_FRAGMENT_2, name: "blackstone fragment" });
     return out;
   }
   function take(p, items) {
@@ -607,7 +608,10 @@ module.exports = function registerLassar(api, ctx) {
   }
   function useWorkbench(p) {
     const items = workbenchItems(p, stateOf(p));
-    if (!items.length) return true;
+    if (!items.length) {
+      if (ctx.complete?.(p)) statement(p, "There's nothing on the workbench for you. A blackstone fragment in your bank counts as yours.");
+      return true;
+    }
     const close = () => sender(p).sendInterfaceRemoval?.();
     if (items.length === 1) {
       api.sendMultiChatboxPrompt(p, `There's ${/^[AEIOU]/.test(items[0].name) ? "an" : "a"} ${items[0].name} on the workbench.`,
@@ -1102,6 +1106,9 @@ module.exports = function registerLassar(api, ctx) {
   function handleObject(event, visibleId, option) {
     const p = event.player;
     const tile = tileOf(event.location);
+    // Ours: after the quest the workbench still hands back a lost blackstone fragment.
+    if (tile && !inChapter(p) && ctx.complete?.(p) && [ctx.KETLA_WORKBENCH, 49486].includes(visibleId)
+      && tile.x === 2645 && tile.y >= 6438 && tile.y <= 6442) return useWorkbench(p);
     if (!tile || !inChapter(p)) return null;
     const { x, y, z } = tile;
     const state = stateOf(p);

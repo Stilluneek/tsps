@@ -1,5 +1,6 @@
 import { markWidgetInteractionDirty } from "../../widgets/WidgetInteraction";
 import { EMOTE_SHORTCUT_SCRIPT_ID, isEmoteShortcut } from "./EmoteShortcuts";
+import { answersFairyRingLogged } from "../../game/worldMap/fairyRingTooltip";
 import { GAMEFRAME_LAYOUT_SETTING, GAMEFRAME_317_OPTION, GAMEFRAME_317_FIXED_OPTION, SETTINGS_GET_SELECTED_SCRIPT, VARP_GAMEFRAME_317 } from "../../common/ui/gameframeLayout";
 import type { FriendsChatAction } from "../../common/social/FriendsChat";
 import type { ClanChannel, ClanSettings, Cs2WorldList } from "./handlers/HandlerTypes";
@@ -1833,6 +1834,15 @@ export class Cs2Vm {
 
                         if (!subScript) {
                             throw new Error("RuntimeException");
+                        }
+
+                        // Ours: a fairy ring's map tooltip names its code whether or not the ring is in the travel log.
+                        if (answersFairyRingLogged(currentScript?.id, scriptId)) {
+                            this.intStackSize -= subScript.intArgCount;
+                            this.stringStackSize -= subScript.objArgCount;
+                            this.longStackSize -= subScript.longArgCount;
+                            this.pushInt(1);
+                            break;
                         }
 
                         if (this.callStackDepth >= Cs2Vm.MAX_CALL_DEPTH) {

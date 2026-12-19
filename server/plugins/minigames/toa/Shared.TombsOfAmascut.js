@@ -254,6 +254,18 @@ const PATHS = [
 const PATH_BY_KEY = Object.fromEntries(PATHS.map((path, index) => [path.key, { ...path, index }]));
 const WARDENS_ENTRANCE = { x: 3548, y: 5134 };
 
+/** Ours (world option): choosing a path goes straight into its boss room, past the puzzle. */
+const SKIP_PUZZLES_CONFIG = "TombsOfAmascut:skipPuzzles";
+
+function skipsPuzzles() {
+  return api()?.getPluginConfig?.(SKIP_PUZZLES_CONFIG, false) === true;
+}
+
+/** The room a path's doorway leads into: its puzzle, or its boss when puzzles are skipped. */
+function pathStart(path) {
+  return skipsPuzzles() ? ROOMS[path.first].next : path.first;
+}
+
 function loc(tile, z) {
   const { Location } = core();
   return new Location(tile.x, tile.y, z ?? tile.z ?? 0);
@@ -563,6 +575,9 @@ module.exports = {
   ROOMS,
   PATHS,
   PATH_BY_KEY,
+  SKIP_PUZZLES_CONFIG,
+  skipsPuzzles,
+  pathStart,
   WARDENS_ENTRANCE,
   loc,
   inBox,

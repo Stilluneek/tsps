@@ -167,6 +167,18 @@ module.exports = {
     api.onCustomEvent("combat-achievements:complete-all", ({ player } = {}) => {
       if (player) for (const id of Data.tasks().keys()) Progress.complete(player, id, { silent: true });
     });
+    // `combat-achievements:complete-tiers` { player, tiers: [1, 2] }: every task of those tiers (1 Easy
+    // .. 6 Grandmaster) done, silently; the tiers' rewards are still claimed as usual.
+    api.onCustomEvent("combat-achievements:complete-tiers", (request = {}) => {
+      const { player, tiers } = request;
+      if (!player || !Array.isArray(tiers)) return;
+      let completed = 0;
+      for (const task of Data.tasks().values()) {
+        if (tiers.includes(task.tier) && Progress.complete(player, task, { silent: true })) completed++;
+      }
+      if (completed > 0) api.emitCustomEvent("persistence:save", { player, reason: "combat-achievements-complete-tiers" });
+      request.completed = completed;
+    });
     api.onCustomEvent("combat-achievements:has-task", onHasTask);
     api.onCustomEvent("combat-achievements:failed", onFailed);
     api.onCustomEvent("combat-achievements:open", onOpen);

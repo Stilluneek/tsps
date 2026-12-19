@@ -176,6 +176,11 @@ function burstCycles(edge) {
 }
 
 class IceDemonRoom extends Raid.Room {
+  /** Skipped for the Olm: the braziers' kindling points too, to their cap. */
+  skipPoints() {
+    return super.skipPoints() + (this.raid.challenge ? POINTS.challenge : POINTS.normal).CAP;
+  }
+
   constructor(raid, record) {
     super(raid, record);
     this.stage = "frozen";

@@ -346,14 +346,13 @@ function combatAchievementBonus(player) {
 }
 
 /**
- * The commendations a game awards, after "minigame:points" (a league's tier passive multiplies
- * them), plus the Combat Achievement extra points, as the Warriors' Guild adds its token bonus
- * after that event.
+ * The commendations a game awards: its points plus the Combat Achievement extra points, all
+ * through "minigame:points" (a league's tier passive or a grid's minigame boost multiplies them).
  */
 function commendationsFor(player, points) {
-  const award = { player, minigame: "pest-control", points };
+  const award = { player, minigame: "pest-control", points: points + combatAchievementBonus(player) };
   pluginApi.emitCustomEvent("minigame:points", award);
-  return award.points + combatAchievementBonus(player);
+  return award.points;
 }
 
 function moveBetweenAreas(player, area, location) {
@@ -535,9 +534,15 @@ class PestControlMatch {
       NpcIdentifiers.VOID_KNIGHT_8,
     ]), KNIGHT_LOCATION);
     this.knight.__pcKind = "knight";
+    this.knightMaxHp = this.knight.getHitpoints();
     this.knight.getMovementQueue().setBlockMovement(true).reset();
     this.squire = this.spawnNpc(NpcIdentifiers.SQUIRE_12, GAME_SQUIRE_LOCATION);
     this.squire.__pcKind = "squire";
+    // "pest-control:match-started" { match, spawnNpc(id, x, y, z) }: other plugins' NPCs for this game's island
+    // (it is a private area, so world NPCs there are not seen), removed with the game's own.
+    pluginApi?.emitCustomEvent?.("pest-control:match-started", {
+      match: this, spawnNpc: (id, x, y, z = 0) => this.spawnNpc(id, new Location(x, y, z)),
+    });
 
     PORTALS.forEach((data, index) => {
       const npc = this.spawnNpc(boat.shieldedIds[index], new Location(data.x, data.y, 0));
@@ -701,6 +706,8 @@ class PestControlMatch {
     this.lastCycle = cycle;
     this.elapsedTicks++;
     this.knightLowest = Math.min(this.knightLowest ?? Infinity, this.knight.getHitpoints());
+    // `PestControl:immortalKnight`: whatever got past the hit hook (a splatter's blast) is healed back.
+    if (knightImmortal() && this.knight.getHitpoints() < this.knightMaxHp) this.knight.setHitpoints(this.knightMaxHp);
 
     if (this.knight.getHitpoints() <= 0) {
       this.finish(false, "The Void Knight was killed. The island is lost.");
@@ -721,6 +728,10 @@ class PestControlMatch {
     if (this.elapsedTicks >= FIRST_ACTIVITY_DECAY_TICK
       && (this.elapsedTicks - FIRST_ACTIVITY_DECAY_TICK) % ACTIVITY_DECAY_INTERVAL_TICKS === 0) {
       for (const state of this.players.values()) {
+        if (!activityDrains()) {
+          state.activity = MAX_ACTIVITY;
+          continue;
+        }
         state.activity = clampActivity(state.activity - 1);
         if (state.activity === 0) state.rewardEligible = false;
       }
@@ -1375,6 +1386,24 @@ function escapeCrystal(request) {
   request.escaped = true;
 }
 
+/** World setting: the Void Knight takes no damage, so a game can be played alone (off as in OSRS). */
+const IMMORTAL_KNIGHT_CONFIG = "PestControl:immortalKnight";
+/** World setting: activity drains (on as in OSRS); off, it stays full and never costs a reward. */
+const ACTIVITY_DRAIN_CONFIG = "PestControl:activityDrain";
+
+function activityDrains() {
+  return pluginApi?.getPluginConfig?.(ACTIVITY_DRAIN_CONFIG, true) !== false;
+}
+
+function knightImmortal() {
+  return pluginApi?.getPluginConfig?.(IMMORTAL_KNIGHT_CONFIG, false) === true;
+}
+
+/** Hits on an immortal Void Knight do nothing. */
+function protectKnight({ npc, hit }) {
+  if (npc?.__pcKind === "knight" && knightImmortal()) hit.setTotalDamage(0);
+}
+
 /** Playable encounter IDs, read without starting a run or rolling rewards. */
 function describeEncounters({ npcIds }) {
   for (const id of Object.values(PEST_IDS).flat(2)) npcIds.add(id);
@@ -1385,8 +1414,19 @@ module.exports = {
   name: "PestControl",
   description: "Adds Pest Control: novice, intermediate and veteran boats, portals, void knight defence, commendation points, the Squire's shop, the Dodgy Squire's Void kit buy-back, the outpost's score board of wins per lander and the Void seal's Rub.",
   members: true,
+  config: {
+    "PestControl:activityDrain": {
+      type: "boolean", label: "Activity bar drains", default: true,
+      help: "On as in OSRS: activity drains and an empty bar loses the reward. Off: it stays full.",
+    },
+    "PestControl:immortalKnight": {
+      type: "boolean", label: "Immortal Void Knight", default: false,
+      help: "Off as in OSRS (the game is lost when the Void Knight dies). On: the Void Knight takes no damage, so a game can be played alone.",
+    },
+  },
   register(api) {
     api.onCustomEvent("bestiary:encounters", describeEncounters);
+    api.onNpcHitModify?.(protectKnight);
     AreaManager = api.getAreaManager();
     ObjectManager = api.getObjectManager();
     RegionManager = api.getRegionManager();
@@ -1402,6 +1442,9 @@ module.exports = {
     DodgySquire(api, Rewards);
   },
   _test: {
+    protectKnight,
+    IMMORTAL_KNIGHT_CONFIG,
+    setApi: (api) => { pluginApi = api; },
     BOATS,
     commendationsFor,
     PEST_IDS,
